@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Dashboard | EduManage</title>
+
+    <meta th:if="${_csrf != null}" name="_csrf" th:content="${_csrf.token}"/>
+    <meta th:if="${_csrf != null}" name="_csrf_header" th:content="${_csrf.headerName}"/>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Apply the saved theme before first paint (no white flash) -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('theme');
+                var dark = t === null ? window.matchMedia('(prefers-color-scheme: dark)').matches : t === 'true';
+                if (dark) document.documentElement.setAttribute('data-bs-theme', 'dark');
+            } catch (e) { }
+        })();
+    </script>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        /* ===================== DESIGN TOKENS ===================== */
+        :root {
+            --em-bg: #f8fafc; --em-surface: #ffffff; --em-surface-2: #f1f5f9; --em-border: #e2e8f0;
+            --em-text: #0f172a; --em-muted: #64748b; --em-topbar: rgba(248, 250, 252, .85);
+            --em-primary: #4f46e5; --em-primary-hover: #4338ca; --em-primary-soft: #eef2ff; --em-primary-text: #4338ca;
+            --em-success: #059669; --em-success-soft: #ecfdf5;
+            --em-warning: #d97706; --em-warning-soft: #fffbeb;
+            --em-danger: #e11d48; --em-danger-soft: #fff1f2;
+            --em-sidebar: #0f172a; --em-sidebar-text: #cbd5e1; --em-sidebar-hover: rgba(255, 255, 255, .08);
+            --em-radius: 16px; --em-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .05);
+        }
+        [data-bs-theme="dark"] {
+            --em-bg: #020617; --em-surface: #0f172a; --em-surface-2: #1e293b; --em-border: #1e293b;
+            --em-text: #f1f5f9; --em-muted: #94a3b8; --em-topbar: rgba(2, 6, 23, .85);
+            --em-primary: #6366f1; --em-primary-hover: #818cf8; --em-primary-soft: rgba(99, 102, 241, .16); --em-primary-text: #a5b4fc;
+            --em-success: #34d399; --em-success-soft: rgba(16, 185, 129, .14);
+            --em-warning: #fbbf24; --em-warning-soft: rgba(245, 158, 11, .14);
+            --em-danger: #fb7185; --em-danger-soft: rgba(244, 63, 94, .14);
+            --em-sidebar: #020617; --em-shadow: none;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        body { margin: 0; background: var(--em-bg); color: var(--em-text); font-family: Inter, 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.5; transition: background .3s, color .3s; }
+        :focus-visible { outline: 2px solid var(--em-primary); outline-offset: 2px; }
+        .skip-link { position: absolute; left: -999px; top: 8px; background: var(--em-primary); color: #fff; padding: 8px 14px; border-radius: 8px; z-index: 3000; }
+        .skip-link:focus { left: 8px; }
+        h1, h2, h3, h4, p { margin: 0; }
+
+        /* ===================== SIDEBAR ===================== */
+        .sidebar { position: fixed; inset: 0 auto 0 0; width: 264px; background: var(--em-sidebar); color: var(--em-sidebar-text); display: flex; flex-direction: column; z-index: 1000; transition: width .25s ease, transform .25s ease; }
+        .sidebar-brand { display: flex; align-items: center; gap: 12px; height: 68px; padding: 0 20px; color: #fff; }
+        .brand-mark { width: 38px; height: 38px; flex: none; border-radius: 12px; background: var(--em-primary); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; }
+        .brand-text { font-weight: 700; font-size: 17px; line-height: 1.15; }
+        .brand-text small { display: block; font-weight: 400; font-size: 11px; color: #94a3b8; }
+        .sidebar-nav { flex: 1; padding: 8px 0; overflow-y: auto; }
+        .menu-item { position: relative; display: flex; align-items: center; gap: 14px; width: calc(100% - 24px); height: 44px; margin: 2px 12px; padding: 0 16px; border: 0; border-radius: 12px; background: none; color: var(--em-sidebar-text); text-decoration: none; font: inherit; font-size: 14px; cursor: pointer; text-align: left; transition: background .15s, color .15s; }
+        .menu-item i { font-size: 1.15rem; flex: none; }
+        .menu-item:hover { background: var(--em-sidebar-hover); color: #fff; }
+        .menu-item.active { background: rgba(99, 102, 241, .22); color: #fff; font-weight: 500; }
+        .menu-item.active::before { content: ""; position: absolute; left: -12px; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: #818cf8; }
+        .menu-item.menu-danger:hover { background: rgba(244, 63, 94, .15); color: #fda4af; }
+        .menu-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .menu-item .badge { flex: none; }
+        .nav-count { flex: none; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #f59e0b; color: #1c1917; font-size: 11px; font-weight: 600; text-align: center; }
+        .sidebar-divider { height: 1px; margin: 10px 20px; background: rgba(255, 255, 255, .08); }
+        .sidebar-foot { padding: 8px 0 14px; }
+        .user-chip { display: flex; align-items: center; gap: 10px; margin: 8px 16px 0; padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, .05); color: #fff; }
+        .user-chip-text { min-width: 0; line-height: 1.25; }
+        .user-chip-text strong { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .user-chip-text small { color: #94a3b8; font-size: 11px; }
+        .avatar { width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--em-primary); color: #fff; font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+        .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, .55); z-index: 900; }
+        .sidebar-backdrop.show { display: block; }
+
+        /* ===================== MAIN ===================== */
+        .main-content { margin-left: 264px; padding: 0 28px 56px; transition: margin-left .25s ease; min-width: 0; }
+        .page { max-width: 1180px; margin: 0 auto; }
+        .topbar { position: sticky; top: 0; z-index: 50; margin: 0 -28px 24px; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--em-topbar); backdrop-filter: blur(10px); border-bottom: 1px solid var(--em-border); }
+        .topbar-left, .topbar-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .page-title { font-size: 18px; font-weight: 700; }
+        .page-sub { font-size: 12px; color: var(--em-muted); }
+        .icon-btn { width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--em-border); border-radius: 12px; background: var(--em-surface); color: var(--em-text); font-size: 17px; cursor: pointer; transition: background .15s; }
+        .icon-btn:hover { background: var(--em-surface-2); }
+        .status-pill { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--em-success-soft); color: var(--em-success); }
+        .status-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
+        .status-pill.is-offline { background: var(--em-danger-soft); color: var(--em-danger); }
+        .status-pill.is-expired { background: var(--em-warning-soft); color: var(--em-warning); }
+        .status-pill.is-offline .dot, .status-pill.is-expired .dot { animation: none; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 currentColor; } 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+        .session-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; padding: 12px 16px; border-radius: 12px; background: var(--em-warning-soft); color: var(--em-warning); font-weight: 500; }
+        .session-banner[hidden] { display: none; }
+
+        /* ===================== HERO / PROFILE ===================== */
+        .profile-card { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 28px; margin-bottom: 20px; border: 0; border-radius: 20px; color: #f1f5f9; background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%); box-shadow: var(--em-shadow); }
+        .profile-card.flash { animation: flash 1.2s ease; }
+        @keyframes flash { 0%, 100% { box-shadow: var(--em-shadow); } 40% { box-shadow: 0 0 0 4px rgba(129, 140, 248, .6); } }
+        .hero-left { display: flex; align-items: center; gap: 20px; min-width: 0; }
+        .hero-avatar { width: 76px; height: 76px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; color: #fff; background: rgba(255, 255, 255, .14); border: 2px solid rgba(255, 255, 255, .35); }
+        .hero-greeting { font-size: 13px; color: #c7d2fe; }
+        .hero-name { font-size: 24px; font-weight: 700; color: #fff; margin: 2px 0; word-break: break-word; }
+        .hero-meta { color: #c7d2fe; font-size: 13px; }
+        .hero-meta .sep { margin: 0 8px; opacity: .6; }
+        .semester-badge { display: inline-block; margin-top: 10px; padding: 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, .16); color: #fff; font-size: 12px; font-weight: 500; }
+        .hero-right { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+        .hero-summary { color: #e0e7ff; font-size: 13px; }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .btn-em { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 12px; font: inherit; font-weight: 600; font-size: 13px; text-decoration: none; cursor: pointer; transition: background .15s, transform .1s; white-space: nowrap; }
+        .btn-em:active { transform: scale(.98); }
+        .btn-em:disabled { opacity: .6; cursor: not-allowed; }
+        .btn-solid { background: var(--em-primary); color: #fff; }
+        .btn-solid:hover { background: var(--em-primary-hover); color: #fff; }
+        .btn-soft { background: var(--em-primary-soft); color: var(--em-primary-text); }
+        .btn-soft:hover { filter: brightness(.96); }
+        .btn-ghost { background: var(--em-surface); border-color: var(--em-border); color: var(--em-text); }
+        .btn-ghost:hover { background: var(--em-surface-2); }
+        .btn-onhero { background: #fff; color: #3730a3; }
+        .btn-onhero:hover { background: #e0e7ff; color: #3730a3; }
+        .btn-outline-light-em { background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .3); }
+        .btn-outline-light-em:hover { background: rgba(255, 255, 255, .2); color: #fff; }
+        .btn-danger-em { background: var(--em-danger); color: #fff; }
+
+        /* ===================== STATS + CHARTS ===================== */
+        .em-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+        .em-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card, .chart-card { background: var(--em-surface); border: 1px solid var(--em-border); border-radius: var(--em-radius); box-shadow: var(--em-shadow); padding: 18px 20px; }
+        .stat-top { display: flex; align-items: center; justify-content: space-between; }
+        .stat-label { font-size: 13px; color: var(--em-muted); font-weight: 500; }
+        .stat-icon { width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
+        .tone-indigo { background: var(--em-primary-soft); color: var(--em-primary-text); }
+        .tone-green { background: var(--em-success-soft); color: var(--em-success); }
+        .tone-amber { background: var(--em-warning-soft); color: var(--em-warning); }
+        .tone-teal { background: rgba(20, 184, 166, .14); color: #0d9488; }
+        [data-bs-theme="dark"] .tone-teal { color: #5eead4; }
+        .stat-value { font-size: 32px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+        .stat-foot { font-size: 12px; color: var(--em-muted); }
+        .stat-link { font-size: 12px; font-weight: 500; color: var(--em-primary-text); text-decoration: none; }
+        .stat-link:hover { text-decoration: underline; }
+        .meter { height: 6px; border-radius: 999px; background: var(--em-surface-2); overflow: hidden; margin-top: 8px; }
+        .meter > span { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--em-primary); transition: width .5s ease; }
+        .chart-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+        .chart-box { position: relative; height: 240px; }
+        .chart-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+        .chart-center strong { font-size: 28px; font-weight: 700; }
+        .chart-center span { font-size: 12px; color: var(--em-muted); }
+        .chart-fallback { color: var(--em-muted); font-size: 13px; }
+
+        /* ===================== ASSIGNMENTS ===================== */
+        .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+        .section-head h2 { font-size: 18px; font-weight: 700; }
+        .section-sub { font-size: 12px; color: var(--em-muted); margin-top: 2px; }
+        .toolbar-actions { display: flex; align-items: center; gap: 10px; }
+        .search-box { position: relative; }
+        .search-box i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--em-muted); pointer-events: none; }
+        .search-box input { width: 240px; max-width: 100%; height: 40px; padding: 0 12px 0 36px; border: 1px solid var(--em-border); border-radius: 12px; background: var(--em-surface); color: var(--em-text); font: inherit; }
+        .search-box input:focus { outline: none; border-color: var(--em-primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, .22); }
+        .spin { animation: spin .8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .chip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 1px solid var(--em-border); border-radius: 999px; background: var(--em-surface); color: var(--em-muted); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+        .chip b { font-weight: 600; font-size: 12px; padding: 0 7px; border-radius: 999px; background: var(--em-surface-2); color: var(--em-text); }
+        .chip.on { background: var(--em-primary); border-color: var(--em-primary); color: #fff; }
+        .chip.on b { background: rgba(255, 255, 255, .22); color: #fff; }
+        .assign-card { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; padding: 16px 18px; background: var(--em-surface); border: 1px solid var(--em-border); border-left: 4px solid var(--em-warning); border-radius: 14px; box-shadow: var(--em-shadow); transition: transform .15s, border-color .15s; }
+        .assign-card:hover { transform: translateY(-1px); }
+        .assign-card.is-done { border-left-color: var(--em-success); }
+        .assign-card.is-new { animation: flash 1.6s ease; }
+        .assign-icon { width: 42px; height: 42px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 19px; background: var(--em-warning-soft); color: var(--em-warning); }
+        .is-done .assign-icon { background: var(--em-success-soft); color: var(--em-success); }
+        .assign-main { flex: 1; min-width: 0; }
+        .assign-title { font-size: 15px; font-weight: 600; word-break: break-word; }
+        .assign-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--em-muted); }
+        .subject-chip { padding: 2px 10px; border-radius: 999px; background: var(--em-surface-2); color: var(--em-text); font-weight: 500; }
+        .due.is-overdue { color: var(--em-danger); font-weight: 500; }
+        .assign-side { display: flex; align-items: center; gap: 12px; flex: none; }
+        .status-badge { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+        .status-badge.ok { background: var(--em-success-soft); color: var(--em-success); }
+        .status-badge.warn { background: var(--em-warning-soft); color: var(--em-warning); }
+        .empty-state { text-align: center; padding: 48px 16px; background: var(--em-surface); border: 1px dashed var(--em-border); border-radius: var(--em-radius); }
+        .empty-state i { font-size: 34px; color: var(--em-muted); }
+        .empty-state h3 { margin: 8px 0 4px; font-size: 16px; font-weight: 600; }
+        .empty-state p { color: var(--em-muted); margin-bottom: 14px; }
+        .skeleton { height: 76px; margin-bottom: 10px; border-radius: 14px; background: linear-gradient(90deg, var(--em-surface-2) 25%, var(--em-border) 37%, var(--em-surface-2) 63%); background-size: 400% 100%; animation: shimmer 1.4s infinite; }
+        @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+        /* ===================== TASK VIEW ===================== */
+        .task-head { position: sticky; top: 71px; z-index: 40; margin-bottom: 16px; padding: 16px 20px; background: var(--em-surface); border: 1px solid var(--em-border); border-radius: var(--em-radius); box-shadow: var(--em-shadow); }
+        .task-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .task-title { font-size: 20px; font-weight: 700; color: var(--em-primary-text); word-break: break-word; }
+        .task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--em-muted); }
+        .task-meta .meter { flex: 1; min-width: 120px; margin: 0; }
+        .q-card { margin-bottom: 14px; padding: 20px; background: var(--em-surface); border: 1px solid var(--em-border); border-radius: var(--em-radius); }
+        .q-card.unanswered { border-color: var(--em-danger); box-shadow: 0 0 0 3px var(--em-danger-soft); }
+        .q-head { display: flex; gap: 12px; margin-bottom: 14px; }
+        .q-num { width: 28px; height: 28px; flex: none; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: var(--em-primary-soft); color: var(--em-primary-text); font-weight: 600; font-size: 13px; }
+        .q-text { font-size: 15px; font-weight: 600; word-break: break-word; }
+        .opt { display: flex; align-items: center; gap: 12px; margin: 0 0 8px 40px; padding: 10px 14px; border: 1px solid var(--em-border); border-radius: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+        .opt:hover { border-color: var(--em-primary); }
+        .opt.selected { border-color: var(--em-primary); background: var(--em-primary-soft); }
+        .opt input { flex: none; accent-color: var(--em-primary); }
+        .opt-key { width: 24px; height: 24px; flex: none; border-radius: 6px; display: flex; align-items: center; justify-content: center; background: var(--em-surface-2); font-size: 12px; font-weight: 600; }
+        .opt.selected .opt-key { background: var(--em-primary); color: #fff; }
+        .opt-text { word-break: break-word; }
+        .q-card.is-readonly .opt { cursor: default; }
+        .answer-box { width: calc(100% - 40px); margin-left: 40px; min-height: 100px; padding: 12px 14px; border: 1px solid var(--em-border); border-radius: 12px; background: var(--em-surface); color: var(--em-text); font: inherit; resize: vertical; }
+        .answer-box:focus { outline: none; border-color: var(--em-primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, .22); }
+        .submit-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 16px 20px; background: var(--em-surface); border: 1px solid var(--em-border); border-radius: var(--em-radius); }
+        .readonly-note { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: var(--em-success-soft); color: var(--em-success); font-weight: 500; }
+
+        /* ===================== MODAL + TOASTS ===================== */
+        .em-modal { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .em-modal[hidden] { display: none; }
+        .em-modal-backdrop { position: absolute; inset: 0; background: rgba(2, 6, 23, .6); }
+        .em-modal-card { position: relative; width: 100%; max-width: 420px; padding: 28px 24px 20px; text-align: center; background: var(--em-surface); border-radius: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); }
+        .em-modal-icon { width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; background: var(--em-primary-soft); color: var(--em-primary-text); }
+        .em-modal-card h3 { font-size: 18px; font-weight: 700; }
+        .em-modal-card p { margin-top: 6px; color: var(--em-muted); }
+        .em-modal-warn { margin-top: 12px !important; padding: 8px 12px; border-radius: 10px; background: var(--em-warning-soft); color: var(--em-warning) !important; font-weight: 500; }
+        .em-modal-actions { display: flex; gap: 10px; margin-top: 22px; }
+        .em-modal-actions .btn-em { flex: 1; }
+        .toast-host { position: fixed; top: 16px; right: 16px; z-index: 3000; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 32px)); }
+        .em-toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--em-surface); border: 1px solid var(--em-border); box-shadow: 0 12px 32px rgba(0, 0, 0, .18); animation: toast-in .25s ease; }
+        .em-toast > span { flex: 1; word-break: break-word; }
+        .em-toast button { border: 0; background: none; color: var(--em-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+        .em-toast.is-success > i { color: var(--em-success); }
+        .em-toast.is-error > i { color: var(--em-danger); }
+        .em-toast.is-warn > i { color: var(--em-warning); }
+        .em-toast.is-info > i { color: var(--em-primary-text); }
+        @keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+        /* ===================== RESPONSIVE ===================== */
+        @media (min-width: 992px) {
+            .sidebar.collapsed { width: 80px; }
+            .sidebar.collapsed .menu-label, .sidebar.collapsed .brand-text, .sidebar.collapsed .user-chip-text { display: none; }
+            .sidebar.collapsed .sidebar-brand, .sidebar.collapsed .user-chip { justify-content: center; }
+            .sidebar.collapsed .menu-item { justify-content: center; padding: 0; }
+            .sidebar.collapsed .menu-item.active::before { left: -12px; }
+            .sidebar.collapsed .sidebar-nav { overflow: visible; }
+            .sidebar.collapsed .menu-item .badge, .sidebar.collapsed .nav-count { position: absolute; top: 2px; right: 6px; font-size: 10px; min-width: 18px; padding: 1px 5px; }
+            .sidebar.collapsed .menu-item::after { content: attr(data-tooltip); position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%); padding: 6px 12px; border-radius: 8px; background: #111827; color: #fff; font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
+            .sidebar.collapsed .menu-item:hover::after, .sidebar.collapsed .menu-item:focus-visible::after { opacity: 1; }
+            .main-content.expanded { margin-left: 80px; }
+        }
+        @media (max-width: 991.98px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: none; box-shadow: 0 0 40px rgba(0, 0, 0, .4); }
+            .main-content { margin-left: 0; padding: 0 16px 96px; }
+            .topbar { margin: 0 -16px 20px; padding: 12px 16px; }
+            .em-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .em-grid-2 { grid-template-columns: 1fr; }
+            .task-head { top: 63px; }
+        }
+        @media (max-width: 575.98px) {
+            .page-sub { display: none; }
+            .profile-card { padding: 20px; }
+            .hero-left { flex-direction: column; align-items: flex-start; }
+            .assign-card { flex-wrap: wrap; }
+            .assign-side { width: 100%; justify-content: space-between; }
+            .search-box input { width: 100%; }
+            .section-head, .toolbar-actions { width: 100%; }
+            .search-box { flex: 1; }
+            .opt, .answer-box { margin-left: 0; }
+            .answer-box { width: 100%; }
+            .stat-value { font-size: 26px; }
+            .status-pill #sessionStatusText { display: none; }
+            .status-pill { padding: 0 10px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+        }
+    </style>
+</head>
+<body class="light">
+
+<a class="skip-link" href="#mainContent">Skip to content</a>
+
+<input type="hidden" id="rawStudentId" th:value="${student.id}">
+
+<div class="d-flex">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <div class="sidebar-brand">
+            <span class="brand-mark"><i class="bi bi-mortarboard-fill" aria-hidden="true"></i></span>
+            <span class="brand-text logo-text">EduManage<small>Student portal</small></span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a th:href="@{'/student/dashboard/' + ${student.id}}" class="menu-item active" id="navDashboard" data-nav="dashboard" data-tooltip="Dashboard" aria-current="page">
+                <i class="bi bi-grid" aria-hidden="true"></i> <span class="menu-label">Dashboard</span>
+            </a>
+
+            <a href="javascript:void(0)" onclick="handleSidebarAssignmentClick()" class="menu-item" id="navAssignments" data-nav="assignments" data-tooltip="Assignments">
+                <i class="bi bi-journal-text" aria-hidden="true"></i> <span class="menu-label">Assignments</span>
+                <span class="nav-count" id="navPendingCount" hidden>0</span>
+            </a>
+
+            <a th:href="@{'/student/attendance/' + ${student.id}}" class="menu-item" data-nav="attendance" data-tooltip="Attendance">
+                <i class="bi bi-calendar-check" aria-hidden="true"></i> <span class="menu-label">Attendance</span>
+            </a>
+
+            <a th:href="@{'/student/dashboard/' + ${student.id}}" onclick="scrollToProfile(event)" class="menu-item" id="navProfile" data-nav="profile" data-tooltip="Profile">
+                <i class="bi bi-person" aria-hidden="true"></i> <span class="menu-label">Profile</span>
+            </a>
+
+            <a href="javascript:void(0)" onclick="toggleStudentNotifications()" class="menu-item" id="navNotifications" data-nav="notifications" data-tooltip="Notifications">
+                <i class="bi bi-bell" aria-hidden="true"></i> <span class="menu-label">Notifications</span>
+                <span id="sidebarNotificationBadge" class="badge bg-danger rounded-pill d-none ms-auto">0</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-foot">
+            <div class="sidebar-divider"></div>
+            <button type="button" onclick="toggleTheme()" class="menu-item" data-tooltip="Switch theme">
+                <i class="bi bi-moon-stars theme-icon" aria-hidden="true"></i> <span class="menu-label">Switch theme</span>
+            </button>
+            <button type="button" onclick="toggleSidebar()" class="menu-item" data-tooltip="Collapse">
+                <i class="bi bi-layout-sidebar" aria-hidden="true"></i> <span class="menu-label">Collapse</span>
+            </button>
+            <form th:action="@{/logout}" method="post" class="m-0">
+                <button type="submit" class="menu-item menu-danger" data-tooltip="Logout">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i> <span class="menu-label">Logout</span>
+                </button>
+            </form>
+            <div class="user-chip">
+                <span class="avatar" data-initials>S</span>
+                <span class="user-chip-text"><strong id="sidebarName">Student</strong><small>Student</small></span>
+            </div>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()"></div>
+
+    <!-- ===================== MAIN ===================== -->
+    <div class="main-content flex-grow-1" id="mainContent" tabindex="-1">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="icon-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="bi bi-list" aria-hidden="true"></i></button>
+                <div>
+                    <h1 class="page-title">Student portal</h1>
+                    <p class="page-sub"><span id="liveDate"></span> &middot; <span id="liveClock"></span></p>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <span id="sessionStatus" class="status-pill is-online" role="status" aria-live="polite">
+                    <span class="dot"></span><span id="sessionStatusText">Live</span>
+                </span>
+                <button type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Switch theme"><i class="bi bi-moon-stars theme-icon" aria-hidden="true"></i></button>
+                <div th:replace="~{admin/notification-widgets :: topbarBell}"></div>
+            </div>
+        </header>
+
+        <div class="page">
+            <div class="session-banner" id="sessionBanner" role="alert" hidden>
+                <span><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Your session expired. Sign in again to keep using the portal.</span>
+                <button type="button" class="btn-em btn-ghost" onclick="location.reload()">Reload</button>
+            </div>
+
+            <!-- NOTIFICATION INBOX (initially hidden) -->
+            <div id="studentNotificationWrapper" class="d-none">
+                <div th:replace="~{admin/notification-widgets :: inbox}"></div>
+            </div>
+
+            <!-- PROFILE -->
+            <section class="card profile-card" id="profileCard" aria-label="Your profile">
+                <div class="hero-left">
+                    <span class="hero-avatar" data-initials>S</span>
+                    <div>
+                        <p class="hero-greeting" id="greeting">Welcome back</p>
+                        <h2 class="hero-name" id="studentFullName" th:text="${student.firstName + ' ' + student.lastName}">Student Name</h2>
+                        <p class="hero-meta"><span th:text="${student.course}">Course</span><span class="sep">|</span>ID: <span th:text="${student.studentId}">ID</span></p>
+                        <span class="semester-badge">Semester <span th:text="${student.semester}">0</span></span>
+                    </div>
+                </div>
+                <div class="hero-right">
+                    <p class="hero-summary" id="heroSummary">Checking your assignments…</p>
+                    <div class="hero-actions">
+                        <button type="button" class="btn-em btn-onhero" onclick="handleSidebarAssignmentClick()"><i class="bi bi-journal-text" aria-hidden="true"></i> My assignments</button>
+                        <a class="btn-em btn-outline-light-em" th:href="@{'/student/attendance/' + ${student.id}}"><i class="bi bi-calendar-check" aria-hidden="true"></i> Attendance</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STATS -->
+            <section class="em-grid-4" aria-label="Summary">
+                <article class="stat-card">
+                    <div class="stat-top"><span class="stat-label">Attendance</span><span class="stat-icon tone-indigo"><i class="bi bi-calendar-check" aria-hidden="true"></i></span></div>
+                    <div class="stat-value"><span id="attendanceValue">85</span>%</div>
+                    <a class="stat-link" th:href="@{'/student/attendance/' + ${student.id}}">View attendance &rarr;</a>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-top"><span class="stat-label">Submitted</span><span class="stat-icon tone-green"><i class="bi bi-check2-circle" aria-hidden="true"></i></span></div>
+                    <div class="stat-value" id="submittedCount">0</div>
+                    <span class="stat-foot">Assignments completed</span>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-top"><span class="stat-label">Pending</span><span class="stat-icon tone-amber"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span></div>
+                    <div class="stat-value" id="pendingCount">0</div>
+                    <span class="stat-foot">Waiting for you</span>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-top"><span class="stat-label">Completion</span><span class="stat-icon tone-teal"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span></div>
+                    <div class="stat-value"><span id="completionValue">0</span>%</div>
+                    <div class="meter" role="progressbar" aria-label="Assignment completion" aria-valuemin="0" aria-valuemax="100" id="completionMeter"><span id="completionBar"></span></div>
+                </article>
+            </section>
+
+            <!-- CHARTS -->
+            <section class="em-grid-2" id="dashboardCharts" aria-label="Charts">
+                <div class="chart-card">
+                    <h3>Attendance</h3>
+                    <div class="chart-box">
+                        <canvas id="attendanceChart" aria-label="Attendance doughnut chart" role="img"></canvas>
+                        <div class="chart-center"><strong id="attendanceCenter">85%</strong><span>present</span></div>
+                    </div>
+                    <p class="chart-fallback d-none">Charts couldn't load. Check your internet connection.</p>
+                </div>
+                <div class="chart-card">
+                    <h3>Assignments</h3>
+                    <div class="chart-box"><canvas id="assignmentChart" aria-label="Assignments bar chart" role="img"></canvas></div>
+                    <p class="chart-fallback d-none">Charts couldn't load. Check your internet connection.</p>
+                </div>
+            </section>
+
+            <!-- ASSIGNMENT TOOLBAR (hidden while a task is open) -->
+            <div id="assignmentToolbar">
+                <div class="section-head">
+                    <div>
+                        <h2>Your assignments</h2>
+                        <p class="section-sub" id="lastUpdated">Loading…</p>
+                    </div>
+                    <div class="toolbar-actions">
+                        <label class="search-box">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="search" id="assignmentSearch" placeholder="Search assignments  ( / )" aria-label="Search assignments" autocomplete="off">
+                        </label>
+                        <button type="button" class="icon-btn" id="refreshBtn" onclick="loadAssignments()" aria-label="Refresh assignments" title="Refresh"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="chip-row" role="group" aria-label="Filter assignments">
+                    <button type="button" class="chip on" data-filter="all">All <b id="countAll">0</b></button>
+                    <button type="button" class="chip" data-filter="pending">Pending <b id="countPending">0</b></button>
+                    <button type="button" class="chip" data-filter="submitted">Submitted <b id="countSubmitted">0</b></button>
+                </div>
+            </div>
+
+            <div id="contentArea" aria-live="polite"></div>
+        </div>
+    </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="em-modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <div class="em-modal-backdrop" onclick="closeConfirm()"></div>
+    <div class="em-modal-card">
+        <div class="em-modal-icon"><i class="bi bi-send-check" aria-hidden="true"></i></div>
+        <h3 id="confirmTitle">Submit assignment?</h3>
+        <p id="confirmText"></p>
+        <p class="em-modal-warn" id="confirmWarn" hidden></p>
+        <div class="em-modal-actions">
+            <button type="button" class="btn-em btn-ghost" onclick="closeConfirm()">Cancel</button>
+            <button type="button" class="btn-em btn-solid" id="confirmOkBtn">Submit</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast-host" id="toastHost" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script th:inline="javascript">
+    /* =====================================================
+       CONFIG
+    ===================================================== */
+    let assignmentChart, attendanceChart;
+    let studentId = [[${student.id}]];
+    // Optional: add model.addAttribute("attendancePercent", 92) in your controller. Falls back to 85 like before.
+    const SERVER_ATTENDANCE = [[${attendancePercent}]];
+
+    const POLL_MS = 30000;          // how often the assignment list refreshes by itself
+    const SEND_ANSWERS = true;      // also send the answers with the submit request (extra form fields q<ID>)
+    const ALLOW_RESUBMIT = false;   // false = already submitted assignments open read-only
+
+    const API = {
+        list: () => `/api/common/student/${studentId}/assignments`,
+        detail: (id) => `/api/common/student/assignment/${id}`,
+        submit: (id) => `/api/common/student/assignment/submit?assignmentId=${id}`
+    };
+
+    /* =====================================================
+       STATE + HELPERS
+    ===================================================== */
+    let allAssignments = [], filterMode = 'all', searchTerm = '', currentView = 'list';
+    let counts = { sub: 0, pen: 0 }, lastUpdated = 0, loading = false, knownIds = null;
+    let currentTask = null, pendingConfirm = null, lastFocus = null;
+    const baseTitle = document.title;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const isMobile = () => window.matchMedia('(max-width: 991.98px)').matches;
+    const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+    function csrfHeaders() {
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+        return token && header ? { [header]: token } : {};
+    }
+
+    function toast(message, type = 'info') {
+        const icons = { success: 'bi-check-circle-fill', error: 'bi-x-circle-fill', warn: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill' };
+        const host = $('toastHost');
+        while (host.children.length >= 4) host.firstChild.remove();
+        const el = document.createElement('div');
+        el.className = 'em-toast is-' + type;
+        el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        el.innerHTML = `<i class="bi ${icons[type] || icons.info}" aria-hidden="true"></i><span>${esc(message)}</span><button type="button" aria-label="Dismiss">&times;</button>`;
+        el.querySelector('button').onclick = () => el.remove();
+        host.appendChild(el);
+        setTimeout(() => el.remove(), 4800);
+    }
+
+    function setStatus(state) {
+        const pill = $('sessionStatus'), text = $('sessionStatusText');
+        if (!pill) return;
+        pill.className = 'status-pill is-' + state;
+        text.textContent = ({ online: 'Live', offline: 'Offline', expired: 'Session expired' })[state] || 'Live';
+        $('sessionBanner').hidden = state !== 'expired';
+    }
+
+    /** fetch wrapper: same-origin cookies, readable errors, session/offline detection */
+    async function apiFetch(url, opts = {}) {
+        let res;
+        try {
+            res = await fetch(url, { credentials: 'same-origin', ...opts, headers: { Accept: 'application/json', ...(opts.headers || {}) } });
+        } catch (e) {
+            setStatus('offline');
+            throw Object.assign(new Error('Network error'), { code: 'network' });
+        }
+        if (res.status === 401 || (res.redirected && /login/i.test(res.url))) {
+            setStatus('expired');
+            throw Object.assign(new Error('Session expired'), { code: 'auth' });
+        }
+        if (res.status === 403) throw Object.assign(new Error('Access denied'), { code: 'forbidden' });
+        if (!res.ok) throw Object.assign(new Error('Server error ' + res.status), { code: 'server', status: res.status });
+        setStatus('online');
+        return res;
+    }
+
+    async function getJson(url) {
+        const res = await apiFetch(url);
+        if (!(res.headers.get('content-type') || '').includes('json')) throw Object.assign(new Error('Unexpected response'), { code: 'format' });
+        return res.json();
+    }
+
+    function friendlyError(err) {
+        switch (err && err.code) {
+            case 'network': return 'No connection. Check your internet and try again.';
+            case 'auth': return 'Your session expired. Reload the page to sign in again.';
+            case 'forbidden': return 'Access denied. Reload the page and try again.';
+            default: return 'Something went wrong on the server. Try again in a moment.';
+        }
+    }
+
+    function setCount(id, value) {
+        const el = $(id);
+        if (!el) return;
+        const from = Number(el.dataset.v || 0);
+        el.dataset.v = value;
+        if (reduceMotion || from === value) { el.textContent = value; return; }
+        const start = performance.now();
+        (function step(t) {
+            const p = Math.min((t - start) / 400, 1);
+            el.textContent = Math.round(from + (value - from) * p);
+            if (p < 1) requestAnimationFrame(step);
+        })(start);
+    }
+
+    /* =====================================================
+       THEME + SIDEBAR
+    ===================================================== */
+    function storedDark() {
+        try {
+            const t = localStorage.getItem('theme');
+            if (t !== null) return t === 'true';
+        } catch (e) { }
+        return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+
+    function applyTheme(dark) {
+        document.body.classList.toggle('dark', dark);
+        document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+        document.querySelectorAll('.theme-icon').forEach((i) => {
+            i.classList.toggle('bi-moon-stars', !dark);
+            i.classList.toggle('bi-sun', dark);
+        });
+    }
+
+    function toggleTheme() {
+        const dark = !document.body.classList.contains('dark');
+        applyTheme(dark);
+        try { localStorage.setItem('theme', dark); } catch (e) { }
+        initCharts();
+    }
+
+    function toggleSidebar() {
+        const sidebar = $('sidebar');
+        if (isMobile()) {
+            const open = sidebar.classList.toggle('open');
+            $('sidebarBackdrop').classList.toggle('show', open);
+            return;
+        }
+        const collapsed = sidebar.classList.toggle('collapsed');
+        $('mainContent').classList.toggle('expanded', collapsed);
+        try { localStorage.setItem('sidebar', collapsed); } catch (e) { }
+    }
+
+    function closeMobileSidebar() {
+        $('sidebar').classList.remove('open');
+        $('sidebarBackdrop').classList.remove('show');
+    }
+
+    function restoreSidebar() {
+        let collapsed = false;
+        try { collapsed = localStorage.getItem('sidebar') === 'true'; } catch (e) { }
+        $('sidebar').classList.toggle('collapsed', collapsed && !isMobile());
+        $('mainContent').classList.toggle('expanded', collapsed && !isMobile());
+    }
+
+    function setActiveNav(name) {
+        document.querySelectorAll('.menu-item[data-nav]').forEach((a) => {
+            const on = a.dataset.nav === name;
+            a.classList.toggle('active', on);
+            if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+        });
+    }
+
+    function scrollToProfile(e) {
+        if (e) e.preventDefault();
+        const card = $('profileCard');
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+        setActiveNav('profile');
+        closeMobileSidebar();
+    }
+
+    /* =====================================================
+       CLOCK + INITIALS
+    ===================================================== */
+    function tickClock() {
+        const now = new Date(), h = now.getHours();
+        $('liveClock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        $('liveDate').textContent = now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+        $('greeting').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    }
+
+    function initInitials() {
+        const name = ($('studentFullName')?.textContent || '').trim();
+        const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase() || 'S';
+        document.querySelectorAll('[data-initials]').forEach((el) => { el.textContent = initials; });
+        const sn = $('sidebarName');
+        if (sn) sn.textContent = name || 'Student';
+    }
+
+    /* =====================================================
+       ASSIGNMENTS: LOAD + LIST (auto refresh)
+    ===================================================== */
+    // --- Sidebar click: show list + scroll to the middle (same behaviour as before) ---
+    function handleSidebarAssignmentClick() {
+        currentView = 'list';
+        currentTask = null;
+        const charts = $('dashboardCharts');
+        if (charts) charts.style.display = '';
+        $('assignmentToolbar').hidden = false;
+        setActiveNav('assignments');
+        closeMobileSidebar();
+        drawList();
+        loadAssignments();
+        const contentArea = $('contentArea');
+        setTimeout(() => {
+            contentArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 300);
+    }
+
+    function showSkeleton() {
+        $('contentArea').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+    }
+
+    function showListError(err) {
+        console.error('Error loading assignments:', err);
+        $('contentArea').innerHTML = `
+            <div class="empty-state" role="alert">
+                <i class="bi bi-wifi-off" aria-hidden="true"></i>
+                <h3>Couldn't load assignments</h3>
+                <p>${esc(friendlyError(err))}</p>
+                <button type="button" class="btn-em btn-solid" onclick="loadAssignments()"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Try again</button>
+            </div>`;
+    }
+
+    // --- 1. Load Assignment List (same API URL) ---
+    function loadAssignments(silent) {
+        silent = silent === true;
+        if (loading) return Promise.resolve();
+        loading = true;
+        const btn = $('refreshBtn');
+        if (btn) btn.querySelector('i').classList.add('spin');
+        if (!silent && currentView === 'list' && !allAssignments.length) showSkeleton();
+
+        return getJson(API.list())
+            .then((data) => {
+                if (!Array.isArray(data)) throw Object.assign(new Error('Unexpected response'), { code: 'format' });
+                detectNew(data);
+                renderList(data);
+                lastUpdated = Date.now();
+                updateStamp();
+            })
+            .catch((err) => {
+                if (!allAssignments.length) { if (currentView === 'list') showListError(err); }
+                else if (!silent) toast(friendlyError(err), 'error');
+                else console.error('Background refresh failed:', err);
+            })
+            .finally(() => {
+                loading = false;
+                if (btn) btn.querySelector('i').classList.remove('spin');
+            });
+    }
+
+    function detectNew(data) {
+        const ids = new Set(data.map((a) => a.id));
+        if (knownIds !== null) {
+            const fresh = data.filter((a) => !knownIds.has(a.id));
+            if (fresh.length === 1) toast('New assignment: ' + (fresh[0].title || 'Untitled'), 'info');
+            else if (fresh.length > 1) toast(fresh.length + ' new assignments', 'info');
+            fresh.forEach((a) => { a.__new = true; });
+        }
+        knownIds = ids;
+    }
+
+    function renderList(data) {
+        allAssignments = data;
+        let sub = 0, pen = 0;
+        data.forEach((a) => { if (a.status === 'SUBMITTED') sub++; else pen++; });
+        counts = { sub, pen };
+        const total = sub + pen, pct = total ? Math.round((sub / total) * 100) : 0;
+
+        // Dashboard stats update
+        setCount('submittedCount', sub);
+        setCount('pendingCount', pen);
+        setCount('completionValue', pct);
+        $('completionBar').style.width = pct + '%';
+        $('completionMeter').setAttribute('aria-valuenow', pct);
+        $('countAll').textContent = total;
+        $('countPending').textContent = pen;
+        $('countSubmitted').textContent = sub;
+
+        const navCount = $('navPendingCount');
+        navCount.textContent = pen;
+        navCount.hidden = pen === 0;
+        $('heroSummary').textContent = total === 0 ? 'No assignments yet. Enjoy the quiet.'
+            : pen === 0 ? 'All caught up. Nice work!'
+            : `You have ${pen} pending assignment${pen === 1 ? '' : 's'}.`;
+        document.title = (pen > 0 ? '(' + pen + ') ' : '') + baseTitle;
+
+        // Chart update
+        if (assignmentChart) {
+            assignmentChart.data.datasets[0].data = [sub, pen];
+            assignmentChart.update();
+        }
+        if (currentView === 'list') drawList();
+    }
+
+    function dueInfo(a) {
+        if (!a.dueDate) return '';
+        const d = new Date(a.dueDate);
+        if (isNaN(d)) return '';
+        const overdue = a.status !== 'SUBMITTED' && d < new Date();
+        return `<span class="due ${overdue ? 'is-overdue' : ''}"><i class="bi bi-clock" aria-hidden="true"></i> ${overdue ? 'Overdue' : 'Due'} ${esc(d.toLocaleDateString([], { day: 'numeric', month: 'short' }))}</span>`;
+    }
+
+    function drawList() {
+        const area = $('contentArea');
+        if (!area || currentView !== 'list') return;
+        const term = searchTerm.trim().toLowerCase();
+        const rows = allAssignments.filter((a) => {
+            const done = a.status === 'SUBMITTED';
+            if (filterMode === 'pending' && done) return false;
+            if (filterMode === 'submitted' && !done) return false;
+            return !term || `${a.title ?? ''} ${a.subject ?? ''}`.toLowerCase().includes(term);
+        });
+
+        if (!allAssignments.length) {
+            area.innerHTML = `<div class="empty-state"><i class="bi bi-inbox" aria-hidden="true"></i><h3>No assignments yet</h3><p>New assignments from your teachers will show up here automatically.</p></div>`;
+            return;
+        }
+        if (!rows.length) {
+            area.innerHTML = `<div class="empty-state"><i class="bi bi-search" aria-hidden="true"></i><h3>No matching assignments</h3><p>Try a different search or filter.</p><button type="button" class="btn-em btn-ghost" onclick="clearFilters()">Clear filters</button></div>`;
+            return;
+        }
+
+        let html = '';
+        rows.forEach((a) => {
+            const isDone = (a.status === 'SUBMITTED');
+            html += `
+                <article class="assign-card ${isDone ? 'is-done' : 'is-pending'} ${a.__new ? 'is-new' : ''}">
+                    <div class="assign-icon"><i class="bi ${isDone ? 'bi-check2-circle' : 'bi-journal-text'}" aria-hidden="true"></i></div>
+                    <div class="assign-main">
+                        <h3 class="assign-title">${esc(a.title)}</h3>
+                        <div class="assign-meta"><span class="subject-chip">${esc(a.subject)}</span>${dueInfo(a)}</div>
+                    </div>
+                    <div class="assign-side">
+                        <span class="status-badge ${isDone ? 'ok' : 'warn'}">${esc(a.status)}</span>
+                        <button type="button" class="btn-em ${isDone ? 'btn-soft' : 'btn-solid'}" onclick="openTask(${Number(a.id)})">
+                            ${isDone ? 'View' : 'Start'} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </article>`;
+            delete a.__new;
+        });
+        area.innerHTML = html;
+    }
+
+    function setFilter(mode) {
+        filterMode = mode;
+        document.querySelectorAll('.chip[data-filter]').forEach((c) => c.classList.toggle('on', c.dataset.filter === mode));
+        drawList();
+    }
+
+    function clearFilters() {
+        searchTerm = '';
+        $('assignmentSearch').value = '';
+        setFilter('all');
+    }
+
+    function updateStamp() {
+        const el = $('lastUpdated');
+        if (!el || !lastUpdated) return;
+        const s = Math.round((Date.now() - lastUpdated) / 1000);
+        el.textContent = 'Auto-updating · ' + (s < 10 ? 'updated just now' : s < 60 ? `updated ${s}s ago` : `updated ${Math.floor(s / 60)}m ago`);
+    }
+
+    /* =====================================================
+       OPEN ASSIGNMENT (same API URL)
+    ===================================================== */
+    function backBtn() {
+        return `<button type="button" class="btn-em btn-ghost" onclick="handleSidebarAssignmentClick()"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back</button>`;
+    }
+
+    // --- 2. Open Assignment Detail ---
+    function openTask(id) {
+        currentView = 'task';
+        $('dashboardCharts').style.display = 'none';
+        $('assignmentToolbar').hidden = true;
+        setActiveNav('assignments');
+        const area = $('contentArea');
+        showSkeleton();
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+
+        getJson(API.detail(id))
+            .then((data) => {
+                renderTask(id, data);
+                area.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+            })
+            .catch((err) => {
+                console.error('Error opening task:', err);
+                area.innerHTML = `<div class="empty-state" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><h3>Couldn't open this assignment</h3><p>${esc(friendlyError(err))}</p><div class="d-flex gap-2 justify-content-center">${backBtn()}<button type="button" class="btn-em btn-solid" onclick="openTask(${Number(id)})">Try again</button></div></div>`;
+            });
+    }
+
+    function draftKey(id) { return `edumanage:draft:${studentId}:${id}`; }
+    function loadDraft(id) {
+        try { return JSON.parse(localStorage.getItem(draftKey(id)) || '{}'); } catch (e) { return {}; }
+    }
+
+    function renderTask(id, data) {
+        const area = $('contentArea');
+        const questions = Array.isArray(data.questions) ? data.questions : [];
+        const known = allAssignments.find((x) => Number(x.id) === Number(id));
+        const submitted = (known && known.status === 'SUBMITTED') || data.status === 'SUBMITTED';
+        const isStudentPath = window.location.pathname.includes('/student/');
+        const readOnly = submitted && !ALLOW_RESUBMIT;
+        const canSubmit = isStudentPath && !readOnly;
+        currentTask = { id, data, readOnly };
+        const draft = readOnly ? {} : loadDraft(id);
+
+        let html = `
+            <div class="task-head">
+                <div class="task-head-row">
+                    <h2 class="task-title">${esc(data.title)}</h2>
+                    ${backBtn()}
+                </div>
+                <div class="task-meta">
+                    <span><i class="bi bi-list-check" aria-hidden="true"></i> ${questions.length} question${questions.length === 1 ? '' : 's'}</span>
+                    <span id="taskProgressText">0 of ${questions.length} answered</span>
+                    <div class="meter" role="progressbar" aria-label="Answered questions" aria-valuemin="0" aria-valuemax="${questions.length}" id="taskMeter"><span id="taskBar"></span></div>
+                    ${readOnly ? '' : '<span id="draftState"></span>'}
+                </div>
+            </div>
+            ${readOnly ? '<div class="readonly-note"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> You already submitted this assignment. It is open for viewing only.</div>' : ''}
+            <form id="taskForm" onsubmit="return false" autocomplete="off">`;
+
+        if (!questions.length) {
+            html += `<div class="empty-state"><i class="bi bi-question-circle" aria-hidden="true"></i><h3>No questions yet</h3><p>This assignment doesn't have any questions.</p></div>`;
+        }
+
+        questions.forEach((q, i) => {
+            html += `<div class="q-card ${readOnly ? 'is-readonly' : ''}" data-qid="${esc(q.id)}">
+                <div class="q-head"><span class="q-num">${i + 1}</span><h3 class="q-text">${esc(q.question)}</h3></div>`;
+
+            if (q.type === 'MCQ') {
+                ['A', 'B', 'C', 'D'].forEach((opt) => {
+                    const text = q['option' + opt];
+                    if (text === undefined || text === null || text === '') return;
+                    const checked = draft['q' + q.id] === opt;
+                    html += `
+                        <label class="opt ${checked ? 'selected' : ''}">
+                            <input class="form-check-input" type="radio" name="q${esc(q.id)}" value="${opt}" ${checked ? 'checked' : ''} ${readOnly ? 'disabled' : ''}>
+                            <span class="opt-key">${opt}</span><span class="opt-text">${esc(text)}</span>
+                        </label>`;
+                });
+            } else {
+                html += `<textarea class="answer-box" name="q${esc(q.id)}" rows="3" maxlength="5000" placeholder="Enter your answer..." ${readOnly ? 'disabled' : ''}>${esc(draft['q' + q.id] || '')}</textarea>`;
+            }
+            html += `</div>`;
+        });
+        html += `</form>`;
+
+        // Submit button (only on the student path, and not for already submitted work)
+        if (canSubmit && questions.length) {
+            html += `<div class="submit-bar"><span class="section-sub">Your answers are saved on this device as you type.</span>
+                <button type="button" class="btn-em btn-solid" id="submitBtn" onclick="finalSubmit(${Number(id)})"><i class="bi bi-send-check" aria-hidden="true"></i> Submit assignment</button></div>`;
+        }
+
+        area.innerHTML = html;
+        updateProgress();
+
+        const form = $('taskForm');
+        if (form && !readOnly) {
+            const saveSoon = debounce(saveDraft, 400);
+            form.addEventListener('input', () => { updateProgress(); saveSoon(); });
+            form.addEventListener('change', (e) => {
+                if (e.target.type === 'radio') {
+                    form.querySelectorAll(`input[name="${e.target.name}"]`).forEach((r) => r.closest('.opt').classList.toggle('selected', r.checked));
+                }
+                updateProgress(); saveSoon();
+            });
+        }
+    }
+
+    function readAnswers() {
+        const out = {};
+        document.querySelectorAll('#taskForm .q-card[data-qid]').forEach((card) => {
+            const qid = card.dataset.qid;
+            const radio = card.querySelector('input[type=radio]:checked');
+            const text = card.querySelector('textarea');
+            const v = radio ? radio.value : (text ? text.value : '');
+            if (v && String(v).trim()) out['q' + qid] = v;
+        });
+        return out;
+    }
+
+    function updateProgress() {
+        if (!currentTask) return;
+        const total = (currentTask.data.questions || []).length;
+        const answered = currentTask.readOnly ? total : Object.keys(readAnswers()).length;
+        const txt = $('taskProgressText'), bar = $('taskBar'), meter = $('taskMeter');
+        if (txt) txt.textContent = currentTask.readOnly ? `${total} question${total === 1 ? '' : 's'}` : `${answered} of ${total} answered`;
+        if (bar) bar.style.width = (total ? Math.round((answered / total) * 100) : 0) + '%';
+        if (meter) meter.setAttribute('aria-valuenow', answered);
+    }
+
+    function saveDraft() {
+        if (!currentTask || currentTask.readOnly) return;
+        try {
+            localStorage.setItem(draftKey(currentTask.id), JSON.stringify(readAnswers()));
+            const s = $('draftState');
+            if (s) s.textContent = 'Draft saved';
+        } catch (e) { /* storage full or blocked: ignore */ }
+    }
+
+    /* =====================================================
+       SUBMIT (same API URL + query param)
+    ===================================================== */
+    // --- 3. Final Submission: custom confirm instead of window.confirm ---
+    function finalSubmit(aid) {
+        if (!currentTask) return;
+        const total = (currentTask.data.questions || []).length;
+        const answered = Object.keys(readAnswers()).length;
+        const missing = total - answered;
+        document.querySelectorAll('#taskForm .q-card').forEach((c) => c.classList.remove('unanswered'));
+        $('confirmText').textContent = `You answered ${answered} of ${total} question${total === 1 ? '' : 's'}. You can't change your answers after submitting.`;
+        const warn = $('confirmWarn');
+        warn.hidden = missing <= 0;
+        warn.textContent = missing > 0 ? `${missing} question${missing === 1 ? ' is' : 's are'} still unanswered.` : '';
+        $('confirmOkBtn').textContent = missing > 0 ? 'Submit anyway' : 'Submit';
+        if (missing > 0) {
+            const answers = readAnswers();
+            document.querySelectorAll('#taskForm .q-card[data-qid]').forEach((c) => { if (!answers['q' + c.dataset.qid]) c.classList.add('unanswered'); });
+        }
+        openConfirm(() => doSubmit(aid));
+    }
+
+    function openConfirm(onOk) {
+        pendingConfirm = onOk;
+        lastFocus = document.activeElement;
+        const modal = $('confirmModal'), ok = $('confirmOkBtn');
+        ok.disabled = false;
+        ok.onclick = () => { if (pendingConfirm) pendingConfirm(); };
+        modal.hidden = false;
+        ok.focus();
+    }
+
+    function closeConfirm() {
+        $('confirmModal').hidden = true;
+        pendingConfirm = null;
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    async function doSubmit(aid) {
+        const ok = $('confirmOkBtn');
+        ok.disabled = true;
+        ok.innerHTML = '<i class="bi bi-arrow-repeat spin" aria-hidden="true"></i> Submitting…';
+
+        // API Controller expects the assignmentId as a query param (unchanged). Answers are sent as extra form fields.
+        let body;
+        if (SEND_ANSWERS) {
+            body = new URLSearchParams();
+            Object.entries(readAnswers()).forEach(([k, v]) => body.append(k, v));
+        }
+        try {
+            await apiFetch(API.submit(aid), { method: 'POST', headers: csrfHeaders(), body });
+            try { localStorage.removeItem(draftKey(aid)); } catch (e) { }
+            closeConfirm();
+            ok.textContent = 'Submit';
+            toast('Assignment submitted', 'success');
+            allAssignments = allAssignments.map((a) => (Number(a.id) === Number(aid) ? { ...a, status: 'SUBMITTED' } : a));
+            renderList(allAssignments);
+            handleSidebarAssignmentClick();
+        } catch (err) {
+            console.error('Submission error:', err);
+            closeConfirm();
+            ok.textContent = 'Submit';
+            toast(err.code === 'forbidden' ? 'Submission blocked. Reload the page and try again.' : 'Submission failed. ' + friendlyError(err), 'error');
+        }
+    }
+
+    /* =====================================================
+       NOTIFICATIONS (fragment keeps its own logic)
+    ===================================================== */
+    function toggleStudentNotifications() {
+        const wrapper = $("studentNotificationWrapper");
+        if (!wrapper) return;
+        wrapper.classList.toggle("d-none");
+        const open = !wrapper.classList.contains("d-none");
+        setActiveNav(open ? 'notifications' : (currentView === 'task' ? 'assignments' : 'dashboard'));
+        if (open) {
+            if (typeof window.loadNotifications === "function") {
+                window.loadNotifications();
+            }
+            wrapper.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        closeMobileSidebar();
+    }
+
+    /* =====================================================
+       CHARTS
+    ===================================================== */
+    function attendanceValue() {
+        const raw = SERVER_ATTENDANCE;
+        const n = raw !== null && raw !== undefined && !isNaN(Number(raw)) ? Number(raw) : 85;
+        return Math.min(100, Math.max(0, Math.round(n)));
+    }
+
+    function initCharts() {
+        const att = attendanceValue();
+        $('attendanceValue').textContent = att;
+        $('attendanceCenter').textContent = att + '%';
+
+        if (typeof Chart === 'undefined') {
+            document.querySelectorAll('.chart-card').forEach((c) => {
+                c.querySelector('.chart-box').classList.add('d-none');
+                c.querySelector('.chart-fallback').classList.remove('d-none');
+            });
+            return;
+        }
+        const dark = document.body.classList.contains('dark');
+        const text = dark ? '#94a3b8' : '#64748b', grid = dark ? 'rgba(148,163,184,.15)' : 'rgba(15,23,42,.06)', track = dark ? '#1e293b' : '#e2e8f0';
+        Chart.defaults.color = text;
+        Chart.defaults.font.family = "Inter, 'Segoe UI', system-ui, sans-serif";
+        const options = { responsive: true, maintainAspectRatio: false };
+
+        if (attendanceChart) attendanceChart.destroy();
+        if (assignmentChart) assignmentChart.destroy();
+
+        const attendCtx = $('attendanceChart');
+        if (attendCtx) {
+            attendanceChart = new Chart(attendCtx, {
+                type: 'doughnut',
+                data: { labels: ['Present', 'Absent'], datasets: [{ data: [att, 100 - att], backgroundColor: [dark ? '#34d399' : '#10b981', track], borderWidth: 0 }] },
+                options: { ...options, cutout: '76%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } } }
+            });
+        }
+
+        const assignCtx = $('assignmentChart');
+        if (assignCtx) {
+            assignmentChart = new Chart(assignCtx, {
+                type: 'bar',
+                data: { labels: ['Submitted', 'Pending'], datasets: [{ label: 'Tasks', data: [counts.sub, counts.pen], backgroundColor: [dark ? '#818cf8' : '#4f46e5', '#f59e0b'], borderRadius: 8, maxBarThickness: 64 }] },
+                options: { ...options, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: grid } }, x: { grid: { display: false } } } }
+            });
+        }
+    }
+
+    /* =====================================================
+       BOOT + REAL-TIME
+    ===================================================== */
+    function startRealtime() {
+        // Refresh the list by itself, but never while a task is open (it would disturb the student)
+        setInterval(() => {
+            if (document.hidden || currentView !== 'list' || !navigator.onLine) return;
+            loadAssignments(true);
+        }, POLL_MS);
+        setInterval(updateStamp, 5000);
+
+        // If the notification inbox is open, keep it fresh too
+        setInterval(() => {
+            const w = $('studentNotificationWrapper');
+            if (!document.hidden && w && !w.classList.contains('d-none') && typeof window.loadNotifications === 'function') window.loadNotifications();
+        }, POLL_MS);
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && currentView === 'list' && Date.now() - lastUpdated > 10000) loadAssignments(true);
+        });
+        window.addEventListener('online', () => { setStatus('online'); toast('Back online', 'success'); loadAssignments(true); });
+        window.addEventListener('offline', () => { setStatus('offline'); toast("You're offline. Showing the last loaded data.", 'warn'); });
+    }
+
+    function bindUi() {
+        document.querySelectorAll('.chip[data-filter]').forEach((c) => c.addEventListener('click', () => setFilter(c.dataset.filter)));
+        $('assignmentSearch').addEventListener('input', debounce((e) => { searchTerm = e.target.value; drawList(); }, 150));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!$('confirmModal').hidden) closeConfirm(); else closeMobileSidebar();
+            }
+            const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || ''));
+            if (e.key === '/' && !typing && currentView === 'list') { e.preventDefault(); $('assignmentSearch').focus(); }
+        });
+        window.addEventListener('resize', debounce(() => { if (!isMobile()) closeMobileSidebar(); restoreSidebar(); }, 150));
+    }
+
+    window.addEventListener('DOMContentLoaded', function () {
+        applyTheme(storedDark());
+        restoreSidebar();
+        setStatus(navigator.onLine ? 'online' : 'offline');
+        tickClock(); setInterval(tickClock, 10000);
+        initInitials();
+        initCharts();
+        bindUi();
+        loadAssignments();
+        startRealtime();
+    });
+</script>
+</body>
+</html>

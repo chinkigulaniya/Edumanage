@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Grades</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+<div class="container p-4">
+
+    <h4>Assign Grades</h4>
+
+    <form method="post" action="/teacher/grades/save">
+        <select name="studentId" class="form-select mb-2">
+            <option th:each="s : ${students}"
+                    th:value="${s.id}"
+                    th:text="${s.name}">
+            </option>
+        </select>
+
+        <input name="subject" class="form-control mb-2" placeholder="Subject">
+        <input name="grade" class="form-control mb-2" placeholder="Grade">
+
+        <button class="btn btn-success">Save</button>
+    </form>
+
+</div>
+</body>
+</html>

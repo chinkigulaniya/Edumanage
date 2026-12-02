@@ -1,0 +1,130 @@
+<div xmlns:th="http://www.thymeleaf.org"
+     th:fragment="editStudentForm">
+    <form id="editStudentForm"
+          th:action="${isAdmin} ? @{'/admin/students/update/' + ${student.id}} : @{'/teacher/' + ${teacherId} + '/students/update/' + ${student.id}}"
+          th:object="${student}"
+          method="post">
+        <!-- ✅ studentId hidden -->
+        <input type="hidden" th:field="*{id}"/>
+
+        <!-- ================= PERSONAL ================= -->
+        <h5 class="text-primary">Personal Information</h5>
+        <hr>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">First Name *</label>
+                <input th:field="*{firstName}" class="form-control" required>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Last Name</label>
+                <input th:field="*{lastName}" class="form-control">
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Gender *</label>
+                <select th:field="*{gender}" class="form-select" required>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Date of Birth</label>
+                <input type="date"
+                       th:field="*{dateOfBirth}"
+                       class="form-control">
+            </div>
+        </div>
+
+        <!-- ================= CONTACT ================= -->
+        <h5 class="text-primary mt-4">Contact Details</h5>
+        <hr>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Email</label>
+                <input type="email"
+                       th:field="*{email}"
+                       class="form-control">
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Mobile Number *</label>
+                <input th:field="*{phone}"
+                       class="form-control"
+                       required>
+            </div>
+        </div>
+
+        <!-- ================= ACADEMIC ================= -->
+        <h5 class="text-primary mt-4">Academic Information</h5>
+        <hr>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Course *</label>
+                <select th:field="*{course}" class="form-select" required>
+                    <option value="BCA">BCA</option>
+                    <option value="BTECH">BTECH</option>
+                    <option value="BBA">BBA</option>
+                    <option value="MCA">MCA</option>
+                    <option value="MBA">MBA</option>
+                    <option value="BSC">BSC</option>
+                    <option value="MSC">MSC</option>
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Semester *</label>
+                <select th:field="*{semester}" class="form-select" required>
+                    <option value="1st">1st</option>
+                    <option value="2nd">2nd</option>
+                    <option value="3rd">3rd</option>
+                    <option value="4th">4th</option>
+                    <option value="5th">5th</option>
+                    <option value="6th">6th</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- ================= OTHER ================= -->
+        <h5 class="text-primary mt-4">Other Details</h5>
+        <hr>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Admission Date</label>
+                <input type="date"
+                       th:field="*{admissionDate}"
+                       class="form-control">
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Status</label>
+                <select th:field="*{status}" class="form-select">
+                    <option value="ACTIVE">Active</option>
+                    <option value="INACTIVE">Inactive</option>
+                </select>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Address</label>
+                <textarea th:field="*{address}"
+                          class="form-control"
+                          rows="3"></textarea>
+            </div>
+        </div>
+
+        <!-- ================= ACTION ================= -->
+        <div class="text-end mt-4">
+            <button type="submit"
+                    class="btn btn-warning px-4">
+                ✏️ Update Student
+            </button>
+        </div>
+
+    </form>
+</div>

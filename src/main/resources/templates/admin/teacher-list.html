@@ -1,0 +1,863 @@
+<div xmlns:th="http://www.thymeleaf.org" id="sxRoot" class="sx">
+
+    <style>
+        .sx {
+            --surface:#fff; --soft:#f8fafc; --line:#e5e7eb; --text:#0f172a; --muted:#64748b;
+            --hover:#f1f5f9; --sel:#eff6ff; --brand:#2563eb; --green:#16a34a;
+            --ok-bg:#dcfce7; --ok-fg:#166534; --bad-bg:#fee2e2; --bad-fg:#991b1b;
+            color:var(--text);
+        }
+        body.dark-mode .sx {
+            --surface:#0b1220; --soft:#0f172a; --line:#1e293b; --text:#e5e7eb; --muted:#94a3b8;
+            --hover:#111c33; --sel:#10264d; --ok-bg:#064e3b; --ok-fg:#86efac; --bad-bg:#4c1d1d; --bad-fg:#fca5a5;
+        }
+        .sx * { box-sizing:border-box; }
+        .sx button:focus-visible, .sx a:focus-visible, .sx input:focus-visible, .sx select:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+
+        .sx-top { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:16px; }
+        .sx-title { font-size:22px; font-weight:700; margin:0; letter-spacing:-.01em; }
+        .sx-sub { color:var(--muted); font-size:13px; margin:2px 0 0; }
+        .sx-actions { display:flex; flex-wrap:wrap; gap:8px; }
+        .sx-btn { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--text); font-size:14px; font-weight:500; cursor:pointer; transition:background .15s; }
+        .sx-btn:hover { background:var(--hover); }
+        .sx-btn.primary { background:#2563eb; color:#fff; border-color:#2563eb; font-weight:600; }
+        .sx-btn.primary:hover { background:#1d4ed8; }
+        .sx-btn.danger { color:#dc2626; border-color:#fecaca; }
+        .sx-btn.sm { padding:5px 10px; font-size:13px; border-radius:8px; }
+        .sx-iconbtn { width:32px; height:32px; display:inline-grid; place-items:center; border-radius:8px; border:0; background:transparent; color:var(--muted); cursor:pointer; }
+        .sx-iconbtn:hover { background:var(--hover); color:var(--text); }
+
+        .sx-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+        .sx-stat { text-align:left; padding:14px 16px; border-radius:14px; border:1px solid var(--line); background:var(--surface); cursor:pointer; transition:border-color .15s, box-shadow .15s; color:var(--text); }
+        .sx-stat:hover { border-color:var(--brand); }
+        .sx-stat.on { border-color:var(--brand); box-shadow:0 0 0 3px rgba(37,99,235,.15); }
+        .sx-stat b { display:block; font-size:26px; line-height:1.1; font-variant-numeric:tabular-nums; }
+        .sx-stat span { font-size:13px; color:var(--muted); }
+
+        .sx-panel { background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+        .sx-toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:14px; border-bottom:1px solid var(--line); }
+        .sx-search { position:relative; flex:1 1 260px; min-width:200px; }
+        .sx-search i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted); }
+        .sx-search input { padding-left:36px; padding-right:34px; border-radius:10px; }
+        .sx-search kbd { position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:11px; padding:1px 6px; background:var(--hover); color:var(--muted); border-radius:5px; }
+        .sx-toolbar select.form-select { width:auto; min-width:140px; border-radius:10px; font-size:14px; }
+        .sx-seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+        .sx-seg button { border:0; background:transparent; padding:7px 11px; color:var(--muted); cursor:pointer; }
+        .sx-seg button.on { background:var(--brand); color:#fff; }
+
+        .sx-bulk { display:none; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 14px; background:var(--sel); border-bottom:1px solid var(--line); font-size:14px; }
+        .sx-bulk.show { display:flex; }
+        .sx-bulk .sx-link { background:none; border:0; color:var(--brand); cursor:pointer; padding:0; font-weight:600; }
+
+        .sx-scroll { overflow:auto; max-height:calc(100vh - 400px); min-height:260px; }
+        .sx table { width:100%; border-collapse:separate; border-spacing:0; margin:0; font-size:14px; color:var(--text); }
+        .sx thead th { position:sticky; top:0; z-index:3; background:var(--soft); color:var(--muted); font-size:12.5px; font-weight:600; text-align:left; padding:10px 14px; white-space:nowrap; border-bottom:1px solid var(--line); user-select:none; }
+        .sx thead th[data-sort] { cursor:pointer; }
+        .sx thead th[data-sort]:hover { color:var(--text); }
+        .sx thead th .sx-arrow { opacity:.35; margin-left:4px; font-size:11px; }
+        .sx thead th.sorted { color:var(--brand); }
+        .sx thead th.sorted .sx-arrow { opacity:1; }
+        .sx tbody td { padding:11px 14px; border-bottom:1px solid var(--line); background:var(--surface); vertical-align:middle; white-space:nowrap; }
+        .sx.dense tbody td { padding:6px 14px; }
+        .sx tbody tr:hover td { background:var(--hover); }
+        .sx tbody tr.is-sel td { background:var(--sel); }
+        .sx tr[hidden] { display:none; }
+        .sx .c-sel { width:44px; min-width:44px; position:sticky; left:0; z-index:2; padding-right:0 !important; }
+        .sx thead th.c-sel { z-index:4; }
+        .sx .c-name { position:sticky; left:44px; z-index:2; box-shadow:1px 0 0 var(--line); }
+        .sx thead th.c-name { z-index:4; }
+        .sx .c-act { position:sticky; right:0; z-index:2; width:56px; text-align:center; box-shadow:-1px 0 0 var(--line); }
+        .sx thead th.c-act { z-index:4; }
+        .sx td[data-col="address"] { white-space:normal; min-width:200px; max-width:280px; }
+
+        .sx-namecell { display:flex; align-items:center; gap:10px; }
+        .sx-avatar { width:34px; height:34px; border-radius:50%; flex:none; display:grid; place-items:center; font-size:12px; font-weight:700; color:#fff; background:var(--brand); }
+        .sx mark { background:#fde68a; color:inherit; padding:0 1px; border-radius:3px; }
+        .sx-pill { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+        .sx-pill::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+        .sx-pill.is-active { background:var(--ok-bg); color:var(--ok-fg); }
+        .sx-pill.is-inactive { background:var(--bad-bg); color:var(--bad-fg); }
+
+        /* Notification chips: click to open the permission popup */
+        .sx-chip { display:inline-flex; align-items:center; gap:6px; padding:3px 11px; border-radius:999px; font-size:12.5px; font-weight:600; border:1px solid var(--line); background:var(--soft); color:var(--muted); cursor:pointer; transition:border-color .15s; }
+        .sx-chip:hover { border-color:var(--brand); }
+        .sx-chip.on { background:var(--ok-bg); color:var(--ok-fg); border-color:transparent; }
+
+        .sx-menu { z-index:1080; min-width:210px; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,.18); font-size:14px; }
+        .sx-menu .dropdown-item { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+        body.dark-mode .sx-menu { background:#0f172a; border-color:#1e293b; }
+        body.dark-mode .sx-menu .dropdown-item { color:#e5e7eb; }
+        body.dark-mode .sx-menu .dropdown-item:hover { background:#1e293b; }
+        .sx-cols { padding:8px 12px; min-width:220px; max-height:360px; overflow:auto; }
+        .sx-cols label { display:flex; gap:8px; align-items:center; padding:4px 0; cursor:pointer; }
+
+        .sx-grid { display:none; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:14px; padding:14px; }
+        .sx.grid-view .sx-grid { display:grid; }
+        .sx.grid-view .sx-scroll { display:none; }
+        .sx-card { border:1px solid var(--line); border-radius:14px; padding:14px; background:var(--surface); }
+        .sx-card.is-sel { border-color:var(--brand); background:var(--sel); }
+        .sx-card-head { display:flex; gap:10px; align-items:center; }
+        .sx-card-head .grow { flex:1; min-width:0; }
+        .sx-card-head b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .sx-card dl { margin:12px 0 0; display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13px; align-items:center; }
+        .sx-card dt { color:var(--muted); font-weight:500; }
+        .sx-card dd { margin:0; overflow:hidden; text-overflow:ellipsis; }
+
+        .sx-empty { display:none; text-align:center; padding:48px 16px; color:var(--muted); }
+        .sx-empty.show { display:block; }
+        .sx-empty i { font-size:34px; display:block; margin-bottom:8px; }
+        .sx-empty h6 { color:var(--text); font-weight:600; }
+
+        .sx-foot { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:12px 14px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); }
+        .sx-pages { display:flex; gap:4px; align-items:center; }
+        .sx-pages button { min-width:32px; height:32px; border-radius:8px; border:1px solid transparent; background:transparent; color:var(--text); cursor:pointer; }
+        .sx-pages button:hover:not(:disabled) { background:var(--hover); }
+        .sx-pages button.on { background:var(--brand); color:#fff; }
+        .sx-pages button:disabled { opacity:.4; cursor:default; }
+
+        /* ===== Toast notifications ===== */
+        #sxToasts { position:fixed; top:20px; right:20px; z-index:2100; display:flex; flex-direction:column; gap:10px; width:min(360px, calc(100vw - 40px)); }
+        .sx-toast { position:relative; display:flex; gap:12px; align-items:flex-start; padding:14px 16px 16px; border-radius:14px; background:#fff; color:#0f172a; border:1px solid #e5e7eb; box-shadow:0 14px 34px rgba(15,23,42,.18); overflow:hidden; animation:sxIn .22s ease; }
+        body.dark-mode .sx-toast { background:#0f172a; color:#e5e7eb; border-color:#1e293b; }
+        .sx-toast .ic { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex:none; font-size:17px; color:#fff; }
+        .sx-toast.success .ic { background:#16a34a; } .sx-toast.error .ic { background:#dc2626; } .sx-toast.info .ic { background:#2563eb; }
+        .sx-toast b { display:block; font-size:14px; }
+        .sx-toast p { margin:2px 0 0; font-size:13px; color:#64748b; }
+        body.dark-mode .sx-toast p { color:#94a3b8; }
+        .sx-toast .x { margin-left:auto; border:0; background:none; color:#94a3b8; cursor:pointer; font-size:16px; line-height:1; padding:0; }
+        .sx-toast .bar { position:absolute; left:0; bottom:0; height:3px; width:100%; transform-origin:left; animation:sxBar 4.5s linear forwards; }
+        .sx-toast.success .bar { background:#16a34a; } .sx-toast.error .bar { background:#dc2626; } .sx-toast.info .bar { background:#2563eb; }
+        @keyframes sxIn { from { opacity:0; transform:translateX(16px); } to { opacity:1; transform:none; } }
+        @keyframes sxBar { to { transform:scaleX(0); } }
+        @media (prefers-reduced-motion:reduce) { .sx-toast, .sx-toast .bar { animation:none; } }
+
+        /* ===== Permission popup ===== */
+        .sx-perm { display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:14px 16px; border:1px solid #e5e7eb; border-radius:14px; margin-bottom:12px; }
+        body.dark-mode .sx-perm { border-color:#334155; }
+        .sx-perm .info { display:flex; gap:12px; align-items:center; }
+        .sx-perm .ico { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:#dbeafe; color:#2563eb; font-size:18px; flex:none; }
+        .sx-perm b { display:block; }
+        .sx-perm small { color:#64748b; }
+        .sx-choice { display:inline-flex; border:1px solid #cbd5e1; border-radius:10px; overflow:hidden; }
+        .sx-choice button { border:0; background:transparent; padding:7px 14px; font-size:13px; font-weight:600; color:#64748b; cursor:pointer; }
+        .sx-choice button + button { border-left:1px solid #cbd5e1; }
+        .sx-choice button.on[data-v="keep"] { background:#e2e8f0; color:#0f172a; }
+        .sx-choice button.on[data-v="on"] { background:#16a34a; color:#fff; }
+        .sx-choice button.on[data-v="off"] { background:#dc2626; color:#fff; }
+
+        .teacher-option-item { cursor:pointer; border-radius:12px; padding:10px 14px; margin-bottom:8px; border:1px solid #e2e8f0; background:#fff; display:flex; align-items:center; justify-content:space-between; }
+
+        @media (max-width:768px) {
+            .sx-scroll { max-height:none; }
+            .sx-actions .sx-btn span.lbl { display:none; }
+        }
+    </style>
+
+    <div class="sx-top">
+        <div>
+            <h4 class="sx-title">Teachers</h4>
+            <p class="sx-sub" id="sxSubtitle">Loading…</p>
+        </div>
+        <div class="sx-actions">
+            <button type="button" class="sx-btn" id="sxRefresh" title="Reload list"><i class="bi bi-arrow-clockwise"></i></button>
+            <div class="dropdown">
+                <button type="button" class="sx-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside"><i class="bi bi-layout-three-columns"></i><span class="lbl">Columns</span></button>
+                <div class="dropdown-menu dropdown-menu-end sx-cols" id="sxColMenu"></div>
+            </div>
+            <button type="button" class="sx-btn" id="sxDensity" title="Toggle compact rows"><i class="bi bi-distribute-vertical"></i><span class="lbl">Compact</span></button>
+            <button type="button" class="sx-btn" id="sxExport"><i class="bi bi-download"></i><span class="lbl">Export CSV</span></button>
+            <button type="button" class="sx-btn primary" id="sxAdd"><i class="bi bi-plus-lg"></i><span class="lbl">Add teacher</span></button>
+        </div>
+    </div>
+
+    <div class="sx-stats">
+        <button type="button" class="sx-stat on" data-quick="ALL"><b id="stAll">0</b><span>All teachers</span></button>
+        <button type="button" class="sx-stat" data-quick="ACTIVE"><b id="stActive">0</b><span>Active</span></button>
+        <button type="button" class="sx-stat" data-quick="INACTIVE"><b id="stInactive">0</b><span>Inactive</span></button>
+        <button type="button" class="sx-stat" data-quick="NOTIFY"><b id="stNotify">0</b><span>Can send notifications</span></button>
+    </div>
+
+    <div class="sx-panel">
+        <div class="sx-toolbar">
+            <div class="sx-search">
+                <i class="bi bi-search"></i>
+                <input type="search" id="sxSearch" class="form-control" placeholder="Search name, ID, email, department…" aria-label="Search teachers" autocomplete="off">
+                <kbd>/</kbd>
+            </div>
+            <select id="fDept" class="form-select" aria-label="Filter by department"><option value="">All departments</option></select>
+            <select id="fDesig" class="form-select" aria-label="Filter by designation"><option value="">All designations</option></select>
+            <select id="fNotify" class="form-select" aria-label="Filter by notification permission">
+                <option value="">Any notification setting</option>
+                <option value="S">Can notify students</option>
+                <option value="T">Can notify teachers</option>
+                <option value="NONE">No notification access</option>
+            </select>
+            <button type="button" class="sx-btn sm" id="sxClear" hidden><i class="bi bi-x-lg"></i> Clear filters</button>
+            <div class="sx-seg ms-auto" role="group" aria-label="View">
+                <button type="button" id="vTable" class="on" title="Table view"><i class="bi bi-table"></i></button>
+                <button type="button" id="vGrid" title="Card view"><i class="bi bi-grid-3x2-gap"></i></button>
+            </div>
+        </div>
+
+        <div class="sx-bulk" id="sxBulk">
+            <strong id="sxSelCount">0 selected</strong>
+            <button type="button" class="sx-link" id="sxSelAll" hidden></button>
+            <span class="ms-auto d-flex flex-wrap gap-2">
+            <button type="button" class="sx-btn sm" id="bPerm"><i class="bi bi-bell"></i> Notification access</button>
+            <button type="button" class="sx-btn sm" id="bEmails"><i class="bi bi-envelope"></i> Copy emails</button>
+            <button type="button" class="sx-btn sm" id="bExport"><i class="bi bi-download"></i> Export</button>
+            <button type="button" class="sx-btn sm danger" id="bDelete"><i class="bi bi-trash"></i> Delete</button>
+            <button type="button" class="sx-btn sm" id="bClear">Clear</button>
+        </span>
+        </div>
+
+        <div class="sx-scroll">
+            <table id="teacherTable">
+                <thead>
+                <tr>
+                    <th class="c-sel"><input type="checkbox" class="form-check-input" id="sxCheckAll" aria-label="Select all on this page"></th>
+                    <th data-col="id" data-sort="id">Teacher ID<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="name" data-sort="name" class="c-name">Teacher<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="gender" data-sort="gender">Gender<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="dob" data-sort="dob">Date of birth<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="email" data-sort="email">Email<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="phone" data-sort="phone">Mobile<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="dept" data-sort="dept">Department<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="desig" data-sort="desig">Designation<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="qual" data-sort="qual">Qualification<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="exp" data-sort="exp">Experience<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="joining" data-sort="joining">Joining date<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="status" data-sort="status">Status<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="castS" data-sort="castS">Notify students<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="castT" data-sort="castT">Notify teachers<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="address" data-sort="address">Address<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th class="c-act"><span class="visually-hidden">Actions</span></th>
+                </tr>
+                </thead>
+                <tbody id="teacherTableBody">
+                <tr th:each="t : ${teachers}"
+                    th:attr="data-id=${t.id},data-cast-students=${t.canBroadcastToAllStudents},data-cast-teachers=${t.canBroadcastToAllTeachers}">
+
+                    <td class="c-sel"><input type="checkbox" class="form-check-input sx-chk" aria-label="Select teacher"></td>
+                    <td data-col="id" th:text="${t.teacherId}"></td>
+                    <td data-col="name" class="c-name"><b class="teacher-name" th:text="${t.firstName + ' ' + t.lastName}"></b></td>
+                    <td data-col="gender" th:text="${t.gender}"></td>
+                    <td data-col="dob" th:text="${t.dateOfBirth}"></td>
+                    <td data-col="email" th:text="${t.email}"></td>
+                    <td data-col="phone" th:text="${t.phone}"></td>
+                    <td data-col="dept" th:text="${t.department}"></td>
+                    <td data-col="desig" th:text="${t.designation}"></td>
+                    <td data-col="qual" th:text="${t.qualification}"></td>
+                    <td data-col="exp" th:text="${t.experience + ' yrs'}"></td>
+                    <td data-col="joining" th:text="${t.joiningDate}"></td>
+                    <td data-col="status">
+                        <span class="sx-pill" th:classappend="${t.status.name() == 'ACTIVE'} ? 'is-active' : 'is-inactive'" th:text="${t.status}"></span>
+                    </td>
+                    <td data-col="castS"><button type="button" class="sx-chip" data-target="students" title="Change notification access"><i class="bi bi-bell"></i><span></span></button></td>
+                    <td data-col="castT"><button type="button" class="sx-chip" data-target="teachers" title="Change notification access"><i class="bi bi-bell"></i><span></span></button></td>
+                    <td data-col="address" th:text="${t.address}"></td>
+
+                    <td class="c-act">
+                        <div class="dropdown action-menu">
+                            <button type="button" class="sx-iconbtn sx-more" data-bs-toggle="dropdown" aria-label="Row actions"><i class="bi bi-three-dots-vertical"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end sx-menu">
+                                <li><a class="dropdown-item" th:href="@{/admin/teachers/dashboard/{teacherId}(teacherId=${t.id})}"><i class="bi bi-eye text-primary"></i> View</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" th:onclick="|loadPage('/admin/teachers/edit/${t.id}', this)|"><i class="bi bi-pencil text-warning"></i> Edit</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" th:onclick="|openTeacherPerm(${t.id})|"><i class="bi bi-bell text-info"></i> Notification access</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="javascript:void(0)" th:onclick="|deleteTeacherAsk(${t.id})|"><i class="bi bi-trash"></i> Delete</a></li>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="sx-grid" id="sxGrid"></div>
+
+        <div class="sx-empty" id="sxEmpty">
+            <i class="bi bi-person-workspace"></i>
+            <h6 id="sxEmptyTitle">No teachers found</h6>
+            <p id="sxEmptyText" class="mb-3">Try a different search or clear your filters.</p>
+            <button type="button" class="sx-btn" id="sxEmptyBtn">Clear filters</button>
+        </div>
+
+        <div class="sx-foot">
+            <div id="sxRange">0 teachers</div>
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <label class="d-flex align-items-center gap-2 mb-0">Rows per page
+                    <select id="sxSize" class="form-select form-select-sm" style="width:auto"></select>
+                </label>
+                <div class="sx-pages" id="sxPages"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="sxToasts" aria-live="polite"></div>
+
+    <!-- ===== NOTIFICATION ACCESS POPUP ===== -->
+    <div class="modal fade" id="permModal" tabindex="-1" aria-labelledby="permTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 shadow-lg border-0">
+                <div class="modal-header text-white" style="background:#2563eb;">
+                    <h5 class="modal-title fw-bold" id="permTitle"><i class="bi bi-bell-fill me-2"></i><span id="permHeading">Notification access</span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <span id="permAvatar"></span>
+                        <div>
+                            <h6 class="mb-0 fw-bold" id="permWho"></h6>
+                            <small class="text-muted" id="permSub"></small>
+                        </div>
+                    </div>
+
+                    <div class="sx-perm">
+                        <div class="info">
+                            <span class="ico"><i class="bi bi-mortarboard"></i></span>
+                            <div><b>Notify all students</b><small>Can send announcements to every student</small></div>
+                        </div>
+                        <div class="sx-choice" data-target="students" role="group" aria-label="Notify all students">
+                            <button type="button" data-v="keep">No change</button><button type="button" data-v="on">Allow</button><button type="button" data-v="off">Don't allow</button>
+                        </div>
+                    </div>
+
+                    <div class="sx-perm">
+                        <div class="info">
+                            <span class="ico"><i class="bi bi-person-badge"></i></span>
+                            <div><b>Notify all teachers</b><small>Can send announcements to every teacher</small></div>
+                        </div>
+                        <div class="sx-choice" data-target="teachers" role="group" aria-label="Notify all teachers">
+                            <button type="button" data-v="keep">No change</button><button type="button" data-v="on">Allow</button><button type="button" data-v="off">Don't allow</button>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info py-2 px-3 mb-0" id="permSummary"></div>
+                    <div class="alert alert-danger py-2 px-3 mt-3 mb-0 d-none" id="permError"></div>
+                </div>
+                <div class="modal-footer bg-light rounded-bottom-4">
+                    <button type="button" class="btn btn-outline-secondary px-4 rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="permSave" class="btn btn-primary px-4 rounded-pill fw-semibold">
+                        <span id="permSpinner" class="spinner-border spinner-border-sm me-1 d-none"></span><span id="permSaveLabel">Save changes</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== DELETE CONFIRM ===== -->
+    <div class="modal fade" id="sxConfirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg">
+                <div class="modal-body p-4">
+                    <h5 class="fw-bold" id="sxConfirmTitle">Delete teacher?</h5>
+                    <p class="text-muted mb-0" id="sxConfirmText"></p>
+                    <div class="alert alert-danger py-2 px-3 mt-3 mb-0 d-none" id="sxConfirmErr"></div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger rounded-pill px-4 fw-semibold" id="sxConfirmOk">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const root = document.getElementById('sxRoot');
+            if (!root) return;
+
+            /* ===== CONFIG: change URLs here if your controller paths differ ===== */
+            const CONFIG = {
+                addUrl:      '/admin/teachers/add',
+                listUrl:     '/admin/teachers/list',
+                permUrl:     id => `/admin/teachers/${id}/toggle-broadcast`,
+                deleteUrl:   id => `/admin/teachers/delete/${id}`,
+                deleteMethod:'GET',
+                pageSizes:   [10, 25, 50, 100]
+            };
+
+            const COLS = [
+                { k:'id', l:'Teacher ID', on:1 }, { k:'name', l:'Teacher', on:1, lock:1 },
+                { k:'gender', l:'Gender' }, { k:'dob', l:'Date of birth' }, { k:'email', l:'Email', on:1 },
+                { k:'phone', l:'Mobile' }, { k:'dept', l:'Department', on:1 }, { k:'desig', l:'Designation', on:1 },
+                { k:'qual', l:'Qualification' }, { k:'exp', l:'Experience', on:1 }, { k:'joining', l:'Joining date' },
+                { k:'status', l:'Status', on:1 }, { k:'castS', l:'Notify students', on:1 }, { k:'castT', l:'Notify teachers', on:1 },
+                { k:'address', l:'Address' }
+            ];
+
+            const $  = (s, c) => (c || root).querySelector(s);
+            const $$ = (s, c) => Array.from((c || root).querySelectorAll(s));
+            const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+            const store = {
+                get(s, k, d) { try { const v = (s === 'l' ? localStorage : sessionStorage).getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+                set(s, k, v) { try { (s === 'l' ? localStorage : sessionStorage).setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
+            };
+
+            const prefs = Object.assign({ cols:{}, dense:false, size:25, view:'table' }, store.get('l', 'sxT.prefs', {}));
+            const state = Object.assign({ q:'', quick:'ALL', dept:'', desig:'', notify:'', sortKey:'', sortDir:1, page:1 }, store.get('s', 'sxT.state', {}));
+            const saveState = () => store.set('s', 'sxT.state', state);
+            const savePrefs = () => store.set('l', 'sxT.prefs', prefs);
+
+            const tbody = $('#teacherTableBody');
+            let rows = $$('tr[data-id]', tbody);
+            let filtered = [];
+            const selected = new Set();
+
+            const cell = (r, k) => r.querySelector(`[data-col="${k}"]`);
+            const label = on => on ? 'Allowed' : 'Off';
+            function paintChips(r) {
+                const s = r.dataset.castStudents === 'true', t = r.dataset.castTeachers === 'true';
+                [ ['castS', s], ['castT', t] ].forEach(([k, on]) => {
+                    const chip = cell(r, k).querySelector('.sx-chip');
+                    chip.classList.toggle('on', on);
+                    chip.querySelector('i').className = on ? 'bi bi-bell-fill' : 'bi bi-bell-slash';
+                    chip.querySelector('span').textContent = label(on);
+                });
+            }
+            function indexRow(r) {
+                paintChips(r);
+                r._v = {};
+                COLS.forEach(c => { r._v[c.k] = (cell(r, c.k)?.textContent || '').trim(); });
+                r._cs = r.dataset.castStudents === 'true';
+                r._ct = r.dataset.castTeachers === 'true';
+                r._active = !!cell(r, 'status')?.querySelector('.sx-pill.is-active');
+                r._search = Object.values(r._v).join(' ').toLowerCase();
+            }
+            const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || '?';
+            const hue = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+            const avatar = n => `<span class="sx-avatar" style="background:hsl(${hue(n)} 55% 42%)">${esc(initials(n))}</span>`;
+
+            rows.forEach(r => {
+                indexRow(r);
+                const nc = cell(r, 'name'), b = nc.querySelector('.teacher-name');
+                const wrap = document.createElement('div');
+                wrap.className = 'sx-namecell'; wrap.innerHTML = avatar(r._v.name);
+                nc.removeChild(b); wrap.appendChild(b); nc.appendChild(wrap);
+            });
+
+            /* ===== columns ===== */
+            const styleEl = document.createElement('style');
+            root.prepend(styleEl);
+            const isOn = c => c.lock ? true : (c.k in prefs.cols ? prefs.cols[c.k] : !!c.on);
+            const applyCols = () => { styleEl.textContent = COLS.filter(c => !isOn(c)).map(c => `#teacherTable [data-col="${c.k}"]{display:none}`).join(''); };
+            $('#sxColMenu').innerHTML = COLS.map(c =>
+                `<label><input type="checkbox" class="form-check-input mt-0" data-k="${c.k}" ${isOn(c) ? 'checked' : ''} ${c.lock ? 'disabled' : ''}> ${esc(c.l)}</label>`).join('') +
+                '<hr class="my-2"><button type="button" class="sx-btn sm w-100 justify-content-center" id="sxColReset">Reset columns</button>';
+            $('#sxColMenu').addEventListener('change', e => { if (!e.target.dataset.k) return; prefs.cols[e.target.dataset.k] = e.target.checked; savePrefs(); applyCols(); });
+            $('#sxColReset').addEventListener('click', () => {
+                prefs.cols = {}; savePrefs();
+                $$('#sxColMenu input[data-k]').forEach(i => { i.checked = isOn(COLS.find(c => c.k === i.dataset.k)); });
+                applyCols();
+            });
+
+            function fillOptions() {
+                const uniq = k => Array.from(new Set(rows.map(r => r._v[k]).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+                const set = (id, vals, first) => {
+                    const el = $(id), cur = el.value;
+                    el.innerHTML = `<option value="">${first}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+                    el.value = vals.includes(cur) ? cur : '';
+                };
+                set('#fDept', uniq('dept'), 'All departments');
+                set('#fDesig', uniq('desig'), 'All designations');
+            }
+
+            /* ===== filter, sort, render ===== */
+            function compute() {
+                const terms = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+                filtered = rows.filter(r => {
+                    if (state.quick === 'ACTIVE' && !r._active) return false;
+                    if (state.quick === 'INACTIVE' && r._active) return false;
+                    if (state.quick === 'NOTIFY' && !(r._cs || r._ct)) return false;
+                    if (state.dept && r._v.dept !== state.dept) return false;
+                    if (state.desig && r._v.desig !== state.desig) return false;
+                    if (state.notify === 'S' && !r._cs) return false;
+                    if (state.notify === 'T' && !r._ct) return false;
+                    if (state.notify === 'NONE' && (r._cs || r._ct)) return false;
+                    return terms.every(t => r._search.includes(t));
+                });
+                if (state.sortKey) {
+                    const k = state.sortKey, d = state.sortDir;
+                    filtered.sort((a, b) => d * a._v[k].localeCompare(b._v[k], undefined, { numeric:true, sensitivity:'base' }));
+                }
+            }
+            function pageList(cur, total) {
+                if (total <= 7) return Array.from({ length:total }, (_, i) => i + 1);
+                const arr = Array.from(new Set([1, total, cur, cur - 1, cur + 1])).filter(n => n >= 1 && n <= total).sort((a, b) => a - b);
+                const out = [];
+                arr.forEach((n, i) => { if (i && n - arr[i - 1] > 1) out.push('…'); out.push(n); });
+                return out;
+            }
+            function highlight(r) {
+                const el = r.querySelector('.teacher-name'); if (!el) return;
+                let html = esc(r._v.name);
+                state.q.trim().toLowerCase().split(/\s+/).filter(Boolean).forEach(w => {
+                    const re = new RegExp('(' + esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+                    html = html.replace(re, '<mark>$1</mark>');
+                });
+                el.innerHTML = html;
+            }
+
+            function render() {
+                compute();
+                const total = filtered.length, size = prefs.size;
+                const pages = Math.max(1, Math.ceil(total / size));
+                state.page = Math.min(Math.max(1, state.page), pages);
+                const start = (state.page - 1) * size, slice = filtered.slice(start, start + size), show = new Set(slice);
+
+                rows.forEach(r => { r.hidden = !show.has(r); });
+                slice.forEach(highlight);
+                if (state.sortKey) filtered.forEach(r => tbody.appendChild(r));
+
+                $('#stAll').textContent = rows.length;
+                $('#stActive').textContent = rows.filter(r => r._active).length;
+                $('#stInactive').textContent = rows.filter(r => !r._active).length;
+                $('#stNotify').textContent = rows.filter(r => r._cs || r._ct).length;
+                $$('.sx-stat').forEach(b => b.classList.toggle('on', b.dataset.quick === state.quick));
+                $('#sxSubtitle').textContent = `${rows.length} teacher${rows.length === 1 ? '' : 's'} in total`;
+
+                $$('thead th[data-sort]').forEach(th => {
+                    const on = th.dataset.sort === state.sortKey;
+                    th.classList.toggle('sorted', on);
+                    th.querySelector('.sx-arrow').className = 'bi sx-arrow ' + (on ? (state.sortDir === 1 ? 'bi-arrow-up' : 'bi-arrow-down') : 'bi-arrow-down-up');
+                });
+
+                $('#sxRange').textContent = total ? `Showing ${start + 1}–${start + slice.length} of ${total}` + (total !== rows.length ? ` (filtered from ${rows.length})` : '') : '0 teachers';
+                $('#sxPages').innerHTML = `<button type="button" data-p="${state.page - 1}" ${state.page === 1 ? 'disabled' : ''} aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>` +
+                    pageList(state.page, pages).map(p => p === '…' ? '<span class="px-1">…</span>' : `<button type="button" data-p="${p}" class="${p === state.page ? 'on' : ''}">${p}</button>`).join('') +
+                    `<button type="button" data-p="${state.page + 1}" ${state.page === pages ? 'disabled' : ''} aria-label="Next page"><i class="bi bi-chevron-right"></i></button>`;
+
+                const hasFilter = !!(state.q || state.quick !== 'ALL' || state.dept || state.desig || state.notify);
+                $('#sxEmpty').classList.toggle('show', total === 0);
+                $('#sxClear').hidden = !hasFilter;
+                if (total === 0) {
+                    const none = rows.length === 0;
+                    $('#sxEmptyTitle').textContent = none ? 'No teachers yet' : 'No teachers match';
+                    $('#sxEmptyText').textContent = none ? 'Add your first teacher to get started.' : 'Try a different search or clear your filters.';
+                    $('#sxEmptyBtn').textContent = none ? 'Add teacher' : 'Clear filters';
+                    $('#sxEmptyBtn').dataset.mode = none ? 'add' : 'clear';
+                }
+
+                root.classList.toggle('grid-view', prefs.view === 'grid');
+                root.classList.toggle('dense', prefs.dense);
+                $('#vTable').classList.toggle('on', prefs.view !== 'grid');
+                $('#vGrid').classList.toggle('on', prefs.view === 'grid');
+                if (prefs.view === 'grid') renderGrid(slice);
+                syncSelection();
+                saveState();
+            }
+
+            function chipHtml(on, target) {
+                return `<button type="button" class="sx-chip ${on ? 'on' : ''}" data-target="${target}"><i class="bi ${on ? 'bi-bell-fill' : 'bi-bell-slash'}"></i><span>${label(on)}</span></button>`;
+            }
+            function renderGrid(slice) {
+                const g = $('#sxGrid'); g.innerHTML = '';
+                slice.forEach(r => {
+                    const v = r._v, c = document.createElement('div');
+                    c.className = 'sx-card' + (selected.has(r.dataset.id) ? ' is-sel' : '');
+                    c.dataset.id = r.dataset.id;
+                    c.innerHTML = `
+                        <div class="sx-card-head">
+                            <input type="checkbox" class="form-check-input sx-gchk" ${selected.has(r.dataset.id) ? 'checked' : ''} aria-label="Select ${esc(v.name)}">
+                            ${avatar(v.name)}
+                            <div class="grow"><b>${esc(v.name)}</b><small class="text-muted">${esc(v.id)}</small></div>
+                            <span class="sx-actslot"></span>
+                        </div>
+                        <dl>
+                            <dt>Role</dt><dd>${esc(v.desig)}, ${esc(v.dept)}</dd>
+                            <dt>Experience</dt><dd>${esc(v.exp)}</dd>
+                            <dt>Email</dt><dd>${esc(v.email)}</dd>
+                            <dt>Status</dt><dd><span class="sx-pill ${r._active ? 'is-active' : 'is-inactive'}">${esc(v.status)}</span></dd>
+                            <dt>Students</dt><dd>${chipHtml(r._cs, 'students')}</dd>
+                            <dt>Teachers</dt><dd>${chipHtml(r._ct, 'teachers')}</dd>
+                        </dl>`;
+                    c.querySelector('.sx-actslot').appendChild(r.querySelector('.action-menu').cloneNode(true));
+                    g.appendChild(c);
+                });
+            }
+
+            /* ===== selection ===== */
+            function syncSelection() {
+                const pageRows = rows.filter(r => !r.hidden);
+                rows.forEach(r => {
+                    const on = selected.has(r.dataset.id);
+                    r.classList.toggle('is-sel', on);
+                    const cb = r.querySelector('.sx-chk'); if (cb) cb.checked = on;
+                });
+                const n = pageRows.filter(r => selected.has(r.dataset.id)).length, all = $('#sxCheckAll');
+                all.checked = pageRows.length > 0 && n === pageRows.length;
+                all.indeterminate = n > 0 && n < pageRows.length;
+                $('#sxBulk').classList.toggle('show', selected.size > 0);
+                $('#sxSelCount').textContent = `${selected.size} selected`;
+                const more = $('#sxSelAll');
+                more.hidden = !(selected.size > 0 && filtered.some(r => !selected.has(r.dataset.id)));
+                more.textContent = `Select all ${filtered.length} matching`;
+            }
+            const toggleId = (id, on) => { on ? selected.add(id) : selected.delete(id); };
+            tbody.addEventListener('change', e => { if (e.target.classList.contains('sx-chk')) { toggleId(e.target.closest('tr').dataset.id, e.target.checked); syncSelection(); } });
+            $('#sxGrid').addEventListener('change', e => {
+                if (!e.target.classList.contains('sx-gchk')) return;
+                const card = e.target.closest('.sx-card');
+                toggleId(card.dataset.id, e.target.checked); card.classList.toggle('is-sel', e.target.checked); syncSelection();
+            });
+            $('#sxCheckAll').addEventListener('change', e => {
+                rows.filter(r => !r.hidden).forEach(r => toggleId(r.dataset.id, e.target.checked));
+                if (prefs.view === 'grid') renderGrid(rows.filter(r => !r.hidden));
+                syncSelection();
+            });
+            $('#sxSelAll').addEventListener('click', () => { filtered.forEach(r => selected.add(r.dataset.id)); render(); });
+            $('#bClear').addEventListener('click', () => { selected.clear(); render(); });
+
+            /* ===== wiring ===== */
+            const resetPage = () => { state.page = 1; render(); };
+            $('#sxSearch').value = state.q;
+            $('#sxSearch').addEventListener('input', debounce(e => { state.q = e.target.value; resetPage(); }, 150));
+            $$('.sx-stat').forEach(b => b.addEventListener('click', () => { state.quick = b.dataset.quick; resetPage(); }));
+            [ ['#fDept', 'dept'], ['#fDesig', 'desig'], ['#fNotify', 'notify'] ].forEach(([id, k]) => $(id).addEventListener('change', e => { state[k] = e.target.value; resetPage(); }));
+            function clearFilters() {
+                Object.assign(state, { q:'', quick:'ALL', dept:'', desig:'', notify:'', page:1 });
+                $('#sxSearch').value = ''; ['#fDept', '#fDesig', '#fNotify'].forEach(i => { $(i).value = ''; });
+                render();
+            }
+            $('#sxClear').addEventListener('click', clearFilters);
+            $('#sxEmptyBtn').addEventListener('click', e => e.currentTarget.dataset.mode === 'add' ? goAdd() : clearFilters());
+            $$('thead th[data-sort]').forEach(th => th.addEventListener('click', () => {
+                const k = th.dataset.sort;
+                if (state.sortKey === k) { if (state.sortDir === 1) state.sortDir = -1; else { state.sortKey = ''; state.sortDir = 1; } }
+                else { state.sortKey = k; state.sortDir = 1; }
+                render();
+            }));
+            $('#sxPages').addEventListener('click', e => {
+                const b = e.target.closest('button[data-p]'); if (!b || b.disabled) return;
+                state.page = Number(b.dataset.p); render(); $('.sx-scroll').scrollTop = 0;
+            });
+            $('#sxSize').innerHTML = CONFIG.pageSizes.map(n => `<option value="${n}">${n}</option>`).join('');
+            $('#sxSize').value = prefs.size;
+            $('#sxSize').addEventListener('change', e => { prefs.size = Number(e.target.value); savePrefs(); resetPage(); });
+            $('#vTable').addEventListener('click', () => { prefs.view = 'table'; savePrefs(); render(); });
+            $('#vGrid').addEventListener('click', () => { prefs.view = 'grid'; savePrefs(); render(); });
+            $('#sxDensity').addEventListener('click', () => { prefs.dense = !prefs.dense; savePrefs(); render(); });
+            function goAdd() { typeof loadPage === 'function' ? loadPage(CONFIG.addUrl) : (window.location.href = CONFIG.addUrl); }
+            $('#sxAdd').addEventListener('click', goAdd);
+            $('#sxRefresh').addEventListener('click', () => typeof loadPage === 'function' ? loadPage(CONFIG.listUrl) : window.location.reload());
+
+            // row menus: fixed positioning + rendered on <body> so the scroll area never clips them
+            tbody.addEventListener('click', e => {
+                const t = e.target.closest('.sx-more'); if (!t || !window.bootstrap) return;
+                bootstrap.Dropdown.getOrCreateInstance(t, { popperConfig: d => Object.assign({}, d, { strategy:'fixed' }) });
+            }, true);
+            root.addEventListener('show.bs.dropdown', e => {
+                const menu = e.target.parentElement.querySelector('.sx-menu');
+                if (!menu) return;
+                e.target._sxMenu = menu; document.body.appendChild(menu);
+            });
+            root.addEventListener('hidden.bs.dropdown', e => {
+                const m = e.target._sxMenu;
+                if (m) { e.target.parentElement.appendChild(m); e.target._sxMenu = null; }
+            });
+
+            /* ===== toast notifications ===== */
+            const ICONS = { success:'bi-check-lg', error:'bi-exclamation-lg', info:'bi-info-lg' };
+            function toast(type, title, msg) {
+                const el = document.createElement('div');
+                el.className = 'sx-toast ' + type; el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+                el.innerHTML = `<span class="ic"><i class="bi ${ICONS[type] || ICONS.info}"></i></span>
+                    <div><b>${esc(title)}</b>${msg ? `<p>${esc(msg)}</p>` : ''}</div>
+                    <button type="button" class="x" aria-label="Dismiss">&times;</button><span class="bar"></span>`;
+                const close = () => el.remove();
+                el.querySelector('.x').addEventListener('click', close);
+                $('#sxToasts').appendChild(el);
+                setTimeout(close, 4500);
+            }
+
+            /* ===== export / copy ===== */
+            const targetRows = () => selected.size ? rows.filter(r => selected.has(r.dataset.id)) : filtered;
+            function exportCsv() {
+                const list = targetRows();
+                if (!list.length) return toast('info', 'Nothing to export', 'No teachers match the current view.');
+                const safe = v => { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+                const lines = [COLS.map(c => safe(c.l)).join(',')].concat(list.map(r => COLS.map(c => safe(r._v[c.k])).join(',')));
+                const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type:'text/csv;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob); a.download = `teachers-${new Date().toISOString().slice(0, 10)}.csv`;
+                document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                toast('success', 'Export ready', `${list.length} teacher${list.length === 1 ? '' : 's'} saved to CSV.`);
+            }
+            $('#sxExport').addEventListener('click', exportCsv);
+            $('#bExport').addEventListener('click', exportCsv);
+            $('#bEmails').addEventListener('click', async () => {
+                const emails = targetRows().map(r => r._v.email).filter(Boolean).join('; ');
+                try { await navigator.clipboard.writeText(emails); toast('success', 'Emails copied', 'Paste them into your mail app.'); }
+                catch (e) { toast('error', 'Could not copy', 'Your browser blocked clipboard access.'); }
+            });
+
+            function jsonHeaders() {
+                const h = { 'Content-Type':'application/json' };
+                const t = document.querySelector('meta[name="_csrf"]')?.content, n = document.querySelector('meta[name="_csrf_header"]')?.content;
+                if (t && n) h[n] = t;
+                return h;
+            }
+
+            /* ===== notification access popup (replaces the old toggle switches) ===== */
+            const permEl = $('#permModal');
+            const getPerm = () => bootstrap.Modal.getOrCreateInstance(permEl);
+            let permIds = [], choice = { students:'keep', teachers:'keep' };
+            const rowById = id => rows.find(r => String(r.dataset.id) === String(id));
+            const cur = (r, target) => target === 'students' ? r._cs : r._ct;
+
+            function openPerm(ids) {
+                permIds = ids.map(String);
+                const list = permIds.map(rowById).filter(Boolean);
+                if (!list.length) return;
+                const single = list.length === 1;
+                $('#permHeading').textContent = single ? 'Notification access' : `Notification access for ${list.length} teachers`;
+                $('#permAvatar').innerHTML = single ? avatar(list[0]._v.name) : '<span class="sx-avatar"><i class="bi bi-people-fill"></i></span>';
+                $('#permWho').textContent = single ? list[0]._v.name : `${list.length} teachers selected`;
+                $('#permSub').textContent = single ? `${list[0]._v.id} · ${list[0]._v.dept}` : 'Your choice applies to every selected teacher.';
+                ['students', 'teachers'].forEach(t => {
+                    // single: start at the current setting; bulk: start at "No change"
+                    choice[t] = single ? (cur(list[0], t) ? 'on' : 'off') : 'keep';
+                    $(`.sx-choice[data-target="${t}"] button[data-v="keep"]`).hidden = single;
+                });
+                $('#permError').classList.add('d-none');
+                paintChoice();
+                getPerm().show();
+            }
+            window.openTeacherPerm = id => openPerm([id]);   // used by the row menu
+
+            function pendingChanges() {
+                const out = [];
+                permIds.map(rowById).filter(Boolean).forEach(r => {
+                    ['students', 'teachers'].forEach(t => {
+                        if (choice[t] === 'keep') return;
+                        const want = choice[t] === 'on';
+                        if (cur(r, t) !== want) out.push({ r, target:t, want });
+                    });
+                });
+                return out;
+            }
+            function paintChoice() {
+                ['students', 'teachers'].forEach(t => {
+                    $$(`.sx-choice[data-target="${t}"] button`, permEl).forEach(b => b.classList.toggle('on', b.dataset.v === choice[t]));
+                });
+                const n = pendingChanges().length, box = $('#permSummary');
+                $('#permSave').disabled = n === 0;
+                if (n === 0) { box.className = 'alert alert-secondary py-2 px-3 mb-0'; box.textContent = 'Nothing to change yet.'; return; }
+                const parts = [];
+                ['students', 'teachers'].forEach(t => { if (choice[t] !== 'keep') parts.push(`${choice[t] === 'on' ? 'allow' : 'block'} notifying all ${t}`); });
+                box.className = 'alert alert-info py-2 px-3 mb-0';
+                box.textContent = `This will ${parts.join(' and ')}.`;
+            }
+            permEl.addEventListener('click', e => {
+                const b = e.target.closest('.sx-choice button'); if (!b) return;
+                choice[b.closest('.sx-choice').dataset.target] = b.dataset.v; paintChoice();
+            });
+
+            async function postPerm(id, target, value) {
+                const payload = { target };
+                payload[target === 'teachers' ? 'canBroadcastToAllTeachers' : 'canBroadcastToAllStudents'] = value;
+                const res = await fetch(CONFIG.permUrl(id), { method:'POST', headers:jsonHeaders(), body:JSON.stringify(payload) });
+                let data = {}; try { data = await res.json(); } catch (e) { /* non-JSON */ }
+                if (!(res.ok && data.status === 'success')) throw new Error(data.message || 'Failed to update notification access');
+            }
+
+            $('#permSave').addEventListener('click', async () => {
+                const jobs = pendingChanges();
+                if (!jobs.length) return;
+                const btn = $('#permSave'), sp = $('#permSpinner'), lbl = $('#permSaveLabel'), err = $('#permError');
+                err.classList.add('d-none'); btn.disabled = true; sp.classList.remove('d-none');
+                let ok = 0, failMsg = '';
+                const touched = new Set(), failedIds = new Set();
+                for (let i = 0; i < jobs.length; i++) {
+                    const { r, target, want } = jobs[i];
+                    if (jobs.length > 1) lbl.textContent = `Saving ${i + 1} of ${jobs.length}…`;
+                    try {
+                        await postPerm(r.dataset.id, target, want);
+                        r.dataset[target === 'students' ? 'castStudents' : 'castTeachers'] = String(want);
+                        touched.add(r); ok++;
+                    } catch (e) { failMsg = e.message; failedIds.add(r.dataset.id); }
+                }
+                touched.forEach(indexRow);
+                sp.classList.add('d-none'); lbl.textContent = 'Save changes';
+                render();
+                if (!failedIds.size) {
+                    getPerm().hide();
+                    const one = permIds.length === 1 ? rowById(permIds[0]) : null;
+                    toast('success', 'Notification access updated', one ? `${one._v.name}: students ${label(one._cs).toLowerCase()}, teachers ${label(one._ct).toLowerCase()}.` : `${touched.size} teacher${touched.size === 1 ? '' : 's'} updated.`);
+                    if (permIds.length > 1) selected.clear(), render();
+                } else {
+                    permIds = permIds.filter(id => failedIds.has(id));
+                    err.textContent = `${ok} change${ok === 1 ? '' : 's'} saved, ${failedIds.size} teacher${failedIds.size === 1 ? '' : 's'} failed. ${failMsg}`;
+                    err.classList.remove('d-none'); paintChoice();
+                    toast('error', 'Some changes failed', failMsg);
+                }
+            });
+            $('#bPerm').addEventListener('click', () => openPerm(Array.from(selected)));
+
+            // chips in table and card view open the popup for that teacher
+            root.addEventListener('click', e => {
+                const chip = e.target.closest('.sx-chip'); if (!chip) return;
+                const holder = chip.closest('tr[data-id], .sx-card'); if (holder) openPerm([holder.dataset.id]);
+            });
+
+            /* ===== delete (single + bulk) ===== */
+            const confirmEl = $('#sxConfirmModal');
+            let deleteIds = [];
+            function askDelete(ids) {
+                deleteIds = ids.map(String);
+                const list = deleteIds.map(rowById).filter(Boolean);
+                if (!list.length) return;
+                $('#sxConfirmTitle').textContent = list.length === 1 ? `Delete ${list[0]._v.name}?` : `Delete ${list.length} teachers?`;
+                $('#sxConfirmText').textContent = 'This permanently removes the record. This cannot be undone.';
+                $('#sxConfirmErr').classList.add('d-none');
+                bootstrap.Modal.getOrCreateInstance(confirmEl).show();
+            }
+            window.deleteTeacherAsk = id => askDelete([id]);
+            $('#bDelete').addEventListener('click', () => askDelete(Array.from(selected)));
+            $('#sxConfirmOk').addEventListener('click', async () => {
+                const btn = $('#sxConfirmOk'); btn.disabled = true;
+                const gone = [], bad = [];
+                for (let i = 0; i < deleteIds.length; i++) {
+                    if (deleteIds.length > 1) btn.textContent = `Deleting ${i + 1} of ${deleteIds.length}…`;
+                    try {
+                        const res = await fetch(CONFIG.deleteUrl(deleteIds[i]), { method:CONFIG.deleteMethod, headers:jsonHeaders() });
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        gone.push(deleteIds[i]);
+                    } catch (e) { bad.push(deleteIds[i]); }
+                }
+                btn.disabled = false; btn.textContent = 'Delete';
+                rows.filter(r => gone.includes(String(r.dataset.id))).forEach(r => r.remove());
+                rows = rows.filter(r => !gone.includes(String(r.dataset.id)));
+                gone.forEach(id => selected.delete(id));
+                fillOptions(); render();
+                if (bad.length) {
+                    deleteIds = bad;
+                    $('#sxConfirmErr').textContent = `${gone.length} deleted, ${bad.length} could not be deleted. Check the delete URL in CONFIG or your permissions.`;
+                    $('#sxConfirmErr').classList.remove('d-none');
+                    toast('error', 'Delete failed', `${bad.length} teacher${bad.length === 1 ? '' : 's'} could not be deleted.`);
+                } else {
+                    bootstrap.Modal.getOrCreateInstance(confirmEl).hide();
+                    toast('success', 'Deleted', `${gone.length} teacher${gone.length === 1 ? '' : 's'} removed.`);
+                }
+            });
+
+            /* ===== keyboard: "/" focuses search, Esc clears it ===== */
+            if (window.__sxKey) document.removeEventListener('keydown', window.__sxKey);
+            window.__sxKey = e => {
+                if (!document.body.contains(root)) return;
+                const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+                if (e.key === '/' && !typing && !document.querySelector('.modal.show')) { e.preventDefault(); $('#sxSearch').focus(); }
+                else if (e.key === 'Escape' && document.activeElement === $('#sxSearch') && $('#sxSearch').value) { $('#sxSearch').value = ''; state.q = ''; resetPage(); }
+            };
+            document.addEventListener('keydown', window.__sxKey);
+
+            /* ===== go ===== */
+            applyCols();
+            fillOptions();
+            [ ['dept', '#fDept'], ['desig', '#fDesig'], ['notify', '#fNotify'] ].forEach(([k, id]) => { $(id).value = state[k]; if ($(id).value !== state[k]) state[k] = ''; });
+            render();
+        })();
+    </script>
+</div>

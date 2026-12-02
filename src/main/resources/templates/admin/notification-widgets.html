@@ -1,0 +1,1310 @@
+<div xmlns:th="http://www.thymeleaf.org">
+
+    <!-- =====================================================
+         SHARED STYLES (theme-aware: uses dashboard CSS variables when present)
+         ===================================================== -->
+    <th:block th:fragment="notificationStyles">
+        <style>
+            .notification-bell-wrapper,
+            #notificationWidget,
+            #notificationToastContainer {
+                --nt-bg: var(--surface, #ffffff);
+                --nt-bg2: var(--surface-2, #f1f5f9);
+                --nt-text: var(--text, #0f172a);
+                --nt-muted: var(--muted, #64748b);
+                --nt-border: var(--border, #e6eaf3);
+                --nt-primary: var(--primary, #4f46e5);
+                --nt-primary2: var(--primary-2, #7c3aed);
+            }
+            body.dark-mode .notification-bell-wrapper, body.dark .notification-bell-wrapper,
+            body.dark-mode #notificationWidget, body.dark #notificationWidget,
+            body.dark-mode #notificationToastContainer, body.dark #notificationToastContainer,
+            [data-bs-theme="dark"] .notification-bell-wrapper,
+            [data-bs-theme="dark"] #notificationWidget,
+            [data-bs-theme="dark"] #notificationToastContainer {
+                --nt-bg: var(--surface, #121a2f);
+                --nt-bg2: var(--surface-2, #18223c);
+                --nt-text: var(--text, #e7ebf7);
+                --nt-muted: var(--muted, #93a0bd);
+                --nt-border: var(--border, #222d4b);
+            }
+
+            /* ---- Bell button ---- */
+            .nt-bell {
+                position: relative; width: 42px; height: 42px; border-radius: 12px; display: inline-grid; place-items: center;
+                border: 1px solid var(--nt-border); background: var(--nt-bg); color: var(--nt-text); font-size: 1.1rem;
+                transition: transform .2s, background .2s; cursor: pointer; padding: 0;
+            }
+            .nt-bell:hover { background: var(--nt-bg2); transform: translateY(-1px); }
+            .nt-bell.ring i { animation: ntRing .9s ease; transform-origin: 50% 0; }
+            @keyframes ntRing { 0%,100% { transform: rotate(0); } 15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-8deg); } 75% { transform: rotate(4deg); } }
+            .nt-badge {
+                position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px;
+                display: grid; place-items: center; font-size: .68rem; font-weight: 800; color: #fff;
+                background: linear-gradient(135deg, #ef4444, #f43f5e); border: 2px solid var(--nt-bg); box-shadow: 0 4px 10px rgba(239,68,68,.45);
+            }
+            .nt-badge.d-none { display: none !important; }
+
+            /* ---- Dropdown panel ---- */
+            .dropdown-menu.notification-dropdown-panel {
+                width: 420px; max-width: calc(100vw - 24px); padding: 0; overflow: hidden; border-radius: 20px;
+                background: var(--nt-bg); color: var(--nt-text); border: 1px solid var(--nt-border);
+                box-shadow: 0 30px 70px rgba(15,23,42,.28); margin-top: 10px !important;
+            }
+            @media (max-width: 575.98px) {
+                .dropdown-menu.notification-dropdown-panel.show { position: fixed !important; top: 74px !important; left: 12px !important; right: 12px !important; width: auto; transform: none !important; }
+            }
+            .nt-head { padding: 16px 18px 14px; color: #fff; background: linear-gradient(135deg, var(--nt-primary), var(--nt-primary2)); }
+            .nt-head h6 { margin: 0; font-weight: 800; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+            .nt-pill { font-size: .7rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,.22); }
+            .nt-live { display: inline-flex; align-items: center; gap: 6px; font-size: .72rem; opacity: .9; }
+            .nt-live i { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 0 rgba(74,222,128,.7); animation: ntPulse 1.8s infinite; }
+            .nt-live.off i { background: #fbbf24; animation: none; }
+            @keyframes ntPulse { 70% { box-shadow: 0 0 0 7px rgba(74,222,128,0); } 100% { box-shadow: 0 0 0 0 rgba(74,222,128,0); } }
+            .nt-head-btn { border: 0; background: rgba(255,255,255,.18); color: #fff; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; transition: .15s; padding: 0; }
+            .nt-head-btn:hover { background: rgba(255,255,255,.32); }
+            .nt-head .form-check-input { cursor: pointer; margin: 0; }
+            .nt-tabs { display: flex; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--nt-border); background: var(--nt-bg); overflow-x: auto; }
+            .nt-tab { border: 1px solid var(--nt-border); background: var(--nt-bg); color: var(--nt-muted); padding: 5px 13px; border-radius: 99px; font-size: .78rem; font-weight: 600; white-space: nowrap; transition: .15s; }
+            .nt-tab:hover { color: var(--nt-text); background: var(--nt-bg2); }
+            .nt-tab.active { background: var(--nt-primary); border-color: var(--nt-primary); color: #fff; }
+            .nt-scroll { max-height: 400px; overflow-y: auto; overscroll-behavior: contain; }
+            .nt-foot { padding: 10px; text-align: center; border-top: 1px solid var(--nt-border); background: var(--nt-bg2); }
+            .nt-foot a { font-weight: 700; font-size: .86rem; color: var(--nt-primary); text-decoration: none; }
+
+            /* ---- Items ---- */
+            .nt-group { padding: 10px 16px 6px; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--nt-muted); background: var(--nt-bg); position: sticky; top: 0; z-index: 1; }
+            .nt-item { position: relative; display: flex; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--nt-border); cursor: pointer; transition: background .15s; background: var(--nt-bg); color: var(--nt-text); }
+            .nt-item:hover { background: var(--nt-bg2); }
+            .nt-item.unread { background: color-mix(in srgb, var(--nt-primary) 7%, var(--nt-bg)); }
+            .nt-item.unread::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--nt-primary); }
+            .nt-av { --h: 230; width: 40px; height: 40px; border-radius: 13px; flex: none; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: .82rem;
+                     background: linear-gradient(135deg, hsl(var(--h) 78% 56%), hsl(calc(var(--h) + 40) 78% 44%)); }
+            .nt-body { flex: 1; min-width: 0; }
+            .nt-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: .8rem; }
+            .nt-sender { font-weight: 700; color: var(--nt-text); }
+            .nt-role { font-size: .64rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; background: rgba(14,165,233,.14); color: #0284c7; }
+            .nt-role.admin { background: rgba(124,58,237,.14); color: #7c3aed; }
+            .nt-role.teacher { background: rgba(16,185,129,.14); color: #059669; }
+            .nt-time { margin-left: auto; font-size: .7rem; color: var(--nt-muted); white-space: nowrap; }
+            .nt-title { font-weight: 700; font-size: .9rem; margin-top: 3px; word-break: break-word; }
+            .nt-msg { font-size: .83rem; color: var(--nt-muted); margin-top: 2px; word-break: break-word; white-space: pre-wrap;
+                      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+            .nt-item.open .nt-msg, .nt-item.nt-full .nt-msg { -webkit-line-clamp: unset; display: block; }
+            .nt-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--nt-primary); flex: none; margin-top: 6px; }
+            .nt-actions { margin-top: 8px; display: flex; gap: 8px; align-items: center; font-size: .78rem; color: var(--nt-muted); }
+            .nt-actions button { border: 1px solid var(--nt-border); background: var(--nt-bg); color: var(--nt-primary); border-radius: 99px; padding: 3px 12px; font-weight: 700; font-size: .75rem; }
+            .nt-actions button:hover { background: var(--nt-bg2); }
+            .nt-item.nt-full { padding: 18px 22px; }
+            .nt-item.nt-full .nt-av { width: 46px; height: 46px; border-radius: 14px; }
+            .nt-empty { text-align: center; padding: 44px 24px; color: var(--nt-muted); }
+            .nt-empty .ic { width: 68px; height: 68px; margin: 0 auto 12px; border-radius: 22px; display: grid; place-items: center; font-size: 1.8rem; background: color-mix(in srgb, var(--nt-primary) 12%, transparent); color: var(--nt-primary); }
+            .nt-empty h6 { color: var(--nt-text); font-weight: 800; }
+            .nt-skel { display: flex; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--nt-border); }
+            .nt-skel i { display: block; border-radius: 10px; background: linear-gradient(90deg, var(--nt-bg2) 25%, var(--nt-border) 50%, var(--nt-bg2) 75%); background-size: 200% 100%; animation: ntShim 1.2s infinite; }
+            @keyframes ntShim { to { background-position: -200% 0; } }
+
+            /* ---- Full inbox card ---- */
+            #notificationWidget.card { background: var(--nt-bg); color: var(--nt-text); border: 1px solid var(--nt-border); border-radius: 20px; overflow: hidden; }
+            #notificationWidget .nt-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--nt-border); }
+            #notificationWidget .nt-search { position: relative; flex: 1 1 220px; max-width: 360px; }
+            #notificationWidget .nt-search i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--nt-muted); }
+            #notificationWidget .nt-search input { padding-left: 38px; height: 40px; border-radius: 12px; border: 1px solid var(--nt-border); background: var(--nt-bg); color: var(--nt-text); }
+
+            /* ---- Live toast (bottom-right, so it never clashes with dashboard messages) ---- */
+            #notificationToastContainer { position: fixed; bottom: 22px; right: 22px; z-index: 3100; display: flex; flex-direction: column; gap: 12px; width: min(400px, calc(100vw - 28px)); pointer-events: none; }
+            @media (max-width: 575.98px) { #notificationToastContainer { right: 50%; transform: translateX(50%); bottom: 14px; } }
+            .nt-toast { pointer-events: auto; position: relative; display: flex; gap: 12px; padding: 14px 36px 18px 14px; border-radius: 18px; background: var(--nt-bg); color: var(--nt-text);
+                        border: 1px solid var(--nt-border); box-shadow: 0 24px 60px rgba(15,23,42,.32); overflow: hidden; animation: ntIn .45s cubic-bezier(.22,1,.36,1); }
+            .nt-toast.out { animation: ntOut .28s ease forwards; }
+            @keyframes ntIn { from { opacity: 0; transform: translateY(30px) scale(.96); } to { opacity: 1; transform: none; } }
+            @keyframes ntOut { to { opacity: 0; transform: translateX(40px) scale(.96); } }
+            .nt-toast .nt-x { position: absolute; top: 8px; right: 10px; border: 0; background: transparent; color: var(--nt-muted); font-size: 1.2rem; line-height: 1; padding: 2px 6px; }
+            .nt-toast .nt-x:hover { color: var(--nt-text); }
+            .nt-toast .nt-tact { display: flex; gap: 8px; margin-top: 9px; }
+            .nt-toast .nt-tact button { border-radius: 99px; padding: 4px 14px; font-size: .76rem; font-weight: 700; border: 1px solid var(--nt-border); background: var(--nt-bg2); color: var(--nt-text); }
+            .nt-toast .nt-tact button.primary { background: var(--nt-primary); border-color: var(--nt-primary); color: #fff; }
+            .nt-toast .nt-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: linear-gradient(90deg, var(--nt-primary), var(--nt-primary2)); transform-origin: left; animation: ntBar linear forwards; }
+            .nt-toast:hover .nt-bar { animation-play-state: paused; }
+            @keyframes ntBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+            /* ---- Composer cards (admin / teacher legacy forms) ---- */
+            body.dark-mode #adminNotificationComposer, body.dark #adminNotificationComposer,
+            body.dark-mode #teacherNotificationComposer, body.dark #teacherNotificationComposer { background: #0f172a; color: #e2e8f0; }
+            body.dark-mode #adminNotificationComposer .card-header, body.dark #adminNotificationComposer .card-header,
+            body.dark-mode #teacherNotificationComposer .card-header, body.dark #teacherNotificationComposer .card-header { background: #1e293b !important; border-color: #334155; }
+            body.dark-mode #adminNotificationComposer .form-control, body.dark-mode #adminNotificationComposer .form-select,
+            body.dark-mode #teacherNotificationComposer .form-control, body.dark-mode #teacherNotificationComposer .form-select,
+            body.dark #adminNotificationComposer .form-control, body.dark #adminNotificationComposer .form-select,
+            body.dark #teacherNotificationComposer .form-control, body.dark #teacherNotificationComposer .form-select { background: #1e293b; border-color: #334155; color: #f8fafc; }
+
+            @media (prefers-reduced-motion: reduce) { .nt-bell.ring i, .nt-live i, .nt-toast, .nt-skel i { animation: none !important; } }
+        </style>
+    </th:block>
+
+    <!-- =====================================================
+         TOPBAR BELL + DROPDOWN
+         ===================================================== -->
+    <div th:fragment="topbarBell" class="dropdown notification-bell-wrapper d-inline-block">
+        <th:block th:replace="~{admin/notification-widgets :: notificationStyles}"></th:block>
+
+        <button class="nt-bell"
+                type="button"
+                id="topbarBellButton"
+                data-bs-toggle="dropdown"
+                data-bs-auto-close="outside"
+                aria-expanded="false"
+                aria-label="Notifications"
+                title="Notifications">
+            <i class="bi bi-bell"></i>
+            <span id="topbarBellBadge" class="nt-badge d-none">0</span>
+        </button>
+
+        <div class="dropdown-menu dropdown-menu-end notification-dropdown-panel" aria-labelledby="topbarBellButton">
+            <div class="nt-head">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6>
+                        <i class="bi bi-bell-fill"></i> Notifications
+                        <span id="topbarBellHeaderCount" class="nt-pill">0 unread</span>
+                    </h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <button class="nt-head-btn" id="topbarMarkAllReadBtn" type="button" onclick="topbarMarkAllRead(event)" title="Mark all as read" aria-label="Mark all as read">
+                            <i class="bi bi-check2-all"></i>
+                        </button>
+                        <label class="form-check form-switch mb-0 nt-sound-opt d-none" title="Notification sound">
+                            <input id="topbarSoundSwitch" class="form-check-input" type="checkbox">
+                        </label>
+                    </div>
+                </div>
+                <div class="nt-live mt-1" data-nt-live><i></i><span>Live</span></div>
+            </div>
+
+            <div class="nt-tabs" role="tablist">
+                <button type="button" class="nt-tab active" data-nt-filter="all">All</button>
+                <button type="button" class="nt-tab" data-nt-filter="unread">Unread</button>
+            </div>
+
+            <div id="topbarNotificationList" class="nt-scroll">
+                <div class="nt-skel"><i style="width:40px;height:40px"></i><div class="flex-grow-1"><i style="height:12px;width:50%;margin-bottom:8px"></i><i style="height:10px;width:90%"></i></div></div>
+                <div class="nt-skel"><i style="width:40px;height:40px"></i><div class="flex-grow-1"><i style="height:12px;width:40%;margin-bottom:8px"></i><i style="height:10px;width:80%"></i></div></div>
+            </div>
+
+            <div class="nt-foot" id="topbarNotificationFooter">
+                <a href="javascript:void(0)" id="openNotificationPageBtn" onclick="openNotificationPage()">
+                    View all notifications <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+        <th:block th:replace="~{admin/notification-widgets :: notificationScripts}"></th:block>
+    </div>
+
+    <!-- =====================================================
+         FULL NOTIFICATIONS VIEW (SIDEBAR PAGE / INBOX)
+         ===================================================== -->
+    <div th:fragment="inbox" class="card shadow-sm border-0 rounded-4 mb-4" id="notificationWidget">
+        <th:block th:replace="~{admin/notification-widgets :: notificationStyles}"></th:block>
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 px-4" style="background: linear-gradient(135deg, var(--nt-primary), var(--nt-primary2)); color: white;">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <i class="bi bi-bell-fill fs-5"></i>
+                <h5 class="mb-0 fw-bold">Notifications Center</h5>
+                <span id="fullNotificationUnreadBadge" class="nt-pill">0 unread</span>
+                <span class="nt-live ms-1" data-nt-live><i></i><span>Live</span></span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <button type="button" class="btn btn-light btn-sm rounded-pill fw-semibold" onclick="topbarMarkAllRead(event)">
+                    <i class="bi bi-check2-all me-1"></i> Mark all as read
+                </button>
+                <label class="form-check form-switch mb-0 text-white small nt-sound-opt d-none">
+                    <input id="fullNotificationSoundEnabled" class="form-check-input" type="checkbox">
+                    Sound
+                </label>
+            </div>
+        </div>
+
+        <div class="nt-toolbar">
+            <div class="nt-search">
+                <i class="bi bi-search"></i>
+                <input type="text" id="fullNotificationSearch" class="form-control" placeholder="Search by title, message or sender…" autocomplete="off">
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="nt-tab active" data-nt-filter="all">All</button>
+                <button type="button" class="nt-tab" data-nt-filter="unread">Unread</button>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div id="fullNotificationList">
+                <div class="nt-skel"><i style="width:46px;height:46px"></i><div class="flex-grow-1"><i style="height:12px;width:30%;margin-bottom:8px"></i><i style="height:10px;width:70%"></i></div></div>
+                <div class="nt-skel"><i style="width:46px;height:46px"></i><div class="flex-grow-1"><i style="height:12px;width:25%;margin-bottom:8px"></i><i style="height:10px;width:60%"></i></div></div>
+            </div>
+        </div>
+        <th:block th:replace="~{admin/notification-widgets :: notificationScripts}"></th:block>
+    </div>
+
+    <!-- =====================================================
+         ADMIN NOTIFICATION COMPOSER (SEND TO ALL / TARGETED)
+         ===================================================== -->
+    <div th:fragment="adminSender" class="card shadow border-0 rounded-4 mb-4" id="adminNotificationComposer">
+        <th:block th:replace="~{admin/notification-widgets :: notificationStyles}"></th:block>
+        <div class="card-header py-3 text-white" style="background: linear-gradient(135deg, #1e40af, #3b82f6);">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-megaphone-fill me-2"></i>Create Notification</h5>
+        </div>
+        <div class="card-body p-4">
+            <form id="adminNotificationForm">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Title</label>
+                        <input type="text" id="adminNotificationTitle" class="form-control" placeholder="Notification Title (e.g., Campus Notice, Exam Schedule)" maxlength="255">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Send To <span class="text-danger">*</span></label>
+                        <select id="adminNotificationAudience" class="form-select" required onchange="handleAdminAudienceChange(this.value)">
+                            <option value="ALL">All Students &amp; Teachers</option>
+                            <option value="STUDENTS">All Students</option>
+                            <option value="TEACHERS">All Teachers</option>
+                            <option value="SPECIFIC_STUDENT">A Specific Student</option>
+                            <option value="SPECIFIC_TEACHER">A Specific Teacher</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-12 d-none" id="specificStudentBox">
+                        <label class="form-label fw-semibold">Select Student</label>
+                        <select id="adminSpecificStudentSelect" class="form-select">
+                            <option value="">Loading students...</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-12 d-none" id="specificTeacherBox">
+                        <label class="form-label fw-semibold">Select Teacher</label>
+                        <select id="adminSpecificTeacherSelect" class="form-select">
+                            <option value="">Loading teachers...</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Message <span class="text-danger">*</span></label>
+                        <textarea id="adminNotificationMessage" class="form-control" rows="3" maxlength="1000" required placeholder="Write the announcement message..."></textarea>
+                    </div>
+
+                    <div class="col-12 d-flex align-items-center justify-content-end gap-2 pt-2">
+                        <button type="reset" class="btn btn-outline-secondary px-4 rounded-pill">Cancel</button>
+                        <button type="submit" id="adminSendBtn" class="btn btn-primary px-4 rounded-pill fw-semibold">
+                            <span id="adminSendSpinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+                            <i class="bi bi-send me-1" id="adminSendIcon"></i> Send Notification
+                        </button>
+                    </div>
+                </div>
+
+                <div id="adminNotificationAlert" class="alert mt-3 py-2 px-3 mb-0 d-none"></div>
+            </form>
+        </div>
+        <th:block th:replace="~{admin/notification-widgets :: notificationScripts}"></th:block>
+    </div>
+
+    <!-- =====================================================
+         TEACHER NOTIFICATION COMPOSER (legacy inline form - the teacher
+         dashboard now uses the "Send Notification" drawer instead)
+         ===================================================== -->
+    <div th:fragment="teacherSender" class="card shadow border-0 rounded-4 mb-4" id="teacherNotificationComposer">
+        <th:block th:replace="~{admin/notification-widgets :: notificationStyles}"></th:block>
+        <div class="card-header py-3 text-white" style="background: linear-gradient(135deg, #0d6efd, #198754);">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-megaphone-fill me-2"></i>Send Student Notification</h5>
+        </div>
+        <div class="card-body p-4">
+            <form id="teacherNotificationForm">
+                <div class="row g-3">
+                    <div class="col-md-7">
+                        <label class="form-label fw-semibold">Title</label>
+                        <input type="text" id="teacherNotificationTitle" class="form-control" placeholder="Notice Title (e.g., Assignment update, Class notes)" maxlength="255">
+                    </div>
+
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Send To <span class="text-danger">*</span></label>
+                        <select id="teacherScopeSelect" class="form-select" onchange="handleTeacherScopeChange(this.value)">
+                            <option value="MY_STUDENTS">My Assigned Students</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12" id="teacherSpecificStudentsBox">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label fw-semibold mb-0">Select Assigned Students <span class="text-danger">*</span></label>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="selectAllTeacherStudents()">Select All</button>
+                        </div>
+                        <select id="teacherNotificationRecipients" class="form-select" multiple size="4" required></select>
+                        <small class="text-muted">Hold Ctrl (or Cmd) to select multiple students</small>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Message <span class="text-danger">*</span></label>
+                        <textarea id="teacherNotificationMessage" class="form-control" rows="3" maxlength="1000" required placeholder="Type your message for students..."></textarea>
+                    </div>
+
+                    <div class="col-12 d-flex align-items-center justify-content-end gap-2 pt-2">
+                        <button type="reset" class="btn btn-outline-secondary px-4 rounded-pill">Cancel</button>
+                        <button type="submit" id="teacherSendBtn" class="btn btn-success px-4 rounded-pill fw-semibold">
+                            <span id="teacherSendSpinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+                            <i class="bi bi-send me-1" id="teacherSendIcon"></i> Send Notification
+                        </button>
+                    </div>
+                </div>
+
+                <div id="teacherNotificationAlert" class="alert mt-3 py-2 px-3 mb-0 d-none"></div>
+            </form>
+        </div>
+        <th:block th:replace="~{admin/notification-widgets :: notificationScripts}"></th:block>
+    </div>
+
+    <!-- =====================================================
+         CORE JAVASCRIPT (same API mapping as before)
+         GET   /api/notifications/mine
+         GET   /api/notifications/stream            (SSE: init, notification)
+         PATCH /api/notifications/{id}/read
+         POST  /api/notifications/mark-all-read
+         GET/PUT /api/notifications/preference
+         ===================================================== -->
+    <th:block th:fragment="notificationScripts">
+        <script>
+            (function() {
+                if (window.__notificationScriptLoaded) {
+                    return;
+                }
+                window.__notificationScriptLoaded = true;
+
+                let initialized = false;
+                let currentNotifications = [];
+                let knownIds = new Set();
+                let expanded = new Set();
+                let soundEnabled = true;
+                let eventSource = null;
+                let sseOpen = false;
+                let reconnectTimer = null;
+                let pollTimer = null;
+                const view = { filter: 'all', q: '' };
+                const baseTitle = document.title;
+
+                /* ---------- helpers ---------- */
+                function getNotificationApiUrl(path) {
+                    if (window.location && window.location.port === '63342') {
+                        return 'http://localhost:8080' + path;
+                    }
+                    return path;
+                }
+
+                function csrfHeaders(isJson = false) {
+                    const token = document.querySelector('meta[name="_csrf"]')?.content;
+                    const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+                    const headers = isJson ? { 'Content-Type': 'application/json' } : {};
+                    if (token && header) headers[header] = token;
+                    return headers;
+                }
+
+                function escapeHtml(text) {
+                    if (text === null || text === undefined) return '';
+                    return String(text).replace(/[&<>"']/g, function(m) {
+                        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+                    });
+                }
+
+                function getErrorMessage(status, fallback) {
+                    if (status === 401) return "Authentication required or session expired. Please sign in.";
+                    if (status === 403) return "You are not authorized to perform this action.";
+                    if (status === 404) return "Requested resource or notification endpoint was not found (404).";
+                    if (status >= 500) return "A server error occurred. Please try again later.";
+                    return fallback || "An unexpected error occurred.";
+                }
+
+                function timeOf(n) {
+                    const t = new Date(n && n.createdAt).getTime();
+                    return isNaN(t) ? 0 : t;
+                }
+
+                function playNotificationSound() {
+                    const dashboardMuted = (typeof soundOn !== 'undefined') && soundOn === false;
+                    if (!soundEnabled || dashboardMuted) return;
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (!Ctx) return;
+                    try {
+                        const ctx = new Ctx();
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(880, ctx.currentTime);
+                        osc.frequency.setValueAtTime(1175, ctx.currentTime + 0.12);
+                        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start();
+                        osc.stop(ctx.currentTime + 0.3);
+                        setTimeout(function() { try { ctx.close(); } catch (e) {} }, 500);
+                    } catch (e) {
+                        console.debug("AudioContext error:", e);
+                    }
+                }
+
+                function formatSmartTime(isoStr, fallbackFormatted) {
+                    if (!isoStr) return fallbackFormatted || '';
+                    const d = new Date(isoStr);
+                    if (isNaN(d.getTime())) return fallbackFormatted || isoStr;
+
+                    const now = new Date();
+                    const diffSec = Math.floor((now.getTime() - d.getTime()) / 1000);
+                    if (diffSec < 45) return "Just now";
+                    if (diffSec < 3600) {
+                        const mins = Math.max(1, Math.floor(diffSec / 60));
+                        return mins + " min" + (mins > 1 ? "s" : "") + " ago";
+                    }
+
+                    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                    const hours12 = d.getHours() % 12 || 12;
+                    const clock = String(hours12).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (d.getHours() >= 12 ? 'PM' : 'AM');
+
+                    const label = dayLabel(isoStr);
+                    if (label === 'Today') {
+                        const h = Math.floor(diffSec / 3600);
+                        return h < 6 ? h + " hr" + (h > 1 ? "s" : "") + " ago" : 'Today, ' + clock;
+                    }
+                    if (label === 'Yesterday') return 'Yesterday, ' + clock;
+                    return String(d.getDate()).padStart(2, '0') + ' ' + months[d.getMonth()] + ' ' + d.getFullYear() + ', ' + clock;
+                }
+
+                function dayLabel(iso) {
+                    const d = new Date(iso);
+                    if (isNaN(d.getTime())) return 'Earlier';
+                    const key = function(x) { return x.getFullYear() * 10000 + x.getMonth() * 100 + x.getDate(); };
+                    const t = new Date();
+                    const y = new Date();
+                    y.setDate(t.getDate() - 1);
+                    if (key(d) === key(t)) return 'Today';
+                    if (key(d) === key(y)) return 'Yesterday';
+                    return 'Earlier';
+                }
+
+                /* ---------- sender mapping: show NAME, never the ID ---------- */
+                function roleOf(n) {
+                    const r = String((n && n.senderRole) || '').toUpperCase();
+                    if (r.indexOf('ADMIN') !== -1) return 'admin';
+                    if (r.indexOf('TEACH') !== -1) return 'teacher';
+                    if (!r && /admin/i.test(String((n && n.senderName) || ''))) return 'admin';
+                    return r ? r.toLowerCase() : '';
+                }
+                function senderName(n) {
+                    const name = String((n && n.senderName) || '').trim();
+                    if (name) return name;
+                    return roleOf(n) === 'teacher' ? 'Teacher' : 'Administrator';
+                }
+                function roleLabel(n) {
+                    const r = roleOf(n);
+                    if (r === 'admin') return 'Admin';
+                    if (r === 'teacher') return 'Teacher';
+                    return r ? r.charAt(0).toUpperCase() + r.slice(1) : '';
+                }
+                function hueOf(s) {
+                    let h = 0;
+                    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+                    return h;
+                }
+                function initialsOf(name) {
+                    const parts = String(name || '?').replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, '').split(/\s+/).filter(Boolean);
+                    return (parts.slice(0, 2).map(function(w) { return w.charAt(0); }).join('') || '?').toUpperCase();
+                }
+                function avatarHtml(n) {
+                    const name = senderName(n);
+                    return '<div class="nt-av" style="--h:' + hueOf(name) + '">' + escapeHtml(initialsOf(name)) + '</div>';
+                }
+
+                /* ---------- filtering ---------- */
+                function applyView(list) {
+                    const q = view.q.trim().toLowerCase();
+                    return list.filter(function(n) {
+                        if (view.filter === 'unread' && n.read) return false;
+                        if (q) {
+                            const hay = ((n.title || '') + ' ' + (n.message || '') + ' ' + senderName(n)).toLowerCase();
+                            if (hay.indexOf(q) === -1) return false;
+                        }
+                        return true;
+                    });
+                }
+
+                /* ---------- item rendering ---------- */
+                function itemHtml(n, mode) {
+                    const unread = !n.read;
+                    const name = escapeHtml(senderName(n));
+                    const role = roleLabel(n);
+                    const roleHtml = role ? '<span class="nt-role ' + escapeHtml(roleOf(n)) + '">' + escapeHtml(role) + '</span>' : '';
+                    const open = mode === 'full' || expanded.has(String(n.id));
+                    const time = escapeHtml(formatSmartTime(n.createdAt, n.formattedTime));
+                    const actions = mode === 'full'
+                        ? '<div class="nt-actions">' + (unread
+                            ? '<button type="button" data-nt-action="read">Mark as read</button>'
+                            : '<span><i class="bi bi-check2-all text-success"></i> Read</span>') + '</div>'
+                        : '';
+                    return '<div class="nt-item nt-' + mode + (unread ? ' unread' : '') + (open ? ' open' : '') + '" data-nt-id="' + escapeHtml(n.id) + '" role="button" tabindex="0">' +
+                        avatarHtml(n) +
+                        '<div class="nt-body">' +
+                            '<div class="nt-top"><span class="nt-sender">' + name + '</span>' + roleHtml + '<span class="nt-time">' + time + '</span></div>' +
+                            '<div class="nt-title">' + escapeHtml(n.title || 'Announcement') + '</div>' +
+                            '<div class="nt-msg">' + escapeHtml(n.message) + '</div>' +
+                            actions +
+                        '</div>' +
+                        (unread && mode !== 'full' ? '<span class="nt-dot" title="Unread"></span>' : '') +
+                    '</div>';
+                }
+
+                function listHtml(list, mode) {
+                    let html = '';
+                    let last = '';
+                    list.forEach(function(n) {
+                        const g = dayLabel(n.createdAt);
+                        if (g !== last) {
+                            html += '<div class="nt-group">' + g + '</div>';
+                            last = g;
+                        }
+                        html += itemHtml(n, mode);
+                    });
+                    return html;
+                }
+
+                function emptyHtml(totalCount) {
+                    let title = 'No notifications yet';
+                    let text = 'Notices from administrators and teachers will appear here in real time.';
+                    let icon = 'bi-bell-slash';
+                    if (totalCount > 0) {
+                        if (view.filter === 'unread' && !view.q) {
+                            title = "You're all caught up";
+                            text = 'No unread notifications.';
+                            icon = 'bi-check2-circle';
+                        } else {
+                            title = 'No matching notifications';
+                            text = 'Try a different filter or search.';
+                            icon = 'bi-search';
+                        }
+                    }
+                    return '<div class="nt-empty"><div class="ic"><i class="bi ' + icon + '"></i></div><h6>' + title + '</h6><div class="small">' + text + '</div></div>';
+                }
+
+                function renderNotifications(notifications) {
+                    notifications = (notifications || []).slice().sort(function(a, b) { return timeOf(b) - timeOf(a); });
+                    const topbarList = document.getElementById('topbarNotificationList');
+                    const fullList = document.getElementById('fullNotificationList');
+                    const badge = document.getElementById('topbarBellBadge');
+                    const headerCount = document.getElementById('topbarBellHeaderCount');
+                    const fullBadge = document.getElementById('fullNotificationUnreadBadge');
+                    const sidebarBadge = document.getElementById('sidebarNotificationBadge');
+
+                    const unreadCount = notifications.filter(function(n) { return !n.read; }).length;
+                    const badgeText = unreadCount > 99 ? '99+' : String(unreadCount);
+
+                    if (badge) {
+                        badge.textContent = badgeText;
+                        badge.classList.toggle('d-none', unreadCount === 0);
+                    }
+                    if (sidebarBadge) {
+                        sidebarBadge.textContent = badgeText;
+                        sidebarBadge.classList.toggle('d-none', unreadCount === 0);
+                    }
+                    if (headerCount) headerCount.textContent = unreadCount + ' unread';
+                    if (fullBadge) fullBadge.textContent = unreadCount + ' unread';
+                    document.title = unreadCount > 0 ? '(' + badgeText + ') ' + baseTitle : baseTitle;
+
+                    document.querySelectorAll('[data-nt-filter]').forEach(function(b) {
+                        b.classList.toggle('active', b.dataset.ntFilter === view.filter);
+                    });
+
+                    const filtered = applyView(notifications);
+                    if (topbarList) {
+                        topbarList.innerHTML = filtered.length ? listHtml(filtered.slice(0, 25), 'compact') : emptyHtml(notifications.length);
+                    }
+                    if (fullList) {
+                        fullList.innerHTML = filtered.length ? listHtml(filtered, 'full') : emptyHtml(notifications.length);
+                    }
+                }
+
+                function setLive(on) {
+                    document.querySelectorAll('[data-nt-live]').forEach(function(el) {
+                        el.classList.toggle('off', !on);
+                        const s = el.querySelector('span');
+                        if (s) s.textContent = on ? 'Live' : 'Reconnecting…';
+                    });
+                }
+
+                function showErrorState() {
+                    const topbarList = document.getElementById('topbarNotificationList');
+                    const fullList = document.getElementById('fullNotificationList');
+                    const errorHtml =
+                        '<div class="nt-empty"><div class="ic" style="background:rgba(245,158,11,.15);color:#d97706"><i class="bi bi-exclamation-triangle"></i></div>' +
+                        '<h6>Unable to load notifications</h6>' +
+                        '<button class="btn btn-sm btn-outline-primary rounded-pill px-3 mt-2" onclick="window.loadNotifications(false)"><i class="bi bi-arrow-clockwise me-1"></i> Retry</button></div>';
+                    if (topbarList) topbarList.innerHTML = errorHtml;
+                    if (fullList) fullList.innerHTML = errorHtml;
+                }
+
+                /* ---------- live toast ---------- */
+                function ringBell() {
+                    const b = document.getElementById('topbarBellButton');
+                    if (!b) return;
+                    b.classList.remove('ring');
+                    void b.offsetWidth;
+                    b.classList.add('ring');
+                    setTimeout(function() { b.classList.remove('ring'); }, 1000);
+                }
+
+                function showNotificationToast(newNotif) {
+                    if (!newNotif || !newNotif.id) return;
+                    let box = document.getElementById('notificationToastContainer');
+                    if (!box) {
+                        box = document.createElement('div');
+                        box.id = 'notificationToastContainer';
+                        box.setAttribute('aria-live', 'polite');
+                        document.body.appendChild(box);
+                    }
+                    while (box.children.length >= 3) box.firstElementChild.remove();
+
+                    const name = escapeHtml(senderName(newNotif));
+                    const role = roleLabel(newNotif);
+                    const toast = document.createElement('div');
+                    toast.className = 'nt-toast';
+                    toast.setAttribute('role', 'status');
+                    toast.innerHTML =
+                        avatarHtml(newNotif) +
+                        '<div class="nt-body">' +
+                            '<div class="nt-top"><span class="nt-sender">' + name + '</span>' +
+                            (role ? '<span class="nt-role ' + escapeHtml(roleOf(newNotif)) + '">' + escapeHtml(role) + '</span>' : '') +
+                            '<span class="nt-time">Just now</span></div>' +
+                            '<div class="nt-title">' + escapeHtml(newNotif.title || 'New notification') + '</div>' +
+                            '<div class="nt-msg">' + escapeHtml(newNotif.message) + '</div>' +
+                            '<div class="nt-tact"><button type="button" class="primary" data-act="view">View</button><button type="button" data-act="dismiss">Dismiss</button></div>' +
+                        '</div>' +
+                        '<button type="button" class="nt-x" aria-label="Close">&times;</button>' +
+                        '<span class="nt-bar" style="animation-duration:7000ms"></span>';
+
+                    let timer = null;
+                    function close() {
+                        clearTimeout(timer);
+                        toast.classList.add('out');
+                        setTimeout(function() { toast.remove(); }, 280);
+                    }
+                    toast.querySelector('.nt-x').addEventListener('click', close);
+                    toast.querySelector('[data-act="dismiss"]').addEventListener('click', close);
+                    toast.querySelector('[data-act="view"]').addEventListener('click', async function() {
+                        close();
+                        const btn = document.getElementById('topbarBellButton');
+                        if (btn && window.bootstrap && window.bootstrap.Dropdown) {
+                            window.bootstrap.Dropdown.getOrCreateInstance(btn).show();
+                        } else {
+                            window.openNotificationPage();
+                        }
+                        if (!newNotif.read) await window.markNotificationRead(newNotif.id);
+                    });
+                    toast.addEventListener('mouseenter', function() { clearTimeout(timer); });
+                    toast.addEventListener('mouseleave', function() { timer = setTimeout(close, 2500); });
+                    box.appendChild(toast);
+                    timer = setTimeout(close, 7000);
+                }
+
+                function announce(newOnes) {
+                    if (!newOnes.length) return;
+                    playNotificationSound();
+                    ringBell();
+                    newOnes.slice(0, 3).forEach(showNotificationToast);
+                }
+
+                /* ---------- real time (SSE + adaptive polling) ---------- */
+                function handleIncomingNotification(newNotif) {
+                    if (!newNotif || !newNotif.id) return;
+                    const idx = currentNotifications.findIndex(function(n) { return String(n.id) === String(newNotif.id); });
+                    if (idx !== -1) {
+                        currentNotifications[idx] = newNotif;
+                    } else {
+                        knownIds.add(newNotif.id);
+                        currentNotifications.unshift(newNotif);
+                        if (!newNotif.read) announce([newNotif]);
+                    }
+                    renderNotifications(currentNotifications);
+                }
+
+                function connectNotificationStream() {
+                    if (typeof EventSource === 'undefined') return;
+                    if (eventSource) {
+                        try { eventSource.close(); } catch (e) {}
+                        eventSource = null;
+                    }
+                    try {
+                        eventSource = new EventSource(getNotificationApiUrl('/api/notifications/stream'));
+
+                        eventSource.addEventListener('init', function() {
+                            sseOpen = true;
+                            setLive(true);
+                        });
+                        eventSource.onopen = function() {
+                            sseOpen = true;
+                            setLive(true);
+                        };
+                        eventSource.addEventListener('notification', function(e) {
+                            try {
+                                const newNotif = JSON.parse(e.data);
+                                if (newNotif && newNotif.id) handleIncomingNotification(newNotif);
+                            } catch (err) {
+                                console.debug("SSE JSON parse error:", err);
+                            }
+                        });
+                        eventSource.onerror = function() {
+                            sseOpen = false;
+                            setLive(false);
+                            try { eventSource.close(); } catch (err) {}
+                            eventSource = null;
+                            if (!reconnectTimer) {
+                                reconnectTimer = setTimeout(function() {
+                                    reconnectTimer = null;
+                                    connectNotificationStream();
+                                }, 8000);
+                            }
+                        };
+                    } catch (e) {
+                        console.debug("SSE EventSource init error:", e);
+                    }
+                }
+
+                function schedulePoll() {
+                    clearTimeout(pollTimer);
+                    pollTimer = setTimeout(async function() {
+                        if (!document.hidden) await window.loadNotifications(true);
+                        schedulePoll();
+                    }, sseOpen ? 30000 : 8000);
+                }
+
+                window.loadNotifications = async function loadNotifications(isBackground = false) {
+                    const topbarList = document.getElementById('topbarNotificationList');
+                    const fullList = document.getElementById('fullNotificationList');
+
+                    if (!isBackground && !initialized) {
+                        const skel = '<div class="nt-skel"><i style="width:40px;height:40px"></i><div class="flex-grow-1"><i style="height:12px;width:45%;margin-bottom:8px"></i><i style="height:10px;width:85%"></i></div></div>';
+                        if (topbarList) topbarList.innerHTML = skel + skel;
+                        if (fullList) fullList.innerHTML = skel + skel;
+                    }
+
+                    try {
+                        const res = await fetch(getNotificationApiUrl('/api/notifications/mine'), { credentials: 'same-origin' });
+                        if (!res.ok) {
+                            if (!initialized) showErrorState();
+                            return;
+                        }
+                        const notifications = await res.json();
+                        if (Array.isArray(notifications)) {
+                            const fresh = initialized ? notifications.filter(function(n) { return !n.read && !knownIds.has(n.id); }) : [];
+                            knownIds = new Set(notifications.map(function(n) { return n.id; }));
+                            currentNotifications = notifications;
+                            renderNotifications(currentNotifications);
+                            initialized = true;
+                            if (fresh.length) announce(fresh.sort(function(a, b) { return timeOf(b) - timeOf(a); }));
+                        } else if (!initialized) {
+                            showErrorState();
+                        }
+                    } catch (e) {
+                        console.debug("Load notifications fetch error:", e);
+                        if (!initialized) showErrorState();
+                    }
+                };
+
+                window.markNotificationRead = async function markNotificationRead(id) {
+                    const target = currentNotifications.find(function(n) { return String(n.id) === String(id); });
+                    if (target) {
+                        target.read = true;
+                        renderNotifications(currentNotifications);
+                    }
+                    try {
+                        const res = await fetch(getNotificationApiUrl('/api/notifications/' + id + '/read'), {
+                            method: 'PATCH',
+                            headers: csrfHeaders(false),
+                            credentials: 'same-origin'
+                        });
+                        if (res.ok) {
+                            const updated = await res.json();
+                            if (target && updated) {
+                                Object.assign(target, updated);
+                                renderNotifications(currentNotifications);
+                            }
+                        } else {
+                            await window.loadNotifications(true);
+                        }
+                    } catch (e) {
+                        await window.loadNotifications(true);
+                    }
+                };
+
+                window.topbarMarkAllRead = async function topbarMarkAllRead(event) {
+                    if (event) {
+                        if (typeof event.preventDefault === 'function') event.preventDefault();
+                        if (typeof event.stopPropagation === 'function') event.stopPropagation();
+                    }
+                    if (!currentNotifications.some(function(n) { return !n.read; })) return;
+                    currentNotifications.forEach(function(n) { n.read = true; });
+                    renderNotifications(currentNotifications);
+
+                    try {
+                        const res = await fetch(getNotificationApiUrl('/api/notifications/mark-all-read'), {
+                            method: 'POST',
+                            headers: csrfHeaders(true),
+                            credentials: 'same-origin'
+                        });
+                        if (res.ok) {
+                            await window.loadNotifications(true);
+                            if (typeof showSuccess === 'function') showSuccess("All notifications marked as read");
+                        } else {
+                            await window.loadNotifications(true);
+                            const errMsg = getErrorMessage(res.status, "Could not mark all as read");
+                            if (typeof showError === 'function') showError(errMsg);
+                            else if (typeof showToast === 'function') showToast('error', errMsg);
+                        }
+                    } catch (e) {
+                        console.error("Mark all read error:", e);
+                        await window.loadNotifications(true);
+                    }
+                };
+
+                window.openNotificationPage = function openNotificationPage() {
+                    const btn = document.getElementById('topbarBellButton');
+                    if (btn && window.bootstrap && window.bootstrap.Dropdown) {
+                        try { window.bootstrap.Dropdown.getOrCreateInstance(btn).hide(); } catch (e) {}
+                    }
+                    const mainContent = document.getElementById("mainContent");
+                    if (mainContent && typeof loadPage === 'function') {
+                        const notifLink = document.querySelector('a[data-tooltip="Notifications"], a[onclick*="/admin/notifications"]');
+                        loadPage('/admin/notifications', notifLink);
+                    } else {
+                        const fullWidget = document.getElementById("notificationWidget") || document.getElementById("notificationInboxCard") || document.getElementById("studentNotificationWrapper");
+                        if (fullWidget) {
+                            fullWidget.classList.remove("d-none");
+                            const wrap = fullWidget.closest('.notification-widget-container');
+                            if (wrap) wrap.classList.remove('d-none');
+                            if (typeof window.loadNotifications === 'function') window.loadNotifications(false);
+                            fullWidget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    }
+                };
+
+                /* ---------- delegated UI events (work for late-loaded fragments too) ---------- */
+                document.addEventListener('click', function(e) {
+                    const filt = e.target.closest('[data-nt-filter]');
+                    if (filt) {
+                        view.filter = filt.dataset.ntFilter;
+                        renderNotifications(currentNotifications);
+                        return;
+                    }
+                    const readBtn = e.target.closest('[data-nt-action="read"]');
+                    if (readBtn) {
+                        e.stopPropagation();
+                        const it = readBtn.closest('.nt-item');
+                        if (it) window.markNotificationRead(it.dataset.ntId);
+                        return;
+                    }
+                    const item = e.target.closest('.nt-item');
+                    if (item && item.closest('#topbarNotificationList, #fullNotificationList')) {
+                        const id = item.dataset.ntId;
+                        if (item.classList.contains('nt-compact')) {
+                            if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+                            item.classList.toggle('open');
+                        }
+                        const n = currentNotifications.find(function(x) { return String(x.id) === String(id); });
+                        if (n && !n.read) window.markNotificationRead(id);
+                    }
+                });
+                document.addEventListener('keydown', function(e) {
+                    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('nt-item')) {
+                        e.preventDefault();
+                        e.target.click();
+                    }
+                });
+                document.addEventListener('input', function(e) {
+                    if (e.target && e.target.id === 'fullNotificationSearch') {
+                        view.q = e.target.value;
+                        renderNotifications(currentNotifications);
+                    }
+                });
+                document.addEventListener('visibilitychange', function() {
+                    if (!document.hidden) window.loadNotifications(true);
+                });
+                window.addEventListener('online', function() {
+                    window.loadNotifications(true);
+                    connectNotificationStream();
+                });
+
+                /* ---------- preferences ---------- */
+                async function loadPreference() {
+                    try {
+                        const res = await fetch(getNotificationApiUrl('/api/notifications/preference'), { credentials: 'same-origin' });
+                        if (!res.ok) return;
+                        const pref = await res.json();
+                        soundEnabled = pref.soundEnabled !== false;
+                        syncSwitches();
+                    } catch (e) {
+                        console.debug("Preference load error:", e);
+                    }
+                }
+                function syncSwitches() {
+                    // The sound switch is only offered on pages that have no sound button of their own
+                    // (the teacher dashboard has one in its topbar, which also controls notification sound).
+                    if (!document.getElementById('soundToggleBtn')) {
+                        document.querySelectorAll('.nt-sound-opt').forEach(function(el) { el.classList.remove('d-none'); });
+                    }
+                    const topbarSwitch = document.getElementById('topbarSoundSwitch');
+                    const fullSwitch = document.getElementById('fullNotificationSoundEnabled');
+                    if (topbarSwitch) topbarSwitch.checked = soundEnabled;
+                    if (fullSwitch) fullSwitch.checked = soundEnabled;
+                }
+                async function savePref(enabled) {
+                    soundEnabled = enabled;
+                    syncSwitches();
+                    try {
+                        await fetch(getNotificationApiUrl('/api/notifications/preference'), {
+                            method: 'PUT',
+                            headers: csrfHeaders(true),
+                            credentials: 'same-origin',
+                            body: JSON.stringify({ soundEnabled: soundEnabled })
+                        });
+                    } catch (e) {}
+                }
+                document.addEventListener('change', function(e) {
+                    if (e.target && (e.target.id === 'topbarSoundSwitch' || e.target.id === 'fullNotificationSoundEnabled')) {
+                        savePref(e.target.checked);
+                    }
+                });
+
+                /* ---------- Admin composer ---------- */
+                window.handleAdminAudienceChange = function handleAdminAudienceChange(val) {
+                    const studentBox = document.getElementById('specificStudentBox');
+                    const teacherBox = document.getElementById('specificTeacherBox');
+                    if (studentBox) studentBox.classList.toggle('d-none', val !== 'SPECIFIC_STUDENT');
+                    if (teacherBox) teacherBox.classList.toggle('d-none', val !== 'SPECIFIC_TEACHER');
+
+                    if (val === 'SPECIFIC_STUDENT') loadAdminStudentsDropdown();
+                    if (val === 'SPECIFIC_TEACHER') loadAdminTeachersDropdown();
+                };
+
+                async function loadAdminStudentsDropdown() {
+                    const select = document.getElementById('adminSpecificStudentSelect');
+                    if (!select || select.options.length > 1) return;
+                    try {
+                        const res = await fetch(getNotificationApiUrl('/admin/students/list-json'));
+                        if (res.ok) {
+                            const students = await res.json();
+                            select.innerHTML = '<option value="">-- Choose a student --</option>';
+                            students.forEach(function(s) {
+                                const opt = document.createElement('option');
+                                opt.value = s.id;
+                                opt.textContent = s.name + ' (' + s.studentId + ') - ' + (s.course || '');
+                                select.appendChild(opt);
+                            });
+                        }
+                    } catch (e) {
+                        console.error("Students dropdown load error:", e);
+                    }
+                }
+
+                async function loadAdminTeachersDropdown() {
+                    const select = document.getElementById('adminSpecificTeacherSelect');
+                    if (!select || select.options.length > 1) return;
+                    try {
+                        const res = await fetch(getNotificationApiUrl('/admin/teachers/list-json'));
+                        if (res.ok) {
+                            const teachers = await res.json();
+                            select.innerHTML = '<option value="">-- Choose a teacher --</option>';
+                            teachers.forEach(function(t) {
+                                const opt = document.createElement('option');
+                                opt.value = t.id;
+                                opt.textContent = (t.name || (t.firstName + ' ' + t.lastName)) + ' (' + t.teacherId + ') - ' + (t.department || '');
+                                select.appendChild(opt);
+                            });
+                        }
+                    } catch (e) {
+                        console.error("Teachers dropdown load error:", e);
+                    }
+                }
+
+                function setupAdminForm() {
+                    const form = document.getElementById('adminNotificationForm');
+                    if (!form || form.dataset.listenerAttached) return;
+                    form.dataset.listenerAttached = "true";
+
+                    form.addEventListener('submit', async function(e) {
+                        e.preventDefault();
+                        const btn = document.getElementById('adminSendBtn');
+                        const spinner = document.getElementById('adminSendSpinner');
+                        const icon = document.getElementById('adminSendIcon');
+                        const alertBox = document.getElementById('adminNotificationAlert');
+
+                        btn.disabled = true;
+                        if (spinner) spinner.classList.remove('d-none');
+                        if (icon) icon.classList.add('d-none');
+                        if (alertBox) alertBox.classList.add('d-none');
+
+                        const audience = document.getElementById('adminNotificationAudience').value;
+                        const title = document.getElementById('adminNotificationTitle').value;
+                        const message = document.getElementById('adminNotificationMessage').value;
+                        const studentId = document.getElementById('adminSpecificStudentSelect')?.value;
+                        const teacherId = document.getElementById('adminSpecificTeacherSelect')?.value;
+
+                        const payload = {
+                            title: title,
+                            message: message,
+                            audience: audience,
+                            recipientStudentId: audience === 'SPECIFIC_STUDENT' && studentId ? Number(studentId) : null,
+                            recipientTeacherId: audience === 'SPECIFIC_TEACHER' && teacherId ? Number(teacherId) : null
+                        };
+
+                        try {
+                            const res = await fetch(getNotificationApiUrl('/api/notifications/admin/send'), {
+                                method: 'POST',
+                                headers: csrfHeaders(true),
+                                body: JSON.stringify(payload)
+                            });
+
+                            if (res.ok) {
+                                const data = await res.json();
+                                alertBox.className = 'alert alert-success mt-3 py-2 px-3 mb-0';
+                                alertBox.textContent = 'Notification successfully dispatched to ' + data.sent + ' recipient(s)!';
+                                alertBox.classList.remove('d-none');
+                                form.reset();
+                                window.handleAdminAudienceChange('ALL');
+                                if (typeof showSuccess === 'function') showSuccess('Dispatched to ' + data.sent + ' user(s)');
+                                window.loadNotifications(false);
+                            } else {
+                                let errorText = getErrorMessage(res.status);
+                                try {
+                                    const errData = await res.json();
+                                    if (errData && errData.message) errorText = errData.message;
+                                } catch (parseErr) {}
+                                alertBox.className = 'alert alert-danger mt-3 py-2 px-3 mb-0';
+                                alertBox.textContent = errorText;
+                                alertBox.classList.remove('d-none');
+                            }
+                        } catch (err) {
+                            alertBox.className = 'alert alert-danger mt-3 py-2 px-3 mb-0';
+                            alertBox.textContent = 'Connection error sending notification.';
+                            alertBox.classList.remove('d-none');
+                        } finally {
+                            btn.disabled = false;
+                            if (spinner) spinner.classList.add('d-none');
+                            if (icon) icon.classList.remove('d-none');
+                        }
+                    });
+                }
+
+                /* ---------- Teacher composer (legacy inline form) ---------- */
+                window.handleTeacherScopeChange = function handleTeacherScopeChange(val) {
+                    const box = document.getElementById('teacherSpecificStudentsBox');
+                    const select = document.getElementById('teacherNotificationRecipients');
+                    const isSpecific = (val === 'MY_STUDENTS');
+                    if (box) box.classList.toggle('d-none', !isSpecific);
+                    if (select) select.required = isSpecific;
+                };
+
+                window.selectAllTeacherStudents = function selectAllTeacherStudents() {
+                    const select = document.getElementById('teacherNotificationRecipients');
+                    if (select) {
+                        let hasSelected = false;
+                        for (let i = 0; i < select.options.length; i++) {
+                            if (!select.options[i].disabled && select.options[i].value) {
+                                select.options[i].selected = true;
+                                hasSelected = true;
+                            }
+                        }
+                        if (hasSelected) select.dispatchEvent(new Event('change'));
+                    }
+                    const studentCheckboxes = document.querySelectorAll(".teacher-student-checkbox");
+                    studentCheckboxes.forEach(function(cb) { cb.checked = true; });
+                    const countElement = document.getElementById("selectedStudentCount");
+                    if (countElement) {
+                        const checkedBoxCount = document.querySelectorAll(".teacher-student-checkbox:checked").length;
+                        if (checkedBoxCount > 0) countElement.textContent = checkedBoxCount;
+                        else if (select) countElement.textContent = select.selectedOptions.length;
+                    }
+                };
+
+                function getContextTeacherId() {
+                    const input = document.getElementById('teacherId');
+                    if (input && input.value) return input.value;
+                    const match = window.location.pathname.match(/\/dashboard\/(\d+)/);
+                    return match ? match[1] : null;
+                }
+
+                async function initTeacherComposer() {
+                    const form = document.getElementById('teacherNotificationForm');
+                    if (!form) return;
+
+                    const scopeSelect = document.getElementById('teacherScopeSelect');
+                    const recipientsSelect = document.getElementById('teacherNotificationRecipients');
+                    const teacherId = getContextTeacherId();
+                    const teacherParam = teacherId ? '?teacherId=' + encodeURIComponent(teacherId) : '';
+
+                    try {
+                        const infoRes = await fetch(getNotificationApiUrl('/api/notifications/teacher/info' + teacherParam));
+                        if (infoRes.ok) {
+                            const info = await infoRes.json();
+                            if (info.canBroadcastToAllStudents || info.canBroadcast) {
+                                if (!scopeSelect.querySelector('option[value="ALL_STUDENTS"]')) {
+                                    const allOpt = document.createElement('option');
+                                    allOpt.value = 'ALL_STUDENTS';
+                                    allOpt.textContent = 'All Students (Broadcast Allowed)';
+                                    scopeSelect.appendChild(allOpt);
+                                }
+                            }
+                            if (info.canBroadcastToAllTeachers) {
+                                if (!scopeSelect.querySelector('option[value="ALL_TEACHERS"]')) {
+                                    const allTeachersOpt = document.createElement('option');
+                                    allTeachersOpt.value = 'ALL_TEACHERS';
+                                    allTeachersOpt.textContent = 'All Teachers (Broadcast Allowed)';
+                                    scopeSelect.appendChild(allTeachersOpt);
+                                }
+                            }
+                        }
+                    } catch (e) {}
+
+                    try {
+                        const recRes = await fetch(getNotificationApiUrl('/api/notifications/teacher/recipients' + teacherParam));
+                        if (recRes.ok) {
+                            const students = await recRes.json();
+                            recipientsSelect.innerHTML = '';
+                            if (students.length === 0) {
+                                recipientsSelect.innerHTML = '<option disabled>No students assigned yet</option>';
+                            } else {
+                                students.forEach(function(s) {
+                                    const opt = document.createElement('option');
+                                    opt.value = s.id;
+                                    opt.textContent = s.name + ' (' + (s.studentId || s.id) + ')';
+                                    recipientsSelect.appendChild(opt);
+                                });
+                            }
+                        }
+                    } catch (e) {}
+
+                    if (form.dataset.listenerAttached) return;
+                    form.dataset.listenerAttached = "true";
+
+                    form.addEventListener('submit', async function(e) {
+                        e.preventDefault();
+                        const btn = document.getElementById('teacherSendBtn');
+                        const spinner = document.getElementById('teacherSendSpinner');
+                        const icon = document.getElementById('teacherSendIcon');
+                        const alertBox = document.getElementById('teacherNotificationAlert');
+
+                        btn.disabled = true;
+                        if (spinner) spinner.classList.remove('d-none');
+                        if (icon) icon.classList.add('d-none');
+                        if (alertBox) alertBox.classList.add('d-none');
+
+                        const scope = scopeSelect.value;
+                        const title = document.getElementById('teacherNotificationTitle').value;
+                        const message = document.getElementById('teacherNotificationMessage').value;
+                        const isAllStudents = (scope === 'ALL_STUDENTS');
+                        const isAllTeachers = (scope === 'ALL_TEACHERS');
+                        const isSpecific = (scope === 'MY_STUDENTS');
+
+                        const selectedIds = Array.from(recipientsSelect.selectedOptions).map(function(o) { return Number(o.value); }).filter(function(id) { return !isNaN(id); });
+
+                        if (isSpecific && selectedIds.length === 0) {
+                            alertBox.className = 'alert alert-warning mt-3 py-2 px-3 mb-0';
+                            alertBox.textContent = 'Please select at least one assigned student.';
+                            alertBox.classList.remove('d-none');
+                            btn.disabled = false;
+                            if (spinner) spinner.classList.add('d-none');
+                            if (icon) icon.classList.remove('d-none');
+                            return;
+                        }
+
+                        const currentTeacherId = getContextTeacherId();
+                        const payload = {
+                            teacherId: currentTeacherId ? Number(currentTeacherId) : null,
+                            title: title,
+                            message: message,
+                            studentIds: isSpecific ? selectedIds : [],
+                            sendToAllStudents: isAllStudents,
+                            sendToAllTeachers: isAllTeachers
+                        };
+
+                        try {
+                            const res = await fetch(getNotificationApiUrl('/api/notifications/teacher/send'), {
+                                method: 'POST',
+                                headers: csrfHeaders(true),
+                                body: JSON.stringify(payload)
+                            });
+
+                            if (res.ok) {
+                                const data = await res.json();
+                                alertBox.className = 'alert alert-success mt-3 py-2 px-3 mb-0';
+                                alertBox.textContent = 'Notification successfully sent to ' + data.sent + ' recipient(s)!';
+                                alertBox.classList.remove('d-none');
+                                form.reset();
+                                window.handleTeacherScopeChange('MY_STUDENTS');
+                                if (typeof showToast === 'function') showToast('success', 'Sent to ' + data.sent + ' recipient(s)');
+                                window.loadNotifications(false);
+                            } else {
+                                let errorText = getErrorMessage(res.status);
+                                try {
+                                    const errData = await res.json();
+                                    if (errData && errData.message) errorText = errData.message;
+                                } catch (parseErr) {}
+                                alertBox.className = 'alert alert-danger mt-3 py-2 px-3 mb-0';
+                                alertBox.textContent = errorText;
+                                alertBox.classList.remove('d-none');
+                            }
+                        } catch (err) {
+                            alertBox.className = 'alert alert-danger mt-3 py-2 px-3 mb-0';
+                            alertBox.textContent = 'Connection error sending notification.';
+                            alertBox.classList.remove('d-none');
+                        } finally {
+                            btn.disabled = false;
+                            if (spinner) spinner.classList.add('d-none');
+                            if (icon) icon.classList.remove('d-none');
+                        }
+                    });
+                }
+
+                window.initTeacherComposer = initTeacherComposer;
+
+                /* ---------- expose globally (same names as before) ---------- */
+                window.renderNotifications = renderNotifications;
+                window.savePref = savePref;
+                window.playNotificationSound = playNotificationSound;
+                window.showNotificationToast = showNotificationToast;
+
+                window.notificationApi = {
+                    csrfHeaders: csrfHeaders,
+                    loadNotifications: window.loadNotifications,
+                    renderNotifications: window.renderNotifications,
+                    markNotificationRead: window.markNotificationRead,
+                    topbarMarkAllRead: window.topbarMarkAllRead,
+                    openNotificationPage: window.openNotificationPage,
+                    selectAllTeacherStudents: window.selectAllTeacherStudents,
+                    savePref: window.savePref,
+                    playNotificationSound: window.playNotificationSound,
+                    initTeacherComposer: initTeacherComposer,
+                    handleTeacherScopeChange: window.handleTeacherScopeChange,
+                    handleAdminAudienceChange: window.handleAdminAudienceChange,
+                    formatSmartTime: formatSmartTime
+                };
+
+                function initAll() {
+                    syncSwitches();
+                    loadPreference().then(function() { return window.loadNotifications(false); });
+                    setupAdminForm();
+                    initTeacherComposer();
+                    connectNotificationStream();
+                    schedulePoll();
+                    // keep "5 mins ago" labels fresh
+                    setInterval(function() {
+                        if (initialized && !document.hidden) renderNotifications(currentNotifications);
+                    }, 60000);
+                }
+
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', initAll);
+                } else {
+                    initAll();
+                }
+            })();
+        </script>
+    </th:block>
+</div>

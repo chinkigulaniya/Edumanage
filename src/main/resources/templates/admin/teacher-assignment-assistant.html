@@ -1,0 +1,65 @@
+<div class="container-fluid" xmlns:th="http://www.w3.org/1999/xhtml">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>📘 Assignment Assistant</h4>
+
+        <div>
+            <button class="btn btn-secondary me-2"
+                    onclick="openAssignmentList()">
+                📋 List
+            </button>
+
+            <button class="btn btn-primary"
+                    onclick="toggleAssignmentForm()">
+                ➕ Create
+            </button>
+        </div>
+    </div>
+
+    <!-- FORM -->
+    <div id="assignmentFormBox" class="card p-3 mb-3" style="display:none;">
+        <form id="assignmentForm" th:action="@{'/teacher/' + ${teacherId} + '/assignments/save'}">
+            <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+            <input type="hidden" id="assignmentId" name="assignmentId">
+
+            <input name="title" class="form-control mb-2" placeholder="Title" required>
+            <input name="subject" class="form-control mb-2" placeholder="Subject">
+
+            <div class="row">
+                <div class="col">
+                    <input type="date" name="issueDate" class="form-control">
+                </div>
+                <div class="col">
+                    <input type="date" name="dueDate" class="form-control">
+                </div>
+            </div>
+
+            <!-- QUESTIONS -->
+            <div class="mt-3">
+                <h6>🧠 Questions</h6>
+
+                <div id="questionsBox"></div>
+
+                <button type="button"
+                        class="btn btn-sm btn-dark mt-2"
+                        onclick="addQuestion()">
+                    + Add Question
+                </button>
+            </div>
+
+            <button class="btn btn-success mt-3">Save</button>
+        </form>
+    </div>
+
+    <!-- 🔥 LIST BOX -->
+    <div id="assignmentListBox" style="display:none;">
+        <div id="assignmentList" class="row"></div>
+    </div>
+
+    <!-- 🔥 DETAILS VIEW -->
+    <div id="assignmentDetailsBox" style="display:none;"></div>
+
+</div>
+

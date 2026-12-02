@@ -1,0 +1,573 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>EduManage · Admin Dashboard</title>
+
+    <meta name="_csrf" th:content="${_csrf?.token}" />
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}" />
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root{
+          --ink:#13233a; --ink-2:#1c3252; --chalk:#f5b83d; --chalk-ink:#3a2a00;
+          --bg:#f3f4f7; --surface:#fff; --line:#e4e7ee; --muted:#6b7686; --text:#18212f;
+          --ok:#1f9d6b; --bad:#d64550; --info:#3b6fe0;
+          --sw:264px; --sw-c:76px;
+        }
+        [data-bs-theme="dark"]{
+          --bg:#0c1220; --surface:#121a2b; --line:#223050; --muted:#93a0b8; --text:#e7ecf5;
+          --ink:#0a1020; --ink-2:#121a2b;
+        }
+        *{box-sizing:border-box}
+        body{font-family:'Manrope','Segoe UI',sans-serif;background:var(--bg);color:var(--text);margin:0}
+
+        /* ---------- Sidebar ---------- */
+        .sidebar{position:fixed;inset:0 auto 0 0;width:var(--sw);background:var(--ink);color:#fff;padding:22px 14px;
+          display:flex;flex-direction:column;transition:width .25s ease,transform .25s ease;z-index:1040;overflow-y:auto}
+        .brand{display:flex;align-items:center;gap:12px;padding:0 8px 22px}
+        .brand-mark{width:40px;height:40px;border-radius:12px;background:var(--chalk);color:var(--chalk-ink);
+          display:grid;place-items:center;font-size:20px;flex:none}
+        .brand h4{font-size:1.05rem;font-weight:800;margin:0;line-height:1.1}
+        .brand small{color:#9fb0c9;font-size:.74rem}
+        .nav-group{font-size:.72rem;color:#7d8fab;padding:14px 12px 6px;font-weight:600}
+        .sidebar a,.sidebar form button{position:relative;display:flex;align-items:center;gap:14px;padding:11px 14px;margin-bottom:4px;
+          color:#c3cfe2;text-decoration:none;border-radius:12px;font-size:.92rem;font-weight:500;transition:background .15s,color .15s}
+        .sidebar a i,.sidebar form button i{font-size:1.1rem;flex:none}
+        .sidebar a:hover,.sidebar form button:hover{background:rgba(255,255,255,.09);color:#fff}
+        .sidebar a.active{background:var(--chalk);color:var(--chalk-ink);font-weight:700}
+        .sidebar .push{margin-top:auto}
+        .sidebar form button{width:100%;background:none;border:0;text-align:left}
+        .sidebar a:focus-visible,.sidebar button:focus-visible,.icon-btn:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
+
+        .sidebar.collapsed{width:var(--sw-c);padding:22px 10px}
+        .sidebar.collapsed span,.sidebar.collapsed .brand div,.sidebar.collapsed .nav-group{display:none}
+        .sidebar.collapsed a,.sidebar.collapsed form button{justify-content:center}
+        .sidebar.collapsed .brand{justify-content:center;padding-inline:0}
+        .sidebar.collapsed a::after,.sidebar.collapsed form button::after{content:attr(data-tooltip);position:absolute;left:calc(100% + 12px);
+          top:50%;transform:translateY(-50%);background:#000;color:#fff;padding:6px 12px;border-radius:8px;font-size:.8rem;white-space:nowrap;
+          opacity:0;pointer-events:none;transition:opacity .15s;z-index:1100}
+        .sidebar.collapsed a:hover::after,.sidebar.collapsed form button:hover::after{opacity:1}
+
+        /* ---------- Main ---------- */
+        .main{margin-left:var(--sw);padding:22px 30px 40px;transition:margin-left .25s ease}
+        .main.collapsed{margin-left:var(--sw-c)}
+        .topbar{display:flex;align-items:center;gap:14px;margin-bottom:26px;position:sticky;top:0;z-index:1020;
+          background:var(--bg);padding:6px 0 10px}
+        .icon-btn{border:1px solid var(--line);background:var(--surface);color:var(--text);width:42px;height:42px;border-radius:12px;
+          display:grid;place-items:center;cursor:pointer;transition:border-color .15s}
+        .icon-btn:hover{border-color:var(--chalk)}
+        .search-box{flex:1;max-width:460px;background:var(--surface);border:1px solid var(--line);border-radius:12px;
+          padding:0 14px;display:flex;align-items:center;gap:10px;height:42px}
+        .search-box input{border:0;outline:0;background:transparent;color:var(--text);width:100%;font-size:.92rem}
+        .search-box kbd{background:var(--bg);color:var(--muted);border:1px solid var(--line);font-size:.7rem;padding:1px 6px;border-radius:6px}
+        .search-box:focus-within{border-color:var(--chalk);box-shadow:0 0 0 3px rgba(245,184,61,.2)}
+        .clock{text-align:right;line-height:1.15;margin-left:auto}
+        .clock b{font-size:.95rem}.clock small{color:var(--muted);font-size:.75rem}
+
+        /* ---------- Dashboard ---------- */
+        .hello h2{font-weight:800;font-size:1.65rem;margin:0}
+        .hello p{color:var(--muted);margin:2px 0 22px}
+        .stat-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;height:100%;
+          display:flex;gap:16px;align-items:flex-start}
+        .stat-ico{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:1.3rem;flex:none}
+        .stat-label{color:var(--muted);font-size:.84rem;margin:0}
+        .stat-number{font-size:2rem;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+        .delta{font-size:.78rem;font-weight:600}
+        .delta.up{color:var(--ok)}.delta.down{color:var(--bad)}.delta.flat{color:var(--muted)}
+        .panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;height:100%}
+        .panel h6{font-weight:700;margin:0 0 4px}.panel .sub{color:var(--muted);font-size:.8rem;margin-bottom:16px}
+        .action-card{display:flex;align-items:center;gap:14px;padding:18px;border-radius:16px;background:var(--surface);
+          border:1px solid var(--line);color:var(--text);text-decoration:none;font-weight:700;cursor:pointer;
+          transition:border-color .15s,transform .15s}
+        .action-card:hover{border-color:var(--chalk);transform:translateY(-2px);color:var(--text)}
+        .action-card i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:1.25rem;flex:none}
+        .action-card small{display:block;font-weight:500;color:var(--muted);font-size:.78rem}
+        .bars{display:flex;align-items:flex-end;gap:14px;height:170px;padding-top:8px}
+        .bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+        .bar span{width:100%;max-width:38px;border-radius:8px 8px 3px 3px;background:var(--chalk);transition:height .6s ease;min-height:4px}
+        .bar small{color:var(--muted);font-size:.72rem}.bar b{font-size:.72rem}
+        .feed{list-style:none;margin:0;padding:0;max-height:240px;overflow-y:auto}
+        .feed li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.86rem}
+        .feed li:last-child{border:0}.feed .dot{width:9px;height:9px;border-radius:50%;background:var(--info);margin-top:6px;flex:none}
+        .feed time{color:var(--muted);font-size:.74rem;display:block}
+        .empty{color:var(--muted);text-align:center;padding:28px 10px;font-size:.88rem}
+        .empty i{font-size:1.8rem;display:block;margin-bottom:6px;opacity:.6}
+        .live{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;color:var(--muted)}
+        .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}
+        .live.off::before{background:var(--bad);animation:none}
+        @keyframes pulse{50%{opacity:.35}}
+        .skeleton{background:linear-gradient(90deg,var(--line) 25%,transparent 50%,var(--line) 75%);background-size:200% 100%;
+          animation:sk 1.2s infinite;border-radius:10px;height:18px}
+        @keyframes sk{to{background-position:-200% 0}}
+
+        /* ---------- Injected pages (students / teachers / forms) ---------- */
+        #mainContent .table{--bs-table-bg:var(--surface);--bs-table-color:var(--text);--bs-table-border-color:var(--line)}
+        #mainContent .card{background:var(--surface);border-color:var(--line);border-radius:16px}
+        #studentTable tbody tr.highlight td,#teacherTable tbody tr.highlight td{background-color:#fff0c7!important;color:#000!important;font-weight:600}
+        [data-bs-theme="dark"] #studentTable tbody tr.highlight td,[data-bs-theme="dark"] #teacherTable tbody tr.highlight td{background-color:#1d4ed8!important;color:#fff!important}
+        .light-form{background:#fff!important;color:#212529!important}
+        .light-form .card-header{background:linear-gradient(135deg,#1c3252,#13233a)!important;color:#fff!important}
+        .light-form .form-control,.light-form .form-select,.light-form textarea{background:#fff!important;color:#212529!important;border:1px solid #ced4da!important}
+        .light-form .form-control:focus,.light-form .form-select:focus{border-color:var(--chalk)!important;box-shadow:0 0 0 .15rem rgba(245,184,61,.3)!important}
+        .dropdown-menu{border-radius:14px;box-shadow:0 15px 35px rgba(0,0,0,.2);opacity:0;transform:translateY(8px) scale(.98);
+          transition:opacity .2s,transform .2s;display:block;visibility:hidden;background:var(--surface);border:1px solid var(--line)}
+        .dropdown-menu.show{opacity:1;transform:none;visibility:visible}
+        .dropdown-menu .dropdown-item{color:var(--text)}
+        .dropdown-menu .dropdown-item:hover{background:var(--bg)}
+        .page-fade{animation:fade .25s ease}@keyframes fade{from{opacity:0}}
+
+        /* ---------- Responsive ---------- */
+        .scrim{display:none}
+        @media (max-width:991px){
+          .sidebar{transform:translateX(-100%);width:var(--sw)!important}
+          .sidebar.open{transform:none}
+          .main,.main.collapsed{margin-left:0;padding:16px}
+          .scrim.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1030}
+          .clock,.search-box kbd{display:none}
+        }
+        @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    </style>
+</head>
+<body>
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar" id="sidebar">
+    <div class="brand">
+        <div class="brand-mark"><i class="bi bi-mortarboard-fill"></i></div>
+        <div><h4>EduManage</h4><small>Admin portal</small></div>
+    </div>
+
+    <div class="nav-group">Overview</div>
+    <a href="/admin/dashboard" class="menu-link active" id="navDashboard" onclick="goDashboard(event)" data-tooltip="Dashboard">
+        <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+    </a>
+
+    <div class="nav-group">People</div>
+    <a href="#" class="menu-link" onclick="loadPage('/admin/teachers/list', this)" data-tooltip="Faculty">
+        <i class="bi bi-person-badge"></i><span>Faculty</span>
+    </a>
+    <a href="#" class="menu-link" onclick="loadPage('/admin/students/list', this)" data-tooltip="Students">
+        <i class="bi bi-people"></i><span>Students</span>
+    </a>
+
+    <div class="nav-group">Academics</div>
+    <a href="#" class="menu-link" onclick="comingSoon('Courses')" data-tooltip="Courses"><i class="bi bi-book"></i><span>Courses</span></a>
+    <a href="#" class="menu-link" onclick="comingSoon('Timetable')" data-tooltip="Timetable"><i class="bi bi-calendar3"></i><span>Timetable</span></a>
+    <a href="#" class="menu-link" onclick="comingSoon('Attendance')" data-tooltip="Attendance"><i class="bi bi-clipboard-check"></i><span>Attendance</span></a>
+    <a href="#" class="menu-link" onclick="comingSoon('Fee')" data-tooltip="Fee"><i class="bi bi-cash-stack"></i><span>Fee</span></a>
+
+    <div class="nav-group">Communication</div>
+    <a href="javascript:void(0)" class="menu-link" onclick="toggleAdminNotifications(this)" data-tooltip="Notifications">
+        <i class="bi bi-bell"></i><span>Notifications</span>
+        <span id="sidebarNotificationBadge" class="badge bg-danger rounded-pill d-none ms-auto">0</span>
+    </a>
+
+    <a href="javascript:void(0)" onclick="toggleSidebar()" data-tooltip="Collapse" class="collapse-btn push d-none d-lg-flex">
+        <i class="bi bi-layout-sidebar-inset"></i><span>Collapse</span>
+    </a>
+
+    <form th:action="@{/logout}" method="post" class="logout-link">
+        <button type="submit" data-tooltip="Logout"><i class="bi bi-box-arrow-right"></i><span>Logout</span></button>
+    </form>
+</aside>
+<div class="scrim" id="scrim" onclick="closeMobileSidebar()"></div>
+
+<!-- ===== MAIN ===== -->
+<main class="main">
+
+    <div class="topbar">
+        <button class="icon-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="bi bi-list fs-5"></i></button>
+
+        <label class="search-box">
+            <i class="bi bi-search text-secondary"></i>
+            <input type="text" id="globalSearch" placeholder="Search in this page…" autocomplete="off" />
+            <kbd>Ctrl K</kbd>
+        </label>
+
+        <div class="clock d-none d-md-block"><b id="clockTime">--:--</b><br><small id="clockDate"></small></div>
+
+        <div class="d-flex align-items-center gap-2">
+            <button class="icon-btn" onclick="exportTable()" title="Export visible table as CSV" aria-label="Export CSV"><i class="bi bi-download"></i></button>
+            <button class="icon-btn" id="soundToggleBtn" onclick="toggleSound()" title="Sound on / off" aria-label="Toggle sound"><i class="bi bi-volume-up"></i></button>
+            <button class="icon-btn" id="themeToggle" title="Light / dark mode" aria-label="Toggle theme"><i class="bi bi-moon-stars"></i></button>
+            <div th:replace="~{admin/notification-widgets :: topbarBell}"></div>
+        </div>
+    </div>
+
+    <div id="mainContent">
+        <!-- ===== DASHBOARD HOME ===== -->
+        <div id="dashboardHome">
+            <div class="d-flex flex-wrap justify-content-between align-items-end">
+                <div class="hello">
+                    <h2 id="greeting">Welcome back</h2>
+                    <p>Here is what is happening across your institute today.</p>
+                </div>
+                <div class="mb-3 d-flex align-items-center gap-3">
+                    <span class="live" id="liveState">Live · updated <span id="lastUpdated">just now</span></span>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="refreshStats(true)"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-xl-3"><div class="stat-card">
+                    <div class="stat-ico" style="background:#e4ecff;color:#3b6fe0"><i class="bi bi-people"></i></div>
+                    <div><p class="stat-label">Total students</p>
+                        <div class="stat-number" id="statStudents" th:text="${totalStudents}">0</div>
+                        <span class="delta flat" id="deltaStudents"></span></div>
+                </div></div>
+                <div class="col-6 col-xl-3"><div class="stat-card">
+                    <div class="stat-ico" style="background:#dcf5ea;color:#1f9d6b"><i class="bi bi-person-badge"></i></div>
+                    <div><p class="stat-label">Faculty members</p>
+                        <div class="stat-number" id="statTeachers" th:text="${totalTeachers}">0</div>
+                        <span class="delta flat" id="deltaTeachers"></span></div>
+                </div></div>
+                <div class="col-6 col-xl-3"><div class="stat-card">
+                    <div class="stat-ico" style="background:#fdf0cf;color:#a97800"><i class="bi bi-book"></i></div>
+                    <div><p class="stat-label">Active courses</p>
+                        <div class="stat-number" id="statCourses">–</div>
+                        <span class="delta flat" id="deltaCourses"></span></div>
+                </div></div>
+                <div class="col-6 col-xl-3"><div class="stat-card">
+                    <div class="stat-ico" style="background:#fde3e5;color:#d64550"><i class="bi bi-clipboard-check"></i></div>
+                    <div><p class="stat-label">Attendance rate</p>
+                        <div class="stat-number" id="statAttendance">–</div>
+                        <span class="delta flat" id="deltaAttendance"></span></div>
+                </div></div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-lg-7"><div class="panel">
+                    <h6>Attendance this week</h6><div class="sub">Share of students marked present each day</div>
+                    <div id="attendanceChart"><div class="empty"><i class="bi bi-bar-chart"></i>Attendance data will appear here once it is recorded.</div></div>
+                </div></div>
+                <div class="col-lg-5"><div class="panel">
+                    <h6>Recent activity</h6><div class="sub">Latest admissions, notices and changes</div>
+                    <ul class="feed" id="activityFeed"><li><div class="skeleton w-100"></div></li></ul>
+                </div></div>
+            </div>
+
+            <h6 class="fw-bold mb-3">Quick actions</h6>
+            <div class="row g-3">
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="#" onclick="loadPage('/admin/students/add', document.querySelector('[data-tooltip=Students]'))">
+                    <i class="bi bi-person-plus" style="background:#e4ecff;color:#3b6fe0"></i><div>Add student<small>New admission</small></div></a></div>
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/admin/teachers/add', document.querySelector('[data-tooltip=Faculty]'))">
+                    <i class="bi bi-person-badge" style="background:#dcf5ea;color:#1f9d6b"></i><div>Add teacher<small>Register faculty</small></div></a></div>
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="comingSoon('Mark attendance')">
+                    <i class="bi bi-clipboard-check" style="background:#fdf0cf;color:#a97800"></i><div>Mark attendance<small>Today's classes</small></div></a></div>
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/admin/notifications', document.querySelector('[data-tooltip=Notifications]'))">
+                    <i class="bi bi-megaphone" style="background:#fde3e5;color:#d64550"></i><div>Post notice<small>Announce to all</small></div></a></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== DELETE CONFIRM MODAL ===== -->
+    <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="border-radius:18px">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i>Delete record</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">Delete <strong id="deleteStudentName"></strong>? This cannot be undone.</div>
+            <div class="modal-footer border-0 pt-0">
+                <button class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-danger" id="confirmDeleteBtn"><i class="bi bi-trash"></i> Delete</button>
+            </div>
+        </div></div>
+    </div>
+
+    <!-- ===== TOASTS ===== -->
+    <div class="position-fixed top-0 end-0 p-3" style="z-index:1100">
+        <div id="successToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex"><div class="toast-body" id="successToastText"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>
+        </div>
+        <div id="errorToast" class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex"><div class="toast-body" id="errorText"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    /* ============ GLOBALS ============ */
+    let deleteId = null, deleteType = null, soundEnabled = localStorage.getItem("sound") !== "false";
+    let isNotificationsOpen = false, dashboardHTML = null, statsTimer = null;
+    const root = document.documentElement, sidebar = document.getElementById("sidebar"), main = document.querySelector(".main");
+    const csrf = () => ({
+      token: document.querySelector('meta[name="_csrf"]')?.content,
+      header: document.querySelector('meta[name="_csrf_header"]')?.content
+    });
+    const csrfHeaders = () => { const c = csrf(); return c.token && c.header ? { [c.header]: c.token } : {}; };
+    const byId = id => document.getElementById(id);
+
+    /* ============ THEME / SIDEBAR / SOUND ============ */
+    function applyTheme(dark) {
+      root.setAttribute("data-bs-theme", dark ? "dark" : "light");
+      document.body.classList.toggle("dark-mode", dark);
+      byId("themeToggle").innerHTML = `<i class="bi bi-${dark ? "sun" : "moon-stars"}"></i>`;
+    }
+    applyTheme(localStorage.getItem("theme") === "true");
+    byId("themeToggle").addEventListener("click", () => {
+      const dark = root.getAttribute("data-bs-theme") !== "dark";
+      localStorage.setItem("theme", dark); applyTheme(dark);
+    });
+
+    function toggleSidebar() {
+      if (window.innerWidth < 992) {
+        sidebar.classList.toggle("open"); byId("scrim").classList.toggle("show"); return;
+      }
+      sidebar.classList.toggle("collapsed"); main.classList.toggle("collapsed");
+      localStorage.setItem("sidebar", sidebar.classList.contains("collapsed"));
+    }
+    function closeMobileSidebar() { sidebar.classList.remove("open"); byId("scrim").classList.remove("show"); }
+    if (localStorage.getItem("sidebar") === "true" && window.innerWidth >= 992) {
+      sidebar.classList.add("collapsed"); main.classList.add("collapsed");
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled; localStorage.setItem("sound", soundEnabled); paintSound();
+    }
+    function paintSound() {
+      byId("soundToggleBtn").innerHTML = `<i class="bi bi-volume-${soundEnabled ? "up" : "mute"}"></i>`;
+    }
+    paintSound();
+
+    /* ============ CLOCK + GREETING ============ */
+    function tick() {
+      const d = new Date();
+      byId("clockTime").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      byId("clockDate").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" });
+      const g = byId("greeting");
+      if (g) { const h = d.getHours(); g.textContent = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
+    }
+    tick(); setInterval(tick, 30000);
+
+    /* ============ AJAX PAGE LOAD (SPA) ============ */
+    document.addEventListener("DOMContentLoaded", () => { dashboardHTML = byId("mainContent").innerHTML; startStats(); });
+
+    function setActiveMenu(el) {
+      document.querySelectorAll(".menu-link").forEach(l => l.classList.remove("active"));
+      el?.classList.add("active");
+    }
+
+    function goDashboard(e) {
+      e?.preventDefault();
+      isNotificationsOpen = false;
+      if (dashboardHTML) byId("mainContent").innerHTML = dashboardHTML;
+      setActiveMenu(byId("navDashboard")); closeMobileSidebar(); startStats();
+    }
+
+    function toggleAdminNotifications(el) {
+      if (isNotificationsOpen) goDashboard(); else loadPage("/admin/notifications", el);
+    }
+
+    function loadPage(url, el = null) {
+      isNotificationsOpen = url === "/admin/notifications";
+      stopStats(); closeMobileSidebar();
+      const mc = byId("mainContent");
+      mc.innerHTML = `<div class="panel"><div class="skeleton mb-3" style="width:30%;height:26px"></div><div class="skeleton mb-2"></div><div class="skeleton mb-2"></div><div class="skeleton" style="width:70%"></div></div>`;
+      fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } })
+        .then(res => { if (!res.ok) throw new Error(res.status); return res.text(); })
+        .then(html => {
+          mc.innerHTML = html; mc.classList.remove("page-fade"); void mc.offsetWidth; mc.classList.add("page-fade");
+          mc.querySelectorAll("script").forEach(old => {          // re-run inline scripts, then clean up
+            const s = document.createElement("script"); s.textContent = old.textContent;
+            document.body.appendChild(s); s.remove();
+          });
+          byId("globalSearch").value = "";
+          if (el) setActiveMenu(el);
+        })
+        .catch(() => { showError("Page load failed. Check your connection and try again."); goDashboard(); });
+    }
+
+    function comingSoon(name) { showError(name + " is not available yet."); }
+
+    /* ============ LIVE DASHBOARD STATS ============
+       Optional JSON endpoint (see controller snippet):
+       GET /admin/dashboard/stats -> { totalStudents, totalTeachers, activeCourses, attendanceRate,
+            deltas:{students,teachers,courses,attendance}, weeklyAttendance:[{day,percent}],
+            recent:[{text,time,type}], unreadNotifications }                                  */
+    function startStats() { stopStats(); refreshStats(); statsTimer = setInterval(refreshStats, 30000); }
+    function stopStats() { clearInterval(statsTimer); }
+
+    function setText(id, v) { const e = $(id); if (e && v !== undefined && v !== null) e.textContent = v; }
+    function setDelta(id, v, suffix = "") {
+      const e = $(id); if (!e || v === undefined || v === null) return;
+      e.className = "delta " + (v > 0 ? "up" : v < 0 ? "down" : "flat");
+      e.textContent = (v > 0 ? "▲ +" : v < 0 ? "▼ " : "") + v + suffix + " vs last month";
+    }
+
+    function refreshStats(manual = false) {
+      fetch("/admin/dashboard/stats", { headers: { Accept: "application/json" } })
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(d => {
+          setText("statStudents", d.totalStudents); setText("statTeachers", d.totalTeachers);
+          setText("statCourses", d.activeCourses);
+          if (d.attendanceRate != null) setText("statAttendance", d.attendanceRate + "%");
+          setDelta("deltaStudents", d.deltas?.students); setDelta("deltaTeachers", d.deltas?.teachers);
+          setDelta("deltaCourses", d.deltas?.courses); setDelta("deltaAttendance", d.deltas?.attendance, "%");
+          drawChart(d.weeklyAttendance); drawFeed(d.recent);
+          setBadge(d.unreadNotifications);
+          setLive(true); if (manual) showSuccess("Dashboard refreshed");
+        })
+        .catch(() => { setLive(false); if (manual) showError("Live data is unavailable right now."); drawFeed(null); });
+    }
+
+    function setLive(ok) {
+      const l = byId("liveState"); if (!l) return;
+      l.classList.toggle("off", !ok);
+      l.innerHTML = ok ? `Live · updated <span id="lastUpdated">${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</span>` : "Offline · showing saved numbers";
+    }
+    function setBadge(n) {
+      const b = byId("sidebarNotificationBadge"); if (!b || n == null) return;
+      b.textContent = n; b.classList.toggle("d-none", !(n > 0));
+    }
+    function drawChart(rows) {
+      const box = byId("attendanceChart"); if (!box || !rows?.length) return;
+      box.innerHTML = `<div class="bars">` + rows.map(r =>
+        `<div class="bar"><b>${r.percent}%</b><span style="height:${Math.max(r.percent,3)}%"></span><small>${r.day}</small></div>`).join("") + `</div>`;
+    }
+    function drawFeed(items) {
+      const f = byId("activityFeed"); if (!f) return;
+      if (!items?.length) { f.innerHTML = `<li class="empty w-100 d-block"><i class="bi bi-activity"></i>No recent activity yet.</li>`; return; }
+      const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      f.innerHTML = items.map(i => `<li><span class="dot"></span><div>${esc(i.text)}<time>${esc(i.time || "")}</time></div></li>`).join("");
+    }
+
+    /* ============ SUBMIT (add / edit forms) ============ */
+    document.addEventListener("submit", function (e) {
+      const form = e.target;
+      if (!form.matches("#editStudentForm, #studentForm, #teacherForm")) return;
+      e.preventDefault();
+
+      let actionUrl = (form.getAttribute("action") || "").split(":")[0];          // strip stray ":1"
+      if (location.pathname.includes("/admin") && actionUrl.includes("/teacher/null"))
+        actionUrl = actionUrl.replace("/teacher/null", "/admin");
+
+      const btn = form.querySelector('[type="submit"]'); const old = btn?.innerHTML;
+      if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Saving…`; }
+
+      fetch(actionUrl, { method: "POST", body: new FormData(form), headers: csrfHeaders() })
+        .then(res => { if (!res.ok) throw new Error("Server error " + res.status); return res.json(); })
+        .then(data => {
+          if (data.status === "success") { showSuccess(data.message || "Saved"); setTimeout(() => loadPage(data.next), 500); }
+          else showError(data.message || "Could not save.");
+        })
+        .catch(err => { console.error(err); showError("Could not save. Check the URL and required fields."); })
+        .finally(() => { if (btn) { btn.disabled = false; btn.innerHTML = old; } });
+    });
+
+    /* ============ DELETE ============ */
+    document.addEventListener("click", function (e) {
+      const btn = e.target.closest(".delete-student-btn, .delete-teacher-btn"); if (!btn) return;
+      deleteId = btn.dataset.id;
+      deleteType = btn.classList.contains("delete-teacher-btn") ? "teacher" : "student";
+      const name = btn.closest("tr")?.querySelector(deleteType === "teacher" ? ".teacher-name" : ".student-name")?.innerText || "this record";
+      byId("deleteStudentName").innerText = name;
+      bootstrap.Modal.getOrCreateInstance(byId("deleteConfirmModal")).show();
+    });
+
+    byId("confirmDeleteBtn").addEventListener("click", function () {
+      if (!deleteId || !deleteType) return;
+      fetch(`/admin/${deleteType}s/delete/${deleteId}`, { method: "DELETE", headers: csrfHeaders() })
+        .then(res => res.json())
+        .then(data => {
+          bootstrap.Modal.getInstance(byId("deleteConfirmModal"))?.hide();
+          if (data.status === "success") {
+            showSuccess("Deleted");
+            loadPage(deleteType === "teacher" ? "/admin/teachers/list" : "/admin/students/list");
+          } else showError(data.message || "Delete failed.");
+        })
+        .catch(() => showError("Delete failed. Please try again."));
+    });
+
+    /* ============ SEARCH ============ */
+    function searchStudent() {
+      const q = byId("studentSearch")?.value.toLowerCase().trim();
+      document.querySelectorAll("#studentTable tbody tr").forEach(row => {
+        const name = row.querySelector(".student-name")?.innerText.toLowerCase() || "";
+        row.classList.remove("highlight"); row.style.display = "";
+        if (!q) return;
+        if (name.includes(q)) { row.classList.add("highlight"); row.parentElement.prepend(row); } else row.style.display = "none";
+      });
+    }
+    function searchTeacher() {
+      const q = byId("searchInput")?.value.toLowerCase().trim();
+      const tbody = byId("teacherTableBody"); if (!tbody) return;
+      tbody.querySelectorAll("tr").forEach(row => {
+        const name = row.cells[1]?.innerText.toLowerCase() || "";
+        row.classList.remove("highlight"); row.style.display = "";
+        if (!q) return;
+        if (name.includes(q)) { row.classList.add("highlight"); tbody.prepend(row); } else row.style.display = "none";
+      });
+    }
+    /* Top bar search: filters whichever table is on screen (any row text) */
+    byId("globalSearch").addEventListener("input", function () {
+      const q = this.value.toLowerCase().trim();
+      const rows = document.querySelectorAll("#mainContent table tbody tr");
+      if (!rows.length) return;
+      rows.forEach(r => { r.style.display = !q || r.innerText.toLowerCase().includes(q) ? "" : "none"; });
+    });
+    document.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); byId("globalSearch").focus(); }
+    });
+
+    /* ============ EXPORT VISIBLE TABLE → CSV ============ */
+    function exportTable() {
+      const t = document.querySelector("#mainContent table");
+      if (!t) { showError("Open Students or Faculty first to export a table."); return; }
+      const rows = [...t.querySelectorAll("tr")].filter(r => r.style.display !== "none").map(r =>
+        [...r.children].filter(c => !c.querySelector(".dropdown, button")).map(c => `"${c.innerText.replace(/"/g, '""').trim()}"`).join(","));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
+      a.download = "edumanage-export-" + new Date().toISOString().slice(0, 10) + ".csv";
+      a.click(); URL.revokeObjectURL(a.href); showSuccess("CSV downloaded");
+    }
+
+    /* ============ COURSE → SUBJECT ============ */
+    const courseSubjects = {
+      BCA: ["C", "DSA", "Java", "DBMS"], BTECH: ["Maths", "OS", "CN"],
+      MBA: ["HR", "Finance", "Marketing"], MCA: ["AI", "Cloud", "ML"]
+    };
+    document.addEventListener("change", function (e) {
+      if (!e.target.matches("#courseSelect")) return;
+      const list = byId("subjectList"), section = byId("subjectSection"); if (!list || !section) return;
+      const subs = courseSubjects[e.target.value];
+      list.innerHTML = "";
+      if (!subs) { section.style.display = "none"; return; }
+      section.style.display = "block";
+      subs.forEach(s => list.insertAdjacentHTML("beforeend",
+        `<div class="col-md-4"><label><input type="checkbox" name="subjects" value="${s}"> ${s}</label></div>`));
+    });
+
+    /* ============ TOAST + SOUND ============ */
+    function showSuccess(m) { byId("successToastText").innerText = m; playTone("success"); bootstrap.Toast.getOrCreateInstance(byId("successToast")).show(); }
+    function showError(m)   { byId("errorText").innerText = m; playTone("error"); bootstrap.Toast.getOrCreateInstance(byId("errorToast")).show(); }
+
+    let audioCtx;
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        audioCtx = audioCtx || new AC();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+        o.connect(g); g.connect(audioCtx.destination);
+        o.type = type === "success" ? "sine" : "sawtooth";
+        o.frequency.setValueAtTime(type === "success" ? 587.33 : 320, t);
+        o.frequency.setValueAtTime(type === "success" ? 880 : 220, t + .1);
+        g.gain.setValueAtTime(.1, t); g.gain.exponentialRampToValueAtTime(.001, t + .3);
+        o.start(t); o.stop(t + .3);
+      } catch (e) {}
+    }
+</script>
+</body>
+</html>
+
+Claude finished the response

@@ -1,0 +1,677 @@
+<div xmlns:th="http://www.thymeleaf.org" id="sxRoot" class="sx"
+     th:attr="data-list-url=${teacherId != null ? '/teacher/' + teacherId + '/students' : '/admin/students/list'}">
+
+    <style>
+        .sx {
+            --surface:#fff; --soft:#f8fafc; --line:#e5e7eb; --text:#0f172a; --muted:#64748b;
+            --hover:#f1f5f9; --sel:#eff6ff; --brand:#2563eb; --green:#16a34a; --amber:#b45309; --red:#dc2626;
+            --ok-bg:#dcfce7; --ok-fg:#166534; --bad-bg:#fee2e2; --bad-fg:#991b1b;
+            color:var(--text); max-width:1180px; margin:0 auto; padding:4px 0 0;
+        }
+        body.dark-mode .sx {
+            --surface:#0b1220; --soft:#0f172a; --line:#1e293b; --text:#e5e7eb; --muted:#94a3b8;
+            --hover:#111c33; --sel:#10264d; --amber:#fbbf24; --red:#f87171;
+            --ok-bg:#064e3b; --ok-fg:#86efac; --bad-bg:#4c1d1d; --bad-fg:#fca5a5;
+        }
+        .sx * { box-sizing:border-box; }
+        .sx :focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+
+        .sx-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px; }
+        .sx-title { font-size:24px; font-weight:700; margin:0; letter-spacing:-.01em; }
+        .sx-sub { color:var(--muted); font-size:14px; margin:2px 0 0; }
+        .sx-back { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:10px; padding:8px 14px; font-size:14px; cursor:pointer; }
+        .sx-back:hover { background:var(--hover); }
+
+        .sx-layout { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:20px; align-items:start; }
+        @media (max-width:991px) { .sx-layout { grid-template-columns:1fr; } .sx-aside { order:-1; position:static !important; } }
+
+        .sx-banner { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:12px 16px; border-radius:14px; background:var(--sel); border:1px solid var(--brand); margin-bottom:16px; font-size:14px; }
+        .sx-banner[hidden] { display:none; }
+        .sx-banner.error { background:var(--bad-bg); border-color:var(--red); color:var(--bad-fg); }
+        .sx #errorBox { border-radius:14px; }
+
+        .sx-card { background:var(--surface); border:1px solid var(--line); border-radius:16px; margin-bottom:16px; scroll-margin-top:16px; }
+        .sx-card-h { display:flex; gap:12px; align-items:center; padding:16px 20px; border-bottom:1px solid var(--line); }
+        .sx-card-h .ico { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; background:var(--sel); color:var(--brand); font-size:18px; flex:none; }
+        .sx-card-h h5 { margin:0; font-size:16px; font-weight:600; color:var(--text); }
+        .sx-card-h p { margin:0; font-size:13px; color:var(--muted); }
+        .sx-card-b { padding:20px; }
+
+        .sx label.sx-l { font-size:13px; font-weight:600; margin-bottom:6px; display:block; }
+        .sx label.sx-l .req { color:var(--red); margin-left:2px; }
+        .sx label.sx-l .opt { color:var(--muted); font-weight:400; margin-left:6px; }
+        .sx .form-control, .sx .form-select, .sx .input-group-text { border-radius:10px; background-color:var(--surface); color:var(--text); border-color:var(--line); }
+        .sx .input-group > .form-control:not(:last-child), .sx .input-group > .input-group-text:not(:last-child) { border-top-right-radius:0; border-bottom-right-radius:0; }
+        .sx .input-group > .form-control:not(:first-child), .sx .input-group > .input-group-text:not(:first-child) { border-top-left-radius:0; border-bottom-left-radius:0; }
+        .sx .input-group-text { background:var(--soft); color:var(--muted); }
+        .sx .form-control::placeholder { color:var(--muted); opacity:.7; }
+        .sx .form-control:focus, .sx .form-select:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(37,99,235,.18); }
+        .sx .is-invalid, .sx .form-control.is-invalid, .sx .form-select.is-invalid { border-color:var(--red); background-image:none; }
+        .sx .invalid-feedback { display:none !important; }   /* replaced by .sx-fb messages */
+        .sx-fb { font-size:12.5px; margin-top:5px; }
+        .sx-fb.error { color:var(--red); } .sx-fb.warn { color:var(--amber); }
+        .sx-srv { font-size:12.5px; color:var(--red); margin-top:5px; }
+
+        .sx-opts { display:flex; flex-wrap:wrap; gap:8px; }
+        .sx-opt { position:relative; cursor:pointer; margin:0; }
+        .sx-opt input { position:absolute; opacity:0; inset:0; cursor:pointer; }
+        .sx-opt span { display:inline-flex; align-items:center; gap:6px; padding:9px 18px; border:1px solid var(--line); border-radius:10px; background:var(--surface); font-size:14px; font-weight:500; transition:border-color .15s, background .15s; }
+        .sx-opt:hover span { border-color:var(--brand); }
+        .sx-opt input:checked + span { background:var(--brand); border-color:var(--brand); color:#fff; }
+        .sx-opt.active input:checked + span { background:var(--green); border-color:var(--green); }
+        .sx-opt.inactive input:checked + span { background:#64748b; border-color:#64748b; }
+        .sx-opt input:focus-visible + span { outline:2px solid var(--brand); outline-offset:2px; }
+        .sx-opt.sem span { padding:9px 16px; min-width:56px; justify-content:center; }
+
+        /* subjects (list itself is filled by your existing JS) */
+        #subjectSection { margin-top:20px; padding-top:18px; border-top:1px dashed var(--line); }
+        .sx-subbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+        .sx-subbar .form-control { max-width:240px; }
+        .sx-subbar .cnt { margin-left:auto; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+        .sx-mini { border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:8px; padding:5px 12px; font-size:13px; cursor:pointer; }
+        .sx-mini:hover { background:var(--hover); }
+        #subjectList .form-check { border:1px solid var(--line); border-radius:10px; padding:10px 12px 10px 2.4em; margin:0; background:var(--surface); transition:border-color .15s, background .15s; }
+        #subjectList .form-check:hover { border-color:var(--brand); }
+        #subjectList .form-check:has(input:checked) { border-color:var(--brand); background:var(--sel); }
+        #subjectList .form-check-input { margin-left:-1.6em; }
+        #subjectList label { cursor:pointer; }
+        #subjectError { font-size:12.5px; }
+
+        .sx-aside { position:sticky; top:16px; display:flex; flex-direction:column; gap:16px; }
+        .sx-prev { text-align:center; padding:22px 18px; }
+        .sx-ava { width:72px; height:72px; border-radius:50%; margin:0 auto 12px; display:grid; place-items:center; font-size:24px; font-weight:700; color:#fff; background:#94a3b8; transition:background .2s; }
+        .sx-prev h5 { margin:0; font-size:18px; font-weight:700; word-break:break-word; color:var(--text); }
+        .sx-prev .role { color:var(--muted); font-size:14px; min-height:20px; }
+        .sx-prev dl { text-align:left; margin:16px 0 0; display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13px; }
+        .sx-prev dt { color:var(--muted); font-weight:500; }
+        .sx-prev dd { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .sx-pill { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+        .sx-pill::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+        .sx-pill.is-active { background:var(--ok-bg); color:var(--ok-fg); }
+        .sx-pill.is-inactive { background:var(--bad-bg); color:var(--bad-fg); }
+
+        .sx-prog { padding:18px; }
+        .sx-prog .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; font-size:14px; font-weight:600; }
+        .sx-bar { height:8px; border-radius:99px; background:var(--hover); overflow:hidden; }
+        .sx-bar i { display:block; height:100%; width:0; background:var(--brand); border-radius:99px; transition:width .25s ease; }
+        .sx-steps { list-style:none; margin:14px 0 0; padding:0; }
+        .sx-steps button { width:100%; display:flex; align-items:center; gap:10px; padding:8px; border:0; background:none; border-radius:10px; color:var(--text); font-size:14px; text-align:left; cursor:pointer; }
+        .sx-steps button:hover { background:var(--hover); }
+        .sx-steps button.cur { background:var(--sel); }
+        .sx-steps .dot { width:22px; height:22px; border-radius:50%; border:2px solid var(--line); display:grid; place-items:center; font-size:12px; color:#fff; flex:none; }
+        .sx-steps .done .dot { background:var(--green); border-color:var(--green); }
+        .sx-steps .cnt { margin-left:auto; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+
+        .sx-actions { position:sticky; bottom:0; z-index:5; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:14px 20px; background:var(--surface); border-top:1px solid var(--line); border-radius:14px 14px 0 0; box-shadow:0 -6px 18px rgba(15,23,42,.06); }
+        .sx-actions .hint { font-size:13px; color:var(--muted); }
+        .sx-btn { display:inline-flex; align-items:center; gap:8px; padding:10px 22px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--text); font-size:14px; font-weight:600; cursor:pointer; }
+        .sx-btn:hover { background:var(--hover); }
+        .sx-btn.primary { background:#2563eb; border-color:#2563eb; color:#fff; }
+        .sx-btn.primary:hover { background:#1d4ed8; }
+        .sx-btn:disabled { opacity:.7; cursor:wait; }
+        .sx-btn kbd { font-size:11px; background:rgba(255,255,255,.2); color:inherit; padding:1px 6px; border-radius:5px; }
+
+        #sxToasts { position:fixed; top:20px; right:20px; z-index:2100; display:flex; flex-direction:column; gap:10px; width:min(360px, calc(100vw - 40px)); }
+        .sx-toast { position:relative; display:flex; gap:12px; align-items:flex-start; padding:14px 16px 16px; border-radius:14px; background:#fff; color:#0f172a; border:1px solid #e5e7eb; box-shadow:0 14px 34px rgba(15,23,42,.18); overflow:hidden; animation:sxIn .22s ease; }
+        body.dark-mode .sx-toast { background:#0f172a; color:#e5e7eb; border-color:#1e293b; }
+        .sx-toast .ic { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex:none; font-size:17px; color:#fff; }
+        .sx-toast.success .ic, .sx-toast.success .tb { background:#16a34a; } .sx-toast.error .ic, .sx-toast.error .tb { background:#dc2626; } .sx-toast.info .ic, .sx-toast.info .tb { background:#2563eb; }
+        .sx-toast b { display:block; font-size:14px; } .sx-toast p { margin:2px 0 0; font-size:13px; color:#64748b; }
+        .sx-toast .x { margin-left:auto; border:0; background:none; color:#94a3b8; cursor:pointer; font-size:16px; line-height:1; padding:0; }
+        .sx-toast .tb { position:absolute; left:0; bottom:0; height:3px; width:100%; transform-origin:left; animation:sxBar 4.5s linear forwards; }
+        @keyframes sxIn { from { opacity:0; transform:translateX(16px); } to { opacity:1; transform:none; } }
+        @keyframes sxBar { to { transform:scaleX(0); } }
+        @media (prefers-reduced-motion:reduce) { .sx-toast, .sx-toast .tb, .sx-bar i { animation:none; transition:none; } }
+        .sx-overlay { position:fixed; inset:0; z-index:2200; background:rgba(15,23,42,.5); display:grid; place-items:center; padding:16px; }
+        .sx-overlay[hidden] { display:none; }
+        .sx-dialog { background:var(--surface); color:var(--text); border-radius:18px; padding:24px; max-width:420px; width:100%; box-shadow:0 24px 60px rgba(0,0,0,.3); }
+        .sx-dialog h5 { font-weight:700; margin:0 0 6px; } .sx-dialog p { color:var(--muted); font-size:14px; }
+        .sx-dialog .row-b { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; }
+    </style>
+
+    <div class="sx-head">
+        <div>
+            <h1 class="sx-title">Add student</h1>
+            <p class="sx-sub">Fields marked with * are required.</p>
+        </div>
+        <button type="button" class="sx-back" id="sxBack"><i class="bi bi-arrow-left"></i> Back to students</button>
+    </div>
+
+    <div class="sx-banner" id="sxDraftBanner" hidden>
+        <span><i class="bi bi-clock-history me-2"></i><span id="sxDraftText">We found an unsaved draft.</span></span>
+        <span class="d-flex gap-2">
+            <button type="button" class="sx-btn" style="padding:6px 14px" id="sxDraftDiscard">Discard</button>
+            <button type="button" class="sx-btn primary" style="padding:6px 14px" id="sxDraftRestore">Restore draft</button>
+        </span>
+    </div>
+
+    <div id="errorBox" class="alert alert-danger d-none"></div>
+
+    <form id="studentForm"
+          th:action="${teacherId != null}
+        ? @{/teacher/{tid}/students/save(tid=${teacherId})}
+        : @{/admin/students/save}"
+          th:object="${student}"
+          method="post" novalidate>
+
+        <div class="sx-banner error" th:if="${#fields.hasGlobalErrors()}" role="alert">
+            <span><i class="bi bi-exclamation-triangle me-2"></i><span th:each="err : ${#fields.globalErrors()}" th:text="${err}"></span></span>
+        </div>
+
+        <div class="sx-layout">
+            <div>
+
+                <!-- PERSONAL -->
+                <section class="sx-card" id="sec-personal">
+                    <div class="sx-card-h"><span class="ico"><i class="bi bi-person"></i></span><div><h5>Personal information</h5><p>Name, gender and date of birth</p></div></div>
+                    <div class="sx-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="sx-l" for="firstName">First name<span class="req">*</span></label>
+                                <input id="firstName" th:field="*{firstName}" class="form-control" placeholder="e.g. Rohan" autocomplete="given-name" required>
+                                <div class="sx-fb" data-fb="firstName"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></div>
+                                <div class="invalid-feedback">First name required</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l" for="lastName">Last name<span class="opt">Optional</span></label>
+                                <input id="lastName" th:field="*{lastName}" class="form-control" placeholder="e.g. Verma" autocomplete="family-name">
+                                <div class="sx-fb" data-fb="lastName"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l">Gender<span class="req">*</span></label>
+                                <div class="sx-opts" role="radiogroup" aria-label="Gender">
+                                    <label class="sx-opt"><input type="radio" th:field="*{gender}" value="Male" required><span>Male</span></label>
+                                    <label class="sx-opt"><input type="radio" th:field="*{gender}" value="Female" required><span>Female</span></label>
+                                    <label class="sx-opt"><input type="radio" th:field="*{gender}" value="Other" required><span>Other</span></label>
+                                </div>
+                                <div class="sx-fb" data-fb="gender"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}"></div>
+                                <div class="invalid-feedback">Select gender</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l" for="dateOfBirth">Date of birth<span class="opt">Optional</span></label>
+                                <input id="dateOfBirth" type="date" th:field="*{dateOfBirth}" class="form-control">
+                                <div class="sx-fb" data-fb="dateOfBirth"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('dateOfBirth')}" th:errors="*{dateOfBirth}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CONTACT -->
+                <section class="sx-card" id="sec-contact">
+                    <div class="sx-card-h"><span class="ico"><i class="bi bi-telephone"></i></span><div><h5>Contact details</h5><p>How to reach the student</p></div></div>
+                    <div class="sx-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="sx-l" for="email">Email<span class="opt">Recommended</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                    <input id="email" type="email" th:field="*{email}" class="form-control" placeholder="name@email.com" autocomplete="email">
+                                </div>
+                                <div class="sx-fb" data-fb="email"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                                <div class="invalid-feedback">Enter valid email</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l" for="phone">Mobile number<span class="req">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">+91</span>
+                                    <input id="phone" type="text" th:field="*{phone}" class="form-control" placeholder="10-digit mobile number" pattern="[0-9]{10}" inputmode="numeric" autocomplete="tel-national" maxlength="14" required>
+                                </div>
+                                <div class="sx-fb" data-fb="phone"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+                                <div class="invalid-feedback">Enter 10 digit mobile number</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ACADEMIC -->
+                <section class="sx-card" id="sec-academic">
+                    <div class="sx-card-h"><span class="ico"><i class="bi bi-mortarboard"></i></span><div><h5>Academic information</h5><p>Course, semester and subjects</p></div></div>
+                    <div class="sx-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="sx-l" for="courseSelect">Course<span class="req">*</span></label>
+                                <select id="courseSelect" name="course" class="form-select" th:attr="data-selected=*{course}" required>
+                                    <option value="">Select course</option>
+                                    <option value="BCA">BCA</option>
+                                    <option value="BTECH">B.Tech</option>
+                                    <option value="BBA">BBA</option>
+                                    <option value="MCA">MCA</option>
+                                    <option value="MBA">MBA</option>
+                                    <option value="BSC">B.Sc</option>
+                                    <option value="MSC">M.Sc</option>
+                                </select>
+                                <div class="sx-fb" data-fb="course"></div>
+                                <div class="invalid-feedback">Course required</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l">Semester<span class="req">*</span></label>
+                                <div class="sx-opts" role="radiogroup" aria-label="Semester">
+                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="1st" required><span>1st</span></label>
+                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="2nd" required><span>2nd</span></label>
+                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="3rd" required><span>3rd</span></label>
+                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="4th" required><span>4th</span></label>
+                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="5th" required><span>5th</span></label>
+                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="6th" required><span>6th</span></label>
+                                </div>
+                                <div class="sx-fb" data-fb="semester"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('semester')}" th:errors="*{semester}"></div>
+                                <div class="invalid-feedback">Semester required</div>
+                            </div>
+                        </div>
+
+                        <!-- ids below are used by your existing subject-loading script: keep them -->
+                        <div id="subjectSection" style="display:none">
+                            <label class="sx-l" for="subSearch">Subjects<span class="req">*</span></label>
+                            <div class="sx-subbar">
+                                <input type="search" class="form-control form-control-sm" id="subSearch" placeholder="Search subjects…" aria-label="Search subjects">
+                                <button type="button" class="sx-mini" id="subAll">Select all</button>
+                                <button type="button" class="sx-mini" id="subNone">Clear</button>
+                                <span class="cnt" id="subCount"></span>
+                            </div>
+                            <div class="row g-2" id="subjectList"></div>
+                            <div class="text-danger mt-2 d-none" id="subjectError">Select at least one subject</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- OTHER -->
+                <section class="sx-card" id="sec-other">
+                    <div class="sx-card-h"><span class="ico"><i class="bi bi-card-checklist"></i></span><div><h5>Other details</h5><p>Admission, status and address</p></div></div>
+                    <div class="sx-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="sx-l" for="admissionDate">Admission date</label>
+                                <div class="input-group">
+                                    <input id="admissionDate" type="date" th:field="*{admissionDate}" class="form-control">
+                                    <button type="button" class="sx-mini" style="border-radius:0 10px 10px 0" id="sxToday">Today</button>
+                                </div>
+                                <div class="sx-fb" data-fb="admissionDate"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('admissionDate')}" th:errors="*{admissionDate}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l">Status</label>
+                                <div class="sx-opts" role="radiogroup" aria-label="Status">
+                                    <label class="sx-opt active"><input type="radio" th:field="*{status}" value="ACTIVE"><span>Active</span></label>
+                                    <label class="sx-opt inactive"><input type="radio" th:field="*{status}" value="INACTIVE"><span>Inactive</span></label>
+                                </div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('status')}" th:errors="*{status}"></div>
+                            </div>
+                            <div class="col-12">
+                                <label class="sx-l" for="address">Address<span class="opt">Optional</span></label>
+                                <textarea id="address" th:field="*{address}" class="form-control" rows="3" placeholder="House no, street, city, state, PIN"></textarea>
+                                <div class="d-flex justify-content-between"><div class="sx-fb" data-fb="address"></div><small class="text-muted mt-1" id="addrCount">0 characters</small></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="sx-aside" aria-label="Live preview and progress">
+                <div class="sx-card sx-prev mb-0">
+                    <div class="sx-ava" id="pvAva">?</div>
+                    <h5 id="pvName">New student</h5>
+                    <div class="role" id="pvRole">Course not set yet</div>
+                    <dl>
+                        <dt>Email</dt><dd id="pvEmail">-</dd>
+                        <dt>Mobile</dt><dd id="pvPhone">-</dd>
+                        <dt>Subjects</dt><dd id="pvSubs">-</dd>
+                        <dt>Admission</dt><dd id="pvAdm">-</dd>
+                        <dt>Status</dt><dd><span class="sx-pill is-active" id="pvStatus">Active</span></dd>
+                    </dl>
+                </div>
+                <div class="sx-card sx-prog mb-0">
+                    <div class="top"><span>Form completeness</span><span id="pgPct">0%</span></div>
+                    <div class="sx-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pgBar"><i></i></div>
+                    <ul class="sx-steps" id="sxSteps">
+                        <li><button type="button" data-sec="personal"><span class="dot"><i class="bi bi-check"></i></span>Personal<span class="cnt"></span></button></li>
+                        <li><button type="button" data-sec="contact"><span class="dot"><i class="bi bi-check"></i></span>Contact<span class="cnt"></span></button></li>
+                        <li><button type="button" data-sec="academic"><span class="dot"><i class="bi bi-check"></i></span>Academic<span class="cnt"></span></button></li>
+                        <li><button type="button" data-sec="other"><span class="dot"><i class="bi bi-check"></i></span>Other<span class="cnt"></span></button></li>
+                    </ul>
+                </div>
+            </aside>
+        </div>
+
+        <div class="sx-actions">
+            <span class="hint" id="sxSaved"><i class="bi bi-cloud-check me-1"></i>Drafts are saved automatically on this device.</span>
+            <span class="d-flex gap-2">
+                <button type="reset" class="sx-btn" id="sxReset"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+                <button type="submit" class="sx-btn primary" id="sxSave">
+                    <span class="spinner-border spinner-border-sm d-none" id="sxSpin"></span>
+                    <i class="bi bi-check2-circle" id="sxSaveIco"></i> <span id="sxSaveLbl">Save student</span> <kbd>Ctrl S</kbd>
+                </button>
+            </span>
+        </div>
+
+        <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+    </form>
+
+    <div id="sxToasts" aria-live="polite"></div>
+
+    <div class="sx-overlay" id="sxOverlay" hidden>
+        <div class="sx-dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+            <h5 id="dlgTitle">Leave without saving?</h5>
+            <p>Your entries are kept as a draft on this device, so you can restore them the next time you open this page.</p>
+            <div class="row-b">
+                <button type="button" class="sx-btn" id="dlgStay">Keep editing</button>
+                <button type="button" class="sx-btn primary" id="dlgLeave">Leave page</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const root = document.getElementById('sxRoot');
+            const form = document.getElementById('studentForm');
+            if (!root || !form) return;
+
+            const LIST_URL = root.dataset.listUrl || '/admin/students/list';
+            const DRAFT_KEY = 'sx.studentDraft';
+            const BASE = ['firstName', 'lastName', 'gender', 'dateOfBirth', 'email', 'phone', 'course', 'semester', 'admissionDate', 'address'];
+            const SECTIONS = {
+                personal: ['firstName', 'lastName', 'gender', 'dateOfBirth'],
+                contact:  ['email', 'phone'],
+                academic: ['course', 'semester', 'subjects'],
+                other:    ['admissionDate', 'address']
+            };
+
+            const $  = (s, c) => (c || root).querySelector(s);
+            const $$ = (s, c) => Array.from((c || root).querySelectorAll(s));
+            const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+            const el = n => form.querySelector(`[name="${n}"]`);
+            const list = $('#subjectList'), section = $('#subjectSection'), course = $('#courseSelect');
+            const subBoxes = () => $$('input[type="checkbox"]', list);
+            const subChecked = () => subBoxes().filter(c => c.checked);
+            const subVisible = () => section && getComputedStyle(section).display !== 'none';
+            const subApplies = () => subVisible() && subBoxes().length > 0;
+
+            const val = n => {
+                if (n === 'subjects') return subChecked().length ? 'x' : '';
+                if (n === 'gender' || n === 'status' || n === 'semester') return form.querySelector(`input[name="${n}"]:checked`)?.value || '';
+                return (el(n)?.value || '').trim();
+            };
+            const setVal = (n, v) => {
+                if (n === 'gender' || n === 'status' || n === 'semester') { $$(`input[name="${n}"]`, form).forEach(r => { r.checked = (r.value === v); }); }
+                else if (el(n)) el(n).value = v;
+            };
+            const store = {
+                get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
+                del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+            };
+
+            /* defaults / preselect */
+            if (!val('status')) setVal('status', 'ACTIVE');
+            if (course.dataset.selected && !course.value) {
+                course.value = course.dataset.selected;
+                course.dispatchEvent(new Event('change', { bubbles:true }));   // lets your script load the subjects
+            }
+
+            /* ===== toast ===== */
+            const ICONS = { success:'bi-check-lg', error:'bi-exclamation-lg', info:'bi-info-lg' };
+            function toast(type, title, msg) {
+                const t = document.createElement('div');
+                t.className = 'sx-toast ' + type; t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+                const ic = document.createElement('span'); ic.className = 'ic'; ic.innerHTML = `<i class="bi ${ICONS[type] || ICONS.info}"></i>`;
+                const box = document.createElement('div'); const b = document.createElement('b'); b.textContent = title; box.appendChild(b);
+                if (msg) { const p = document.createElement('p'); p.textContent = msg; box.appendChild(p); }
+                const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', 'Dismiss'); x.innerHTML = '&times;';
+                const bar = document.createElement('span'); bar.className = 'tb';
+                t.append(ic, box, x, bar);
+                x.addEventListener('click', () => t.remove());
+                $('#sxToasts').appendChild(t);
+                setTimeout(() => t.remove(), 4500);
+            }
+
+            /* ===== validation ===== */
+            const parseDate = v => v ? new Date(v + 'T00:00:00') : null;
+            const ageOn = (birth, on) => {
+                let a = on.getFullYear() - birth.getFullYear();
+                const m = on.getMonth() - birth.getMonth();
+                if (m < 0 || (m === 0 && on.getDate() < birth.getDate())) a--;
+                return a;
+            };
+            function check() {
+                const e = {}, today = new Date(); today.setHours(0, 0, 0, 0);
+                const nameRe = /^[\p{L}][\p{L} .'-]*$/u;
+                const fn = val('firstName'), ln = val('lastName');
+                if (!fn) e.firstName = { t:'error', m:'First name is required.' };
+                else if (!nameRe.test(fn)) e.firstName = { t:'error', m:'Use letters only (spaces, dots and hyphens are fine).' };
+                if (ln && !nameRe.test(ln)) e.lastName = { t:'error', m:'Use letters only (spaces, dots and hyphens are fine).' };
+                if (!val('gender')) e.gender = { t:'error', m:'Select a gender.' };
+                const email = val('email');
+                if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) e.email = { t:'error', m:'Enter a valid email, like name@email.com.' };
+                const phone = val('phone');
+                if (!phone) e.phone = { t:'error', m:'Mobile number is required.' };
+                else if (!/^\d{10}$/.test(phone)) e.phone = { t:'error', m:'Enter a 10-digit mobile number.' };
+                if (!val('course')) e.course = { t:'error', m:'Select a course.' };
+                if (!val('semester')) e.semester = { t:'error', m:'Select a semester.' };
+
+                const dob = parseDate(val('dateOfBirth')), adm = parseDate(val('admissionDate'));
+                if (dob) {
+                    const age = ageOn(dob, today);
+                    if (dob > today) e.dateOfBirth = { t:'error', m:'Date of birth cannot be in the future.' };
+                    else if (age < 14 || age > 60) e.dateOfBirth = { t:'warn', m:`This makes the student ${age} years old. Please double-check.` };
+                }
+                if (adm) {
+                    if (dob && adm < dob) e.admissionDate = { t:'error', m:'Admission date is before the date of birth.' };
+                    else if (adm.getTime() > today.getTime() + 365 * 864e5) e.admissionDate = { t:'warn', m:'This admission date is more than a year away.' };
+                }
+                if (subApplies() && !subChecked().length) e.subjects = { t:'error', m:'Select at least one subject.' };
+                return e;
+            }
+
+            let submitted = false;
+            const touched = new Set();
+            function paint(errs) {
+                $$('[data-fb]').forEach(fb => {
+                    const n = fb.dataset.fb, er = errs[n];
+                    const show = er && (er.t === 'warn' || submitted || touched.has(n));
+                    fb.textContent = show ? er.m : '';
+                    fb.className = 'sx-fb' + (show ? ' ' + er.t : '');
+                    const inp = el(n);
+                    if (inp && inp.classList) inp.classList.toggle('is-invalid', !!(show && er.t === 'error'));
+                });
+                const se = $('#subjectError');
+                if (se) se.classList.toggle('d-none', !(errs.subjects && (submitted || touched.has('subjects'))));
+            }
+
+            /* ===== preview + progress ===== */
+            const hue = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+            const fmtDate = v => { const d = parseDate(v); return d ? d.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }) : '-'; };
+
+            function update() {
+                const errs = check();
+                paint(errs);
+
+                const fn = val('firstName'), ln = val('lastName'), full = (fn + ' ' + ln).trim();
+                const ava = $('#pvAva');
+                ava.textContent = ((fn[0] || '') + (ln[0] || '')).toUpperCase() || '?';
+                ava.style.background = full ? `hsl(${hue(full)} 55% 42%)` : '#94a3b8';
+                $('#pvName').textContent = full || 'New student';
+                const cText = course.value ? course.options[course.selectedIndex].text : '';
+                $('#pvRole').textContent = [cText, val('semester') ? val('semester') + ' semester' : ''].filter(Boolean).join(', ') || 'Course not set yet';
+                $('#pvEmail').textContent = val('email') || '-';
+                $('#pvPhone').textContent = val('phone') ? '+91 ' + val('phone') : '-';
+                const nSub = subChecked().length;
+                $('#pvSubs').textContent = nSub ? `${nSub} selected` : '-';
+                $('#pvAdm').textContent = fmtDate(val('admissionDate'));
+                const act = val('status') !== 'INACTIVE', pv = $('#pvStatus');
+                pv.textContent = act ? 'Active' : 'Inactive';
+                pv.className = 'sx-pill ' + (act ? 'is-active' : 'is-inactive');
+
+                const done = n => val(n) !== '' && !(errs[n] && errs[n].t === 'error');
+                let total = 0, all = 0;
+                Object.keys(SECTIONS).forEach(sec => {
+                    const fields = SECTIONS[sec].filter(f => f !== 'subjects' || subApplies());
+                    const d = fields.filter(done).length;
+                    total += d; all += fields.length;
+                    const btn = $(`#sxSteps button[data-sec="${sec}"]`);
+                    btn.classList.toggle('done', d === fields.length);
+                    btn.parentElement.classList.toggle('done', d === fields.length);
+                    btn.querySelector('.cnt').textContent = `${d}/${fields.length}`;
+                });
+                const pct = all ? Math.round(total / all * 100) : 0;
+                $('#pgPct').textContent = pct + '%';
+                $('#pgBar i').style.width = pct + '%';
+                $('#pgBar').setAttribute('aria-valuenow', String(pct));
+                $('#addrCount').textContent = `${(el('address').value || '').length} characters`;
+                updateSubCount();
+                return errs;
+            }
+
+            /* ===== subjects toolbar (works with the list your script renders) ===== */
+            function updateSubCount() {
+                const n = subBoxes().length;
+                $('#subCount').textContent = n ? `${subChecked().length} of ${n} selected` : '';
+            }
+            const fire = c => c.dispatchEvent(new Event('change', { bubbles:true }));
+            $('#subAll').addEventListener('click', () => { subBoxes().forEach(c => { const host = c.closest('.col, [class*="col-"]') || c.parentElement; if (host.style.display !== 'none' && !c.checked) { c.checked = true; fire(c); } }); touched.add('subjects'); update(); });
+            $('#subNone').addEventListener('click', () => { subBoxes().forEach(c => { if (c.checked) { c.checked = false; fire(c); } }); touched.add('subjects'); update(); });
+            $('#subSearch').addEventListener('input', e => {
+                const q = e.target.value.toLowerCase().trim();
+                Array.from(list.children).forEach(ch => { ch.style.display = (!q || ch.textContent.toLowerCase().includes(q)) ? '' : 'none'; });
+            });
+
+            let pendingSubjects = null;
+            new MutationObserver(debounce(() => {
+                if (pendingSubjects && subBoxes().length) {
+                    subBoxes().forEach(c => { c.checked = pendingSubjects.includes(c.value); });
+                    pendingSubjects = null;
+                }
+                $('#subSearch').value = '';
+                update();
+            }, 60)).observe(list, { childList:true, subtree:true });
+            new MutationObserver(() => update()).observe(section, { attributes:true, attributeFilter:['style', 'class'] });
+
+            /* ===== input helpers ===== */
+            el('phone').addEventListener('input', e => {
+                let d = e.target.value.replace(/\D/g, '');
+                if (d.length > 10) d = d.slice(-10);
+                e.target.value = d;
+            });
+            ['firstName', 'lastName'].forEach(n => el(n).addEventListener('blur', e => {
+                e.target.value = e.target.value.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+                update();
+            }));
+            const pad = x => String(x).padStart(2, '0'), now = new Date();
+            const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+            el('dateOfBirth').max = todayStr;
+            $('#sxToday').addEventListener('click', () => { el('admissionDate').value = todayStr; el('admissionDate').dispatchEvent(new Event('input', { bubbles:true })); });
+
+            /* ===== draft autosave ===== */
+            const snapshot = () => {
+                const o = {}; BASE.concat('status').forEach(n => { o[n] = val(n); });
+                o.subjects = subChecked().map(c => c.value);
+                return o;
+            };
+            const hasContent = o => BASE.some(n => o[n] !== '' && o[n] != null) || (o.subjects && o.subjects.length > 0);
+            const initial = snapshot();
+            const isDirty = () => JSON.stringify(snapshot()) !== JSON.stringify(initial);
+            const saveDraft = debounce(() => {
+                const s = snapshot();
+                if (!hasContent(s)) { store.del(DRAFT_KEY); return; }
+                store.set(DRAFT_KEY, { t:Date.now(), data:s });
+                $('#sxSaved').innerHTML = `<i class="bi bi-cloud-check me-1"></i>Draft saved at ${new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}`;
+            }, 600);
+
+            const draft = store.get(DRAFT_KEY);
+            if (draft && draft.data && hasContent(draft.data) && !hasContent(initial)) {
+                $('#sxDraftText').textContent = `We found an unsaved draft from ${new Date(draft.t).toLocaleString([], { dateStyle:'medium', timeStyle:'short' })}.`;
+                $('#sxDraftBanner').hidden = false;
+                $('#sxDraftRestore').addEventListener('click', () => {
+                    const d = draft.data;
+                    BASE.concat('status').forEach(n => setVal(n, d[n] || (n === 'status' ? 'ACTIVE' : '')));
+                    pendingSubjects = d.subjects || [];
+                    course.dispatchEvent(new Event('change', { bubbles:true }));   // your script re-renders the subject list
+                    $('#sxDraftBanner').hidden = true; update();
+                    toast('success', 'Draft restored', 'Review the details and save when ready.');
+                });
+                $('#sxDraftDiscard').addEventListener('click', () => { store.del(DRAFT_KEY); $('#sxDraftBanner').hidden = true; toast('info', 'Draft discarded'); });
+            }
+
+            const onEdit = e => { const n = e.target.name || (e.target.closest('#subjectList') ? 'subjects' : ''); if (n) touched.add(n); update(); saveDraft(); };
+            form.addEventListener('input', onEdit);
+            form.addEventListener('change', onEdit);
+            form.addEventListener('focusout', e => { if (e.target.name) { touched.add(e.target.name); update(); } });
+
+            form.addEventListener('reset', () => {
+                setTimeout(() => {
+                    touched.clear(); submitted = false; setVal('status', 'ACTIVE');
+                    course.dispatchEvent(new Event('change', { bubbles:true }));
+                    update(); store.del(DRAFT_KEY);
+                }, 0);
+            });
+
+            /* ===== steps / scrollspy ===== */
+            const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            $$('#sxSteps button').forEach(b => b.addEventListener('click', () => {
+                document.getElementById('sec-' + b.dataset.sec)?.scrollIntoView({ behavior:reduce ? 'auto' : 'smooth', block:'start' });
+            }));
+            if ('IntersectionObserver' in window) {
+                const io = new IntersectionObserver(entries => {
+                    entries.forEach(en => {
+                        if (!en.isIntersecting) return;
+                        const id = en.target.id.replace('sec-', '');
+                        $$('#sxSteps button').forEach(b => b.classList.toggle('cur', b.dataset.sec === id));
+                    });
+                }, { rootMargin:'-20% 0px -60% 0px' });
+                Object.keys(SECTIONS).forEach(s => { const n = document.getElementById('sec-' + s); if (n) io.observe(n); });
+            }
+
+            /* ===== submit: runs first, only stops the form when something is invalid ===== */
+            let allowLeave = false;
+            if (window.__sxSSubmit) document.removeEventListener('submit', window.__sxSSubmit, true);
+            window.__sxSSubmit = e => {
+                if (e.target !== form) return;
+                submitted = true;
+                const errs = update();
+                const bad = Object.keys(errs).filter(k => errs[k].t === 'error');
+                if (bad.length) {
+                    e.preventDefault(); e.stopImmediatePropagation();
+                    toast('error', `Please fix ${bad.length} field${bad.length === 1 ? '' : 's'}`, errs[bad[0]].m);
+                    const first = bad[0] === 'subjects' ? $('#subjectSection') : (el(bad[0]) || $(`[data-fb="${bad[0]}"]`));
+                    if (first) { first.scrollIntoView({ behavior:reduce ? 'auto' : 'smooth', block:'center' }); if (first.focus && bad[0] !== 'subjects') first.focus({ preventScroll:true }); }
+                    return;
+                }
+                allowLeave = true;
+                store.del(DRAFT_KEY);
+                $('#sxSave').disabled = true;
+                $('#sxSpin').classList.remove('d-none'); $('#sxSaveIco').classList.add('d-none'); $('#sxSaveLbl').textContent = 'Saving…';
+            };
+            document.addEventListener('submit', window.__sxSSubmit, true);
+            window.addEventListener('pageshow', () => {
+                $('#sxSave').disabled = false; $('#sxSpin').classList.add('d-none'); $('#sxSaveIco').classList.remove('d-none'); $('#sxSaveLbl').textContent = 'Save student';
+            });
+
+            /* ===== leave guard ===== */
+            const goList = () => { allowLeave = true; typeof loadPage === 'function' ? loadPage(LIST_URL) : (window.location.href = LIST_URL); };
+            const overlay = $('#sxOverlay');
+            const leaveNow = () => { if (isDirty()) { overlay.hidden = false; $('#dlgStay').focus(); } else goList(); };
+            $('#sxBack').addEventListener('click', leaveNow);
+            $('#dlgStay').addEventListener('click', () => { overlay.hidden = true; });
+            $('#dlgLeave').addEventListener('click', () => { overlay.hidden = true; goList(); });
+
+            if (window.__sxSTBU) window.removeEventListener('beforeunload', window.__sxSTBU);
+            window.__sxSTBU = e => { if (document.body.contains(root) && isDirty() && !allowLeave) { e.preventDefault(); e.returnValue = ''; } };
+            window.addEventListener('beforeunload', window.__sxSTBU);
+
+            if (window.__sxSKey) document.removeEventListener('keydown', window.__sxSKey);
+            window.__sxSKey = e => {
+                if (!document.body.contains(root)) return;
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); form.requestSubmit(); }
+                else if (e.key === 'Escape' && !overlay.hidden) overlay.hidden = true;
+            };
+            document.addEventListener('keydown', window.__sxSKey);
+
+            update();
+        })();
+    </script>
+</div>

@@ -1,0 +1,2311 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <title>Teacher Dashboard · EduManage</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf?.token}" />
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <script>
+        /* Apply saved theme before paint (no flash) */
+        (function () {
+            try {
+                if (localStorage.getItem("theme") === "dark") {
+                    document.documentElement.setAttribute("data-bs-theme", "dark");
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <style>
+        :root{
+            --bg:#f4f6fb; --surface:#ffffff; --surface-2:#f1f4fa; --text:#0f172a; --muted:#64748b;
+            --border:#e6eaf3; --primary:#4f46e5; --primary-2:#7c3aed; --primary-ink:#4338ca;
+            --success:#10b981; --warning:#f59e0b; --danger:#ef4444; --info:#0ea5e9;
+            --radius:18px; --shadow:0 1px 2px rgba(15,23,42,.04),0 10px 30px rgba(15,23,42,.06);
+            --sidebar-w:268px; --sidebar-w-c:78px; --topbar-h:68px;
+        }
+        [data-bs-theme="dark"]{
+            --bg:#0a0f1e; --surface:#121a2f; --surface-2:#18223c; --text:#e7ebf7; --muted:#93a0bd;
+            --border:#222d4b; --primary-ink:#a5b4fc;
+            --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.35);
+        }
+        html{ scroll-behavior:smooth; }
+        body{ font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text);
+              transition:background .25s,color .25s; -webkit-font-smoothing:antialiased; }
+        body.panel-open{ overflow:hidden; }
+        a{ text-decoration:none; }
+        .muted{ color:var(--muted); }
+        [id]{ scroll-margin-top:90px; }
+
+        /* ---------- Generic surfaces ---------- */
+        .card-surface,.card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); color:var(--text); }
+        .card{ border-radius:14px; box-shadow:none; }
+        .eyebrow{ font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0; }
+
+        .form-control,.form-select{ border-radius:12px; border:1px solid var(--border); background-color:var(--surface); color:var(--text); padding:.6rem .85rem; }
+        .form-control:focus,.form-select:focus{ border-color:var(--primary); box-shadow:0 0 0 .2rem rgba(79,70,229,.18); background-color:var(--surface); color:var(--text); }
+        .form-control::placeholder{ color:var(--muted); opacity:.8; }
+        label{ font-weight:600; font-size:.86rem; }
+
+        .btn{ border-radius:12px; font-weight:600; }
+        .btn-primary-grad{ color:#fff; border:0; background:linear-gradient(135deg,var(--primary),var(--primary-2)); box-shadow:0 8px 20px rgba(79,70,229,.3); }
+        .btn-primary-grad:hover{ color:#fff; filter:brightness(1.07); transform:translateY(-1px); }
+        .btn-danger-grad{ color:#fff; border:0; background:linear-gradient(135deg,#dc2626,#f43f5e); }
+        .btn-danger-grad:hover{ color:#fff; filter:brightness(1.07); }
+        .btn-warn-grad{ color:#fff; border:0; background:linear-gradient(135deg,#d97706,#f59e0b); }
+        .btn-warn-grad:hover{ color:#fff; filter:brightness(1.07); }
+        .btn-ghost{ background:var(--surface-2); color:var(--text); border:1px solid var(--border); }
+        .btn-ghost:hover{ background:var(--border); color:var(--text); }
+        .btn-success{ background:#10b981; border-color:#10b981; }
+        .icon-btn{ width:42px; height:42px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text);
+                   display:inline-grid; place-items:center; font-size:1.1rem; transition:.2s; position:relative; }
+        .icon-btn:hover{ background:var(--surface-2); transform:translateY(-1px); }
+        .spin{ animation:spin .8s linear infinite; }
+        @keyframes spin{ to{ transform:rotate(360deg); } }
+
+        /* ---------- Sidebar ---------- */
+        .sidebar{ position:fixed; inset:0 auto 0 0; width:var(--sidebar-w); z-index:1030; display:flex; flex-direction:column;
+                  background:linear-gradient(180deg,#0f172a 0%,#1e1b4b 100%); color:#cbd5e1; padding:18px 14px; transition:width .25s, transform .25s; overflow-y:auto; }
+        .sidebar.collapsed{ width:var(--sidebar-w-c); }
+        .brand{ display:flex; align-items:center; gap:12px; padding:6px 8px 20px; }
+        .brand-logo{ width:42px; height:42px; border-radius:13px; display:grid; place-items:center; font-size:1.35rem; color:#fff; flex:none;
+                     background:linear-gradient(135deg,#6366f1,#a855f7); box-shadow:0 8px 20px rgba(99,102,241,.45); }
+        .brand-name{ font-weight:800; color:#fff; font-size:1.1rem; line-height:1.1; }
+        .brand-sub{ font-size:.74rem; opacity:.7; }
+        .nav-section{ font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; opacity:.5; padding:16px 12px 6px; font-weight:700; }
+        .nav-item-link{ display:flex; align-items:center; gap:12px; padding:11px 12px; margin:2px 0; border-radius:12px; color:#cbd5e1; font-weight:500;
+                        font-size:.94rem; position:relative; cursor:pointer; transition:.18s; }
+        .nav-item-link i{ font-size:1.15rem; width:22px; text-align:center; flex:none; }
+        .nav-item-link:hover{ background:rgba(255,255,255,.08); color:#fff; }
+        .nav-item-link.active{ background:rgba(99,102,241,.25); color:#fff; box-shadow:inset 3px 0 0 #818cf8; }
+        .sidebar-foot{ margin-top:auto; padding-top:14px; border-top:1px solid rgba(255,255,255,.08); }
+        .sidebar.collapsed .label,.sidebar.collapsed .brand-text{ display:none; }
+        .sidebar.collapsed .nav-item-link{ justify-content:center; }
+        .sidebar.collapsed #sidebarNotificationBadge{ position:absolute; top:4px; right:8px; font-size:.62rem; }
+        .sidebar-overlay{ position:fixed; inset:0; background:rgba(10,15,30,.55); backdrop-filter:blur(2px); z-index:1025; opacity:0; pointer-events:none; transition:.25s; }
+        .sidebar-overlay.show{ opacity:1; pointer-events:auto; }
+
+        /* ---------- Main / topbar ---------- */
+        .main{ margin-left:var(--sidebar-w); transition:margin .25s; min-height:100vh; }
+        .main.collapsed{ margin-left:var(--sidebar-w-c); }
+        .topbar{ position:sticky; top:0; z-index:1020; height:var(--topbar-h); padding:0 24px; display:flex; align-items:center; justify-content:space-between;
+                 background:color-mix(in srgb,var(--surface) 82%,transparent); backdrop-filter:blur(14px); border-bottom:1px solid var(--border); }
+        .tb-title{ font-weight:800; font-size:1.05rem; line-height:1.1; }
+        .tb-sub{ font-size:.76rem; color:var(--muted); }
+        .page{ padding:24px; max-width:1560px; margin:0 auto; }
+        .profile-btn{ display:flex; align-items:center; gap:10px; padding:4px 12px 4px 4px; border-radius:14px; border:1px solid var(--border); background:var(--surface); color:var(--text); }
+        .profile-btn:hover{ background:var(--surface-2); }
+        .avatar-xs{ width:34px; height:34px; border-radius:10px; display:grid; place-items:center; color:#fff; font-weight:700; font-size:.82rem;
+                    background:linear-gradient(135deg,var(--primary),var(--primary-2)); }
+
+        @media(max-width:991.98px){
+            .main,.main.collapsed{ margin-left:0; }
+            .topbar{ padding:0 14px; }
+            .page{ padding:16px 14px; }
+            .sidebar,.sidebar.collapsed{ width:var(--sidebar-w); transform:translateX(-100%); }
+            .sidebar.open{ transform:none; box-shadow:20px 0 60px rgba(0,0,0,.4); }
+            .sidebar.collapsed .label,.sidebar.collapsed .brand-text{ display:inline; }
+            .sidebar.collapsed .nav-item-link{ justify-content:flex-start; }
+        }
+
+        /* ---------- Alert banner ---------- */
+        .banner{ display:flex; align-items:center; gap:14px; padding:14px 18px; border-radius:16px; margin-bottom:18px;
+                 background:linear-gradient(135deg,rgba(245,158,11,.16),rgba(239,68,68,.12)); border:1px solid rgba(245,158,11,.35); animation:rise .4s ease; }
+        .banner .b-ic{ width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:rgba(245,158,11,.25); color:#d97706; font-size:1.2rem; flex:none; }
+        .banner .b-text{ flex:1; font-size:.92rem; }
+
+        /* ---------- Hero ---------- */
+        .hero{ display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; padding:26px; position:relative; overflow:hidden; margin-bottom:20px; }
+        .hero::before{ content:""; position:absolute; inset:0; background:radial-gradient(600px 220px at 0% 0%,rgba(99,102,241,.16),transparent 70%),radial-gradient(500px 220px at 100% 100%,rgba(168,85,247,.14),transparent 70%); pointer-events:none; }
+        .hero > *{ position:relative; }
+        .hero-left{ display:flex; align-items:center; gap:18px; }
+        .avatar-xl{ width:78px; height:78px; border-radius:22px; display:grid; place-items:center; font-size:1.7rem; font-weight:800; color:#fff; flex:none;
+                    background:linear-gradient(135deg,#6366f1,#a855f7); box-shadow:0 14px 30px rgba(99,102,241,.4); }
+        .hero-name{ font-weight:800; font-size:1.65rem; margin:2px 0 8px; letter-spacing:-.01em; }
+        .meta-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+        .meta-chip{ display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); font-size:.8rem; font-weight:500; }
+        .hero-actions{ display:flex; gap:10px; flex-wrap:wrap; }
+
+        /* ---------- Stats ---------- */
+        .stat{ width:100%; text-align:left; display:flex; align-items:center; gap:16px; padding:20px; border:1px solid var(--border); border-radius:var(--radius);
+               background:var(--surface); box-shadow:var(--shadow); color:var(--text); transition:.2s; position:relative; overflow:hidden; }
+        .stat:hover{ transform:translateY(-3px); box-shadow:0 18px 40px rgba(15,23,42,.14); }
+        .stat::after{ content:""; position:absolute; right:-30px; top:-30px; width:110px; height:110px; border-radius:50%; background:var(--g); opacity:.1; }
+        .stat-icon{ width:54px; height:54px; border-radius:16px; display:grid; place-items:center; font-size:1.5rem; color:#fff; background:var(--g); flex:none; box-shadow:0 10px 22px rgba(0,0,0,.18); }
+        .stat .num{ font-size:2rem; font-weight:800; line-height:1; letter-spacing:-.02em; }
+        .stat .lbl{ color:var(--muted); font-size:.82rem; font-weight:600; margin-top:4px; }
+
+        /* ---------- Insights ---------- */
+        .insight{ padding:22px; height:100%; }
+        .insight h6{ font-weight:700; margin:0; }
+        .ring{ --p:0; width:96px; height:96px; border-radius:50%; flex:none; display:grid; place-items:center;
+               background:conic-gradient(var(--success) calc(var(--p) * 1%), var(--surface-2) 0); position:relative; transition:.6s; }
+        .ring::before{ content:""; position:absolute; inset:10px; border-radius:50%; background:var(--surface); }
+        .ring span{ position:relative; font-weight:800; font-size:1.15rem; }
+        .stack-bar{ display:flex; height:12px; border-radius:99px; overflow:hidden; background:var(--surface-2); }
+        .stack-bar > i{ display:block; height:100%; transition:width .6s; }
+        .legend{ display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color:var(--muted); }
+        .legend b{ color:var(--text); }
+        .dot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
+
+        /* ---------- Student table ---------- */
+        .tbl-head{ display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; padding:22px 22px 8px; }
+        .tbl-head h4{ font-weight:800; margin:0; display:flex; align-items:center; gap:10px; font-size:1.25rem; }
+        .count-pill{ font-size:.78rem; font-weight:700; padding:3px 10px; border-radius:99px; background:rgba(79,70,229,.12); color:var(--primary-ink); }
+        .live-dot{ display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--success); margin-right:6px; box-shadow:0 0 0 0 rgba(16,185,129,.6); animation:pulse 1.8s infinite; }
+        .live-dot.offline{ background:var(--danger); animation:none; }
+        @keyframes pulse{ 70%{ box-shadow:0 0 0 8px rgba(16,185,129,0); } 100%{ box-shadow:0 0 0 0 rgba(16,185,129,0); } }
+        .toolbar{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; padding:12px 22px 16px; }
+        .search-box{ position:relative; flex:1 1 280px; max-width:420px; }
+        .search-box > i.bi-search{ position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); }
+        .search-box input{ padding-left:42px; padding-right:70px; height:44px; }
+        .search-box .kbd{ position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:.7rem; padding:1px 7px; border-radius:6px; border:1px solid var(--border); color:var(--muted); background:var(--surface-2); }
+        .search-box .clear{ position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:transparent; color:var(--muted); display:none; padding:4px 8px; }
+        .chip-filter{ border:1px solid var(--border); background:var(--surface); padding:7px 13px; border-radius:999px; font-size:.82rem; font-weight:600; color:var(--muted); transition:.18s; display:inline-flex; align-items:center; gap:7px; }
+        .chip-filter:hover{ color:var(--text); background:var(--surface-2); }
+        .chip-filter.active{ background:var(--primary); border-color:var(--primary); color:#fff; box-shadow:0 6px 16px rgba(79,70,229,.3); }
+        .chip-filter .count{ font-size:.72rem; padding:0 7px; border-radius:99px; background:rgba(127,127,127,.18); }
+        .chip-filter.active .count{ background:rgba(255,255,255,.25); }
+
+        #studentTable{ margin:0; --bs-table-bg:transparent; --bs-table-color:var(--text); --bs-table-hover-bg:var(--surface-2); --bs-table-border-color:var(--border); color:var(--text); }
+        #studentTable thead th{ font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); background:var(--surface-2); font-weight:700; padding:13px 16px; white-space:nowrap; border-bottom:1px solid var(--border); }
+        #studentTable thead th.sortable{ cursor:pointer; user-select:none; }
+        #studentTable thead th.sortable:hover{ color:var(--text); }
+        #studentTable thead th .bi{ font-size:.7rem; opacity:.5; margin-left:3px; }
+        #studentTable thead th.asc .bi,#studentTable thead th.desc .bi{ opacity:1; color:var(--primary); }
+        #studentTable tbody td{ padding:14px 16px; vertical-align:middle; font-size:.9rem; border-bottom:1px solid var(--border); background:transparent; color:var(--text); }
+        #studentTable tbody tr{ transition:background .15s; }
+        #studentTable tbody tr:hover td{ background:var(--surface-2); }
+        #studentTable tbody tr.highlight td:first-child{ box-shadow:inset 3px 0 0 var(--primary); }
+        #studentTable small{ color:var(--muted); }
+        .student-cell{ display:flex; align-items:center; gap:12px; min-width:190px; }
+        .avatar-sm{ --h:230; width:42px; height:42px; border-radius:13px; display:grid; place-items:center; color:#fff; font-weight:700; font-size:.85rem; flex:none;
+                    background:linear-gradient(135deg,hsl(var(--h) 80% 56%),hsl(calc(var(--h) + 40) 80% 44%)); }
+        .mini-bar{ height:6px; width:90px; border-radius:99px; background:var(--surface-2); margin-top:6px; overflow:hidden; border:1px solid var(--border); }
+        .mini-bar > span{ display:block; height:100%; border-radius:inherit; background:var(--success); transition:width .5s; }
+        .mini-bar.low > span{ background:var(--danger); }
+        .grade-pill{ display:inline-block; padding:3px 11px; border-radius:9px; background:rgba(79,70,229,.12); color:var(--primary-ink); font-weight:700; font-size:.82rem; }
+        #studentTable .badge{ font-weight:600; padding:6px 11px; border-radius:99px; }
+        #studentTable .badge.bg-success{ background:rgba(16,185,129,.14)!important; color:#059669!important; }
+        #studentTable .badge.bg-warning{ background:rgba(245,158,11,.16)!important; color:#b45309!important; }
+        #studentTable .badge.bg-danger{ background:rgba(239,68,68,.14)!important; color:#dc2626!important; }
+        [data-bs-theme="dark"] #studentTable .badge.bg-success{ color:#34d399!important; }
+        [data-bs-theme="dark"] #studentTable .badge.bg-warning{ color:#fbbf24!important; }
+        [data-bs-theme="dark"] #studentTable .badge.bg-danger{ color:#f87171!important; }
+
+        .dropdown-menu{ border-radius:14px; border:1px solid var(--border); box-shadow:var(--shadow); background:var(--surface); padding:6px; z-index:1060; }
+        .dropdown-item{ border-radius:9px; font-size:.9rem; padding:8px 12px; color:var(--text); display:flex; align-items:center; gap:8px; }
+        .dropdown-item:hover,.dropdown-item:focus{ background:var(--surface-2); color:var(--text); }
+        .btn-dots{ width:36px; height:36px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--text); display:inline-grid; place-items:center; padding:0; }
+        .btn-dots:hover{ background:var(--border); }
+
+        .empty{ text-align:center; padding:48px 20px; display:none; }
+        .empty .e-ic{ width:76px; height:76px; margin:0 auto 14px; border-radius:24px; display:grid; place-items:center; font-size:2rem; color:var(--primary); background:rgba(79,70,229,.1); }
+        .tbl-foot{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 22px 18px; }
+        .pager{ display:flex; gap:6px; align-items:center; }
+        .pg{ min-width:36px; height:36px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-weight:600; font-size:.85rem; }
+        .pg:hover:not(:disabled){ background:var(--surface-2); }
+        .pg.active{ background:var(--primary); border-color:var(--primary); color:#fff; }
+        .pg:disabled{ opacity:.4; }
+        .pg-gap{ color:var(--muted); padding:0 4px; }
+
+        /* ---------- Side drawer ---------- */
+        .panel-backdrop{ position:fixed; inset:0; background:rgba(10,15,30,.5); backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:.25s; z-index:1040; }
+        .panel-backdrop.show{ opacity:1; pointer-events:auto; }
+        .side-panel{ position:fixed; top:0; right:0; height:100vh; width:min(900px,100vw); background:var(--bg); z-index:1045; display:flex; flex-direction:column;
+                     transform:translateX(100%); transition:transform .32s cubic-bezier(.22,1,.36,1); box-shadow:-24px 0 60px rgba(0,0,0,.25); }
+        .side-panel.open{ transform:none; }
+        .side-panel.d-none{ display:none!important; }
+        .side-panel-head{ display:flex; justify-content:space-between; align-items:center; padding:18px 24px; background:var(--surface); border-bottom:1px solid var(--border); }
+        .side-panel-head h5{ margin:2px 0 0; font-weight:800; }
+        .side-panel-body{ flex:1; overflow-y:auto; padding:22px 24px 40px; }
+        .side-panel .bg-light{ background:var(--surface-2)!important; color:var(--text); }
+        .side-panel .text-muted{ color:var(--muted)!important; }
+        .side-panel .card{ background:var(--surface); }
+        .side-panel .card-header{ background:var(--surface-2); border-color:var(--border); color:var(--text); }
+
+        /* ---------- Fields / validation ---------- */
+        .field-msg{ display:none; align-items:center; gap:6px; font-size:.78rem; color:var(--danger); margin-top:5px; font-weight:500; animation:rise .2s ease; }
+        .field-msg::before{ content:"\F33A"; font-family:"bootstrap-icons"; font-size:.85rem; }
+        .form-control.is-invalid,.form-select.is-invalid{ border-color:var(--danger); background-image:none; padding-right:.85rem; }
+        .form-control.is-valid,.form-select.is-valid{ border-color:var(--success); background-image:none; padding-right:.85rem; }
+        .form-control.is-invalid:focus{ box-shadow:0 0 0 .2rem rgba(239,68,68,.18); }
+        .form-check-input{ border-color:var(--muted); }
+        .form-check-input:checked{ background-color:var(--primary); border-color:var(--primary); }
+        .subject-hint{ font-size:.78rem; color:var(--muted); margin-top:4px; }
+
+        /* ---------- Assignments ---------- */
+        .as-card{ height:100%; display:flex; flex-direction:column; gap:10px; padding:18px; border-radius:16px; border:1px solid var(--border); background:var(--surface); box-shadow:var(--shadow); transition:.2s; }
+        .as-card:hover{ transform:translateY(-3px); }
+        .as-top{ display:flex; justify-content:space-between; align-items:center; }
+        .as-ic{ width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:rgba(79,70,229,.12); color:var(--primary-ink); font-size:1.15rem; }
+        .as-title{ font-weight:700; margin:0; }
+        .as-sub,.as-dates{ font-size:.82rem; color:var(--muted); display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+        .as-actions{ margin-top:auto; display:flex; gap:8px; padding-top:8px; }
+        .as-actions .btn{ flex:1; padding:6px 8px; font-size:.82rem; }
+        .due-pill{ font-size:.72rem; font-weight:700; padding:4px 10px; border-radius:99px; }
+        .due-ok{ background:rgba(14,165,233,.14); color:#0284c7; }
+        .due-soon{ background:rgba(245,158,11,.16); color:#b45309; }
+        .due-over{ background:rgba(239,68,68,.14); color:#dc2626; }
+        .question-card{ border:1px solid var(--border); border-radius:14px; padding:16px; background:var(--surface); margin-top:12px; animation:rise .25s ease; }
+        .q-num{ font-weight:700; font-size:.9rem; }
+        .opt-letter{ background:var(--surface-2); color:var(--muted); font-weight:700; border-color:var(--border); }
+        .detail-q{ padding:14px 16px; border:1px solid var(--border); border-radius:14px; background:var(--surface-2); margin-bottom:10px; }
+        .sub-list{ list-style:none; margin:0; padding:0; border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+        .sub-list li{ padding:10px 14px; font-size:.88rem; border-bottom:1px solid var(--border); background:var(--surface); }
+        .sub-list li:last-child{ border-bottom:0; }
+
+        /* ---------- Messages (toasts) ---------- */
+        #toastStack{ position:fixed; top:20px; right:20px; z-index:3000; display:flex; flex-direction:column; gap:12px; width:min(390px,calc(100vw - 32px)); pointer-events:none; }
+        .msg{ pointer-events:auto; position:relative; display:flex; gap:13px; align-items:flex-start; padding:14px 14px 17px; border-radius:16px;
+              background:var(--surface); color:var(--text); border:1px solid var(--border); box-shadow:0 20px 50px rgba(15,23,42,.25); overflow:hidden;
+              animation:msgIn .45s cubic-bezier(.22,1,.36,1); }
+        .msg.out{ animation:msgOut .28s ease forwards; }
+        .msg-icon{ width:38px; height:38px; border-radius:12px; display:grid; place-items:center; color:#fff; flex:none; background:var(--c); font-size:1.05rem; }
+        .msg-body{ flex:1; min-width:0; }
+        .msg-title{ font-weight:700; font-size:.92rem; line-height:1.2; }
+        .msg-text{ font-size:.85rem; color:var(--muted); margin-top:3px; word-break:break-word; }
+        .msg-close{ border:0; background:transparent; color:var(--muted); font-size:1.2rem; line-height:1; padding:0 2px; }
+        .msg-close:hover{ color:var(--text); }
+        .msg-progress{ position:absolute; left:0; bottom:0; height:3px; width:100%; background:var(--c); transform-origin:left; animation:msgBar linear forwards; }
+        .msg.paused .msg-progress{ animation-play-state:paused; }
+        .msg-success{ --c:linear-gradient(135deg,#059669,#34d399); }
+        .msg-error{ --c:linear-gradient(135deg,#dc2626,#fb7185); }
+        .msg-warning{ --c:linear-gradient(135deg,#d97706,#fbbf24); }
+        .msg-info{ --c:linear-gradient(135deg,#2563eb,#38bdf8); }
+        @keyframes msgIn{ from{ opacity:0; transform:translateX(60px) scale(.96); } to{ opacity:1; transform:none; } }
+        @keyframes msgOut{ to{ opacity:0; transform:translateX(60px) scale(.96); } }
+        @keyframes msgBar{ from{ transform:scaleX(1); } to{ transform:scaleX(0); } }
+        @keyframes rise{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+        @media(max-width:768px){
+            #toastStack{ top:auto; bottom:16px; right:50%; transform:translateX(50%); flex-direction:column-reverse; }
+            @keyframes msgIn{ from{ opacity:0; transform:translateY(40px) scale(.96); } to{ opacity:1; transform:none; } }
+        }
+
+        /* ---------- Confirm dialog ---------- */
+        .confirm-card{ border-radius:22px; border:1px solid var(--border); background:var(--surface); color:var(--text); padding:30px 26px 24px; text-align:center; box-shadow:0 30px 80px rgba(0,0,0,.35); }
+        .confirm-icon{ width:68px; height:68px; margin:0 auto 14px; border-radius:22px; display:grid; place-items:center; font-size:1.8rem; }
+        .confirm-icon.tone-danger{ background:rgba(239,68,68,.14); color:#ef4444; }
+        .confirm-icon.tone-warning{ background:rgba(245,158,11,.16); color:#d97706; }
+        .confirm-icon.tone-primary{ background:rgba(79,70,229,.14); color:var(--primary); }
+        .confirm-card h5{ font-weight:800; }
+        .confirm-card p{ color:var(--muted); font-size:.92rem; }
+
+        /* ---------- Notification composer ---------- */
+        .nf-grid{ display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:18px; align-items:start; }
+        @media(max-width:820px){ .nf-grid{ grid-template-columns:1fr; } }
+        .nf-card{ background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:20px; margin-bottom:16px; box-shadow:var(--shadow); }
+        .nf-h{ display:flex; align-items:center; gap:10px; font-weight:800; margin-bottom:14px; }
+        .nf-step{ width:26px; height:26px; border-radius:9px; display:grid; place-items:center; color:#fff; font-size:.8rem; background:linear-gradient(135deg,var(--primary),var(--primary-2)); }
+        .nf-seg{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+        .nf-seg button{ flex:1 1 130px; display:flex; align-items:center; justify-content:center; gap:8px; padding:11px 12px; border-radius:12px; border:1px solid var(--border);
+                        background:var(--surface-2); color:var(--muted); font-weight:600; font-size:.88rem; transition:.18s; }
+        .nf-seg button:hover{ color:var(--text); }
+        .nf-seg button.active{ background:rgba(79,70,229,.12); border-color:var(--primary); color:var(--primary-ink); box-shadow:0 0 0 3px rgba(79,70,229,.12); }
+        .nf-note{ display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:12px; background:rgba(245,158,11,.14); border:1px solid rgba(245,158,11,.35); font-size:.86rem; margin-bottom:6px; }
+        .nf-note i{ color:#d97706; margin-top:2px; }
+        .nf-pickbar{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+        .nf-pickbar .search-box{ flex:1 1 180px; max-width:none; }
+        .nf-pickbar .search-box input{ height:40px; padding-right:12px; }
+        .nf-chips{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+        .nf-chip{ display:inline-flex; align-items:center; gap:6px; padding:4px 6px 4px 11px; border-radius:99px; background:rgba(79,70,229,.12); color:var(--primary-ink); font-size:.78rem; font-weight:600; }
+        .nf-chip button{ border:0; background:transparent; color:inherit; width:18px; height:18px; border-radius:50%; line-height:1; padding:0; display:grid; place-items:center; }
+        .nf-chip button:hover{ background:rgba(79,70,229,.25); }
+        .nf-chip.more{ padding:4px 11px; background:var(--surface-2); color:var(--muted); }
+        .nf-list{ max-height:270px; overflow-y:auto; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
+        .nf-row{ display:flex; align-items:center; gap:12px; padding:9px 14px; border-bottom:1px solid var(--border); cursor:pointer; margin:0; font-weight:500; transition:background .15s; }
+        .nf-row:last-child{ border-bottom:0; }
+        .nf-row:hover{ background:var(--surface-2); }
+        .nf-row .avatar-sm{ width:34px; height:34px; border-radius:10px; font-size:.75rem; }
+        .nf-name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .nf-tpls{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+        .nf-tpls button{ border:1px dashed var(--border); background:var(--surface-2); color:var(--muted); border-radius:99px; padding:5px 12px; font-size:.78rem; font-weight:600; transition:.15s; }
+        .nf-tpls button:hover{ color:var(--primary-ink); border-color:var(--primary); }
+        .nf-meta{ display:flex; justify-content:space-between; gap:10px; margin-top:4px; font-size:.76rem; color:var(--muted); min-height:20px; }
+        .nf-meta .field-msg{ margin-top:0; }
+        .nf-meta .over{ color:var(--danger); font-weight:700; }
+        .nf-actions{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:10px; }
+        .nf-prev{ display:flex; gap:12px; padding:14px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border); border-left:4px solid var(--primary); }
+        .nf-prev-ic{ width:38px; height:38px; border-radius:12px; display:grid; place-items:center; color:#fff; flex:none; background:linear-gradient(135deg,var(--primary),var(--primary-2)); }
+        .nf-prev-t{ font-weight:700; font-size:.92rem; word-break:break-word; }
+        .nf-prev-m{ font-size:.84rem; color:var(--muted); margin-top:3px; white-space:pre-wrap; word-break:break-word; max-height:140px; overflow:auto; }
+        .nf-prev-f{ font-size:.72rem; color:var(--muted); margin-top:8px; }
+        .nf-hist{ padding:10px 0; border-bottom:1px solid var(--border); display:flex; gap:10px; align-items:flex-start; }
+        .nf-hist:last-child{ border-bottom:0; padding-bottom:0; }
+        .nf-hist .t{ font-weight:600; font-size:.86rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .nf-draft{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; background:rgba(14,165,233,.12); border:1px solid rgba(14,165,233,.3); font-size:.84rem; margin-bottom:16px; }
+
+        /* ---------- Skeleton ---------- */
+        .skeleton{ background:linear-gradient(90deg,var(--surface-2) 25%,var(--border) 50%,var(--surface-2) 75%); background-size:200% 100%; animation:shimmer 1.2s infinite; border-radius:12px; }
+        @keyframes shimmer{ to{ background-position:-200% 0; } }
+
+        .notification-widget-container{ margin-bottom:20px; }
+
+        @media (prefers-reduced-motion:reduce){ *{ animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+    </style>
+</head>
+
+<body>
+<input type="hidden" id="teacherId" th:value="${teacher.id}">
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="sidebar" id="sidebar">
+    <div class="brand">
+        <div class="brand-logo"><i class="bi bi-mortarboard-fill"></i></div>
+        <div class="brand-text">
+            <div class="brand-name">EduManage</div>
+            <div class="brand-sub">Teacher Portal</div>
+        </div>
+    </div>
+
+    <nav>
+        <a href="javascript:void(0)" class="nav-item-link" onclick="toggleSidebar()"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Collapse menu">
+            <i class="bi bi-layout-sidebar-inset"></i><span class="label">Collapse</span>
+        </a>
+
+        <div class="nav-section label">Main</div>
+        <a href="#dashboard" class="nav-item-link active" data-nav="dashboard" data-bs-toggle="tooltip" data-bs-placement="right" title="Dashboard">
+            <i class="bi bi-speedometer2"></i><span class="label">Dashboard</span>
+        </a>
+        <a href="#studentSection" class="nav-item-link" data-nav="students" data-bs-toggle="tooltip" data-bs-placement="right" title="Students">
+            <i class="bi bi-people"></i><span class="label">Students</span>
+        </a>
+        <a href="javascript:void(0)" class="nav-item-link" data-nav="attendance" onclick="filterAttendance()"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Attendance">
+            <i class="bi bi-calendar-check"></i><span class="label">Attendance</span>
+        </a>
+        <a href="javascript:void(0)" class="nav-item-link" data-nav="assignments" onclick="openAssignmentAssistant()"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Assignments">
+            <i class="bi bi-journal-text"></i><span class="label">Assignments</span>
+        </a>
+        <a href="javascript:void(0)" class="nav-item-link" data-nav="performance" onclick="sortByPerformance()"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Performance">
+            <i class="bi bi-graph-up"></i><span class="label">Performance</span>
+        </a>
+
+        <div class="nav-section label">Tools</div>
+        <a href="javascript:void(0)" class="nav-item-link" data-nav="notify" onclick="openNotifyComposer()"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Send notification">
+            <i class="bi bi-megaphone"></i><span class="label">Send Notice</span>
+        </a>
+        <!-- SIDEBAR NOTIFICATION (inbox) -->
+        <a href="javascript:void(0);" id="sidebarNotificationBtn" class="nav-item-link"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Notifications">
+            <i class="bi bi-bell"></i><span class="label">Notifications</span>
+            <span id="sidebarNotificationBadge" class="badge bg-danger rounded-pill d-none ms-auto">0</span>
+        </a>
+        <a href="javascript:void(0)" class="nav-item-link" onclick="toggleTheme()"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Dark / Light mode">
+            <i class="bi bi-moon-stars" id="sideThemeIcon"></i><span class="label">Theme</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-foot">
+        <a href="/logout" class="nav-item-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Logout">
+            <i class="bi bi-box-arrow-right"></i><span class="label">Logout</span>
+        </a>
+    </div>
+</aside>
+
+<!-- ================= MAIN ================= -->
+<div class="main" id="content">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+        <div class="d-flex align-items-center gap-3">
+            <button class="icon-btn" onclick="toggleSidebar()" aria-label="Toggle menu"><i class="bi bi-list"></i></button>
+            <div class="d-none d-sm-block">
+                <div class="tb-title">Teacher Dashboard</div>
+                <div class="tb-sub" id="liveClock">&nbsp;</div>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="Dark / Light" aria-label="Toggle theme">
+                <i class="bi bi-moon-stars"></i>
+            </button>
+            <button class="icon-btn" onclick="toggleSound()" id="soundToggleBtn" title="Sound on / off" aria-label="Toggle sound">
+                <i class="bi bi-volume-up" id="soundIcon"></i>
+            </button>
+
+            <!-- NOTIFICATION BELL (right of sound button) -->
+            <div id="topbarBellWrap" class="d-flex align-items-center">
+                <div th:replace="~{admin/notification-widgets :: topbarBell}"></div>
+            </div>
+            <!-- Fallback bell: shown automatically only if the fragment above renders nothing -->
+            <button type="button" class="icon-btn d-none" id="fallbackBell" title="Notifications" aria-label="Notifications"
+                    onclick="document.getElementById('sidebarNotificationBtn').click()">
+                <i class="bi bi-bell"></i>
+                <span id="fallbackBellBadge" class="badge bg-danger rounded-pill d-none position-absolute" style="top:-6px;right:-6px;font-size:.62rem">0</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="page">
+
+        <!-- NOTIFICATION WIDGETS -->
+        <div id="notificationWidget" class="notification-widget-container d-none">
+            <!-- Sending now happens in the "Send Notification" drawer (openNotifyComposer) -->
+            <div th:replace="~{admin/notification-widgets :: inbox}"></div>
+        </div>
+
+        <!-- Low attendance alert (shown by JS) -->
+        <div class="banner d-none" id="attendanceAlert" role="alert">
+            <div class="b-ic"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div class="b-text" id="attendanceAlertText"></div>
+            <button class="btn btn-sm btn-warn-grad" onclick="filterAttendance()">Review</button>
+            <button class="btn btn-sm btn-ghost" onclick="dismissAlert()" aria-label="Dismiss"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <!-- ===== PROFILE / HERO ===== -->
+        <section id="dashboard" class="hero card-surface">
+            <div class="hero-left">
+                <div class="avatar-xl" id="teacherAvatar">T</div>
+                <div>
+                    <p class="eyebrow" id="greeting">Welcome back</p>
+                    <h2 class="hero-name" id="teacherName" th:text="${teacher.firstName+' '+teacher.lastName}">Teacher</h2>
+                    <div class="meta-chips">
+                        <span class="meta-chip"><i class="bi bi-building"></i> <b th:text="${teacher.department}"></b></span>
+                        <span class="meta-chip"><i class="bi bi-award"></i> <b th:text="${teacher.designation}"></b></span>
+                        <span class="meta-chip"><i class="bi bi-person-badge"></i> ID <b th:text="${teacher.teacherId}"></b></span>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-actions">
+                <button type="button" class="btn btn-primary-grad" onclick="loadAddStudent()"><i class="bi bi-person-plus me-1"></i> Add student</button>
+                <button type="button" class="btn btn-ghost" onclick="openAssignmentAssistant()"><i class="bi bi-journal-plus me-1"></i> Assignments</button>
+                <button type="button" class="btn btn-ghost" onclick="openNotifyComposer()"><i class="bi bi-megaphone me-1"></i> Send notice</button>
+            </div>
+        </section>
+
+        <!-- ===== TOP STATS ===== -->
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-xl-3">
+                <button type="button" class="stat" style="--g:linear-gradient(135deg,#4f46e5,#7c3aed)" onclick="setFilter('all',true)">
+                    <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+                    <div><div class="num" id="statTotal" th:text="${totalStudents}">0</div><div class="lbl">Total students</div></div>
+                </button>
+            </div>
+            <div class="col-6 col-xl-3">
+                <button type="button" class="stat" style="--g:linear-gradient(135deg,#f59e0b,#ef4444)" onclick="setFilter('low',true)">
+                    <div class="stat-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                    <div><div class="num" id="statLow" th:text="${lowAttendanceCount}">0</div><div class="lbl">Attendance &lt; 75%</div></div>
+                </button>
+            </div>
+            <div class="col-6 col-xl-3">
+                <button type="button" class="stat" style="--g:linear-gradient(135deg,#059669,#34d399)" onclick="setFilter('submitted',true)">
+                    <div class="stat-icon"><i class="bi bi-check2-circle"></i></div>
+                    <div><div class="num" id="statSubmitted" th:text="${assignmentSubmittedCount}">0</div><div class="lbl">Assignments submitted</div></div>
+                </button>
+            </div>
+            <div class="col-6 col-xl-3">
+                <button type="button" class="stat" style="--g:linear-gradient(135deg,#e11d48,#fb7185)" onclick="setFilter('pending',true)">
+                    <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+                    <div><div class="num" id="statPending" th:text="${assignmentPendingCount}">0</div><div class="lbl">Assignments pending</div></div>
+                </button>
+            </div>
+        </div>
+
+        <!-- ===== INSIGHTS ===== -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="card-surface insight">
+                    <p class="eyebrow mb-3">Assignments</p>
+                    <div class="d-flex align-items-center gap-4">
+                        <div class="ring" id="ring"><span id="ringPct">0%</span></div>
+                        <div>
+                            <h6>Submission rate</h6>
+                            <div class="muted small mt-1" id="asSubText">–</div>
+                            <button class="btn btn-sm btn-ghost mt-2" onclick="setFilter('pending',true)">View pending</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card-surface insight">
+                    <p class="eyebrow mb-3">Attendance health</p>
+                    <h6 class="mb-3" id="attHeadline">–</h6>
+                    <div class="stack-bar mb-3">
+                        <i id="barGood" style="width:0;background:var(--success)"></i>
+                        <i id="barLow" style="width:0;background:var(--danger)"></i>
+                    </div>
+                    <div class="legend">
+                        <span><span class="dot" style="background:var(--success)"></span>On track <b id="legGood">0</b></span>
+                        <span><span class="dot" style="background:var(--danger)"></span>Below 75% <b id="legLow">0</b></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== STUDENT LIST ===== -->
+        <section class="card-surface" id="studentSection">
+            <div class="tbl-head">
+                <div>
+                    <h4>Students <span class="count-pill" id="totalCount">0</span></h4>
+                    <div class="muted small mt-1">
+                        <span class="live-dot" id="liveDot"></span><span id="liveText">Live</span> · <span id="lastUpdated">just now</span>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="button" class="btn btn-ghost" id="refreshBtn" onclick="reloadStudentList(teacherId)"><i class="bi bi-arrow-repeat me-1"></i> Refresh</button>
+                    <button type="button" class="btn btn-ghost" onclick="exportCSV()"><i class="bi bi-download me-1"></i> Export CSV</button>
+                    <button type="button" class="btn btn-primary-grad" th:onclick="|loadAddStudent(${teacherId})|"><i class="bi bi-person-plus me-1"></i> Add student</button>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="studentSearch" class="form-control" placeholder="Search by name, roll, email, phone…"
+                           oninput="onSearch()" autocomplete="off">
+                    <span class="kbd" id="searchKbd">/</span>
+                    <button type="button" class="clear" id="searchClear" onclick="clearSearch()" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="d-flex flex-wrap gap-2" id="filterChips">
+                    <button type="button" class="chip-filter active" data-filter="all" onclick="setFilter('all')">All <span class="count">0</span></button>
+                    <button type="button" class="chip-filter" data-filter="active" onclick="setFilter('active')">Active <span class="count">0</span></button>
+                    <button type="button" class="chip-filter" data-filter="inactive" onclick="setFilter('inactive')">Inactive <span class="count">0</span></button>
+                    <button type="button" class="chip-filter" data-filter="low" onclick="setFilter('low')">Low attendance <span class="count">0</span></button>
+                    <button type="button" class="chip-filter" data-filter="submitted" onclick="setFilter('submitted')">Submitted <span class="count">0</span></button>
+                    <button type="button" class="chip-filter" data-filter="pending" onclick="setFilter('pending')">Pending <span class="count">0</span></button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table" id="studentTable">
+                    <thead>
+                    <tr>
+                        <th class="sortable" data-sort="name">Student <i class="bi bi-arrow-down-up"></i></th>
+                        <th class="sortable" data-sort="roll">Roll <i class="bi bi-arrow-down-up"></i></th>
+                        <th>Contact</th>
+                        <th>Address</th>
+                        <th class="sortable" data-sort="attendance">Attendance <i class="bi bi-arrow-down-up"></i></th>
+                        <th class="sortable" data-sort="performance">Performance <i class="bi bi-arrow-down-up"></i></th>
+                        <th class="sortable" data-sort="assignment">Assignment <i class="bi bi-arrow-down-up"></i></th>
+                        <th class="sortable" data-sort="status">Status <i class="bi bi-arrow-down-up"></i></th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${students}">
+                        <td>
+                            <b class="student-name" th:text="${s.firstName+' '+s.lastName}"></b><br>
+                            <small th:text="${s.course+' | '+s.semester}"></small>
+                        </td>
+
+                        <td th:text="${s.studentId}"></td>
+                        <td>
+                            <i class="bi bi-envelope"></i> <span th:text="${s.email}"></span><br>
+                            <i class="bi bi-telephone"></i> <span th:text="${s.phone}"></span>
+                        </td>
+
+                        <td th:text="${s.address}"></td>
+
+                        <td>
+                            <span th:text="${s.attendancePercentage+'%'}"
+                                  th:classappend="${s.attendancePercentage < 75} ? 'text-danger fw-bold':'text-success fw-bold'">
+                            </span>
+                        </td>
+
+                        <td th:text="${s.performanceGrade}"></td>
+
+                        <td>
+                            <span class="badge bg-success" th:if="${s.submitAssignment == true}">Submitted</span>
+                            <span class="badge bg-warning text-dark" th:if="${s.submitAssignment != true}">Pending</span>
+                        </td>
+
+                        <td>
+                            <span class="badge bg-success" th:if="${s.status.name()=='ACTIVE'}">ACTIVE</span>
+                            <span class="badge bg-danger" th:if="${s.status.name()!='ACTIVE'}">INACTIVE</span>
+                        </td>
+
+                        <!-- ACTIONS -->
+                        <td>
+                            <div class="dropdown">
+                                <button class="btn-dots" data-bs-toggle="dropdown" aria-label="Actions">
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item"
+                                           th:href="@{/teacher/{tid}/students/view/{sid}(tid=${teacherId},sid=${s.id})}"><i class="bi bi-eye"></i> View</a></li>
+                                    <li><button type="button" class="dropdown-item"
+                                                th:onclick="|loadEditStudent(${teacherId}, ${s.id})|"><i class="bi bi-pencil-square"></i> Edit</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="empty" id="emptyState">
+                <div class="e-ic"><i class="bi bi-person-x"></i></div>
+                <h5 class="fw-bold" id="emptyTitle">No students found</h5>
+                <p class="muted" id="emptyText">Try a different search or filter.</p>
+                <button class="btn btn-ghost" id="emptyBtn" onclick="resetView()">Clear filters</button>
+            </div>
+
+            <div class="tbl-foot">
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <span class="muted small" id="resultInfo">–</span>
+                    <select id="pageSize" class="form-select form-select-sm" style="width:auto" onchange="changePageSize(this.value)">
+                        <option value="10">10 / page</option>
+                        <option value="25">25 / page</option>
+                        <option value="50">50 / page</option>
+                        <option value="all">All</option>
+                    </select>
+                </div>
+                <div class="pager" id="pager"></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- ================= SIDE DRAWER (dynamic panel) ================= -->
+<div class="panel-backdrop" id="panelBackdrop" onclick="closePanel()"></div>
+<aside id="rightPanel" class="side-panel d-none" aria-hidden="true">
+    <header class="side-panel-head">
+        <div>
+            <p class="eyebrow">Workspace</p>
+            <h5 id="panelTitle">Add Student</h5>
+        </div>
+        <button type="button" class="icon-btn" onclick="closePanel()" aria-label="Close panel"><i class="bi bi-x-lg"></i></button>
+    </header>
+    <div class="side-panel-body" id="rightPanelBody"></div>
+</aside>
+
+<!-- ================= MESSAGES ================= -->
+<div id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+<!-- legacy bootstrap toasts (bridged into the modern messages) -->
+<div class="d-none">
+    <div id="successToast" class="toast"><div class="toast-body" id="successToastText"></div></div>
+    <div id="errorToast" class="toast"><div class="toast-body" id="errorText"></div></div>
+</div>
+
+<!-- ================= CONFIRM DIALOG ================= -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:420px">
+        <div class="modal-content confirm-card">
+            <div class="confirm-icon tone-danger" id="confirmIcon"><i class="bi bi-trash3"></i></div>
+            <h5 id="confirmTitle">Are you sure?</h5>
+            <p id="confirmMsg"></p>
+            <div class="d-flex gap-2 justify-content-center mt-3">
+                <button type="button" class="btn btn-ghost px-4" data-bs-dismiss="modal" id="confirmCancel">Cancel</button>
+                <button type="button" class="btn btn-danger-grad px-4" id="confirmOk">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    /* ================= GLOBAL STATE ================= */
+    let teacherId = null;
+    let questionIndex = 0;
+    let soundOn = true;
+    let header = null;
+    let token = null;
+    let panelDirty = false;
+    let panelReq = 0;
+    let tooltips = [];
+
+    const state = {
+        q: "", filter: "all", sort: { key: null, dir: 1 }, page: 1, pageSize: "10",
+        lastUpdated: Date.now(), refreshing: false, matched: [], alertDismissed: false
+    };
+
+    const $ = (s, r) => (r || document).querySelector(s);
+    const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+    const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const store = {
+        get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+        set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    };
+    const isMobile = () => window.matchMedia("(max-width: 991.98px)").matches;
+    const debounce = (fn, ms) => { let t; return function () { const a = arguments; clearTimeout(t); t = setTimeout(() => fn.apply(null, a), ms); }; };
+
+    /* ================= NETWORK (CSRF + friendly errors) ================= */
+    function csrfHeaders(extra) {
+        const h = Object.assign({}, extra || {});
+        const hn = $('meta[name="_csrf_header"]')?.content;
+        const t = $('meta[name="_csrf"]')?.content;
+        if (hn && t) h[hn] = t;
+        h["X-Requested-With"] = "XMLHttpRequest";
+        return h;
+    }
+    function httpMessage(status) {
+        if (status === 401) return "Your session has expired. Please log in again.";
+        if (status === 403) return "You don't have permission to do this.";
+        if (status === 404) return "We couldn't find what you asked for.";
+        if (status === 405) return "This action isn't supported by the server.";
+        if (status >= 500) return "The server ran into a problem. Please try again.";
+        return "Request failed (" + status + ").";
+    }
+    async function api(url, opts) {
+        opts = opts || {};
+        let res;
+        try {
+            res = await fetch(url, Object.assign({ credentials: "same-origin" }, opts, { headers: csrfHeaders(opts.headers) }));
+        } catch (e) {
+            const err = new Error("Can't reach the server. Check your internet connection.");
+            err.offline = true;
+            throw err;
+        }
+        if (res.redirected && /login/i.test(res.url)) throw new Error(httpMessage(401));
+        if (!res.ok) {
+            let msg = httpMessage(res.status);
+            try { const d = await res.clone().json(); if (d && d.message) msg = d.message; } catch (e) {}
+            const err = new Error(msg); err.status = res.status; throw err;
+        }
+        return res;
+    }
+    async function readJson(res) {
+        const t = await res.text();
+        try { return JSON.parse(t); } catch (e) { return null; }
+    }
+
+    /* ================= MODERN MESSAGES ================= */
+    const TOAST_META = {
+        success: { icon: "bi-check-lg", title: "Success" },
+        error:   { icon: "bi-x-lg", title: "Something went wrong" },
+        warning: { icon: "bi-exclamation-lg", title: "Heads up" },
+        info:    { icon: "bi-info-lg", title: "Info" }
+    };
+
+    function playSound(type) {
+        if (!soundOn) return;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            if (type === "success") {
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.1);
+            } else if (type === "error") {
+                osc.type = "sawtooth";
+                osc.frequency.setValueAtTime(320, ctx.currentTime);
+                osc.frequency.setValueAtTime(220, ctx.currentTime + 0.12);
+            } else {
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(520, ctx.currentTime);
+            }
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+            osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.3);
+            setTimeout(() => { try { ctx.close(); } catch (e) {} }, 500);
+        } catch (e) {}
+    }
+
+    function showToast(type, message, opts) {
+        opts = opts || {};
+        if (!TOAST_META[type]) type = "info";
+        const meta = TOAST_META[type];
+        const stack = $("#toastStack");
+        if (!stack) return;
+        playSound(type);
+
+        while (stack.children.length >= 4) stack.firstElementChild.remove();
+
+        const dur = opts.duration || (type === "error" ? 6000 : 3800);
+        const el = document.createElement("div");
+        el.className = "msg msg-" + type;
+        el.setAttribute("role", type === "error" ? "alert" : "status");
+        el.innerHTML =
+            '<div class="msg-icon"><i class="bi ' + meta.icon + '"></i></div>' +
+            '<div class="msg-body"><div class="msg-title"></div><div class="msg-text"></div></div>' +
+            '<button type="button" class="msg-close" aria-label="Close">&times;</button>' +
+            '<span class="msg-progress"></span>';
+        $(".msg-title", el).textContent = opts.title || meta.title;
+        $(".msg-text", el).textContent = message || "";
+        $(".msg-progress", el).style.animationDuration = dur + "ms";
+        stack.appendChild(el);
+
+        let remaining = dur, started = Date.now(), timer = setTimeout(close, remaining);
+        function close() {
+            clearTimeout(timer);
+            el.classList.add("out");
+            setTimeout(() => el.remove(), 280);
+        }
+        $(".msg-close", el).addEventListener("click", close);
+        el.addEventListener("mouseenter", () => { clearTimeout(timer); remaining -= Date.now() - started; el.classList.add("paused"); });
+        el.addEventListener("mouseleave", () => { started = Date.now(); timer = setTimeout(close, Math.max(remaining, 800)); el.classList.remove("paused"); });
+    }
+
+    /* Confirm dialog (replaces confirm()) */
+    function confirmDialog(o) {
+        o = Object.assign({ title: "Are you sure?", message: "", confirmText: "Confirm", cancelText: "Cancel", tone: "danger", icon: "bi-trash3" }, o || {});
+        return new Promise(resolve => {
+            const el = $("#confirmModal");
+            $("#confirmTitle").textContent = o.title;
+            $("#confirmMsg").textContent = o.message;
+            const ic = $("#confirmIcon");
+            ic.className = "confirm-icon tone-" + (o.tone === "danger" ? "danger" : o.tone === "warning" ? "warning" : "primary");
+            ic.innerHTML = '<i class="bi ' + o.icon + '"></i>';
+            const ok = $("#confirmOk");
+            ok.textContent = o.confirmText;
+            ok.className = "btn px-4 " + (o.tone === "danger" ? "btn-danger-grad" : o.tone === "warning" ? "btn-warn-grad" : "btn-primary-grad");
+            $("#confirmCancel").textContent = o.cancelText;
+            const modal = bootstrap.Modal.getOrCreateInstance(el);
+            let result = false;
+            ok.onclick = () => { result = true; modal.hide(); };
+            el.addEventListener("hidden.bs.modal", () => resolve(result), { once: true });
+            modal.show();
+        });
+    }
+    function confirmDelete() { $("#confirmOk")?.click(); }
+
+    /* ================= THEME / SOUND / CLOCK ================= */
+    function applyTheme(dark) {
+        document.body.classList.toggle("dark-mode", dark);
+        document.documentElement.setAttribute("data-bs-theme", dark ? "dark" : "light");
+        const ic = dark ? "bi bi-sun" : "bi bi-moon-stars";
+        const a = $("#themeBtn i"); if (a) a.className = ic;
+        const b = $("#sideThemeIcon"); if (b) b.className = ic;
+    }
+    function toggleTheme() {
+        const dark = !document.body.classList.contains("dark-mode");
+        applyTheme(dark);
+        store.set("theme", dark ? "dark" : "light");
+    }
+    function applySound() {
+        const i = $("#soundIcon"); if (i) i.className = soundOn ? "bi bi-volume-up" : "bi bi-volume-mute";
+    }
+    function toggleSound() {
+        soundOn = !soundOn;
+        store.set("sound", soundOn ? "on" : "off");
+        applySound();
+    }
+    function tickClock() {
+        const c = $("#liveClock");
+        if (c) c.textContent = new Date().toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        const l = $("#lastUpdated"); if (l) l.textContent = "Updated " + ago(state.lastUpdated);
+    }
+    function ago(ts) {
+        const s = Math.floor((Date.now() - ts) / 1000);
+        if (s < 5) return "just now";
+        if (s < 60) return s + "s ago";
+        const m = Math.floor(s / 60);
+        return m < 60 ? m + "m ago" : Math.floor(m / 60) + "h ago";
+    }
+
+    /* ================= SIDEBAR ================= */
+    function syncTooltips() {
+        const collapsed = $("#sidebar").classList.contains("collapsed") && !isMobile();
+        tooltips.forEach(t => collapsed ? t.enable() : t.disable());
+    }
+    function toggleSidebar() {
+        const sb = $("#sidebar"), ct = $("#content");
+        if (isMobile()) {
+            sb.classList.toggle("open");
+            $("#sidebarOverlay").classList.toggle("show", sb.classList.contains("open"));
+        } else {
+            sb.classList.toggle("collapsed");
+            ct.classList.toggle("collapsed");
+            store.set("sidebar", sb.classList.contains("collapsed") ? "c" : "o");
+            syncTooltips();
+        }
+    }
+    function closeMobileSidebar() {
+        if (!isMobile()) return;
+        $("#sidebar").classList.remove("open");
+        $("#sidebarOverlay").classList.remove("show");
+    }
+    function setActiveNav(name) {
+        $$(".nav-item-link[data-nav]").forEach(a => a.classList.toggle("active", a.dataset.nav === name));
+    }
+    function scrollToStudents() {
+        $("#studentSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    /* ================= PANEL (drawer) ================= */
+    function openPanel(title) {
+        const panel = $("#rightPanel");
+        $("#panelTitle").textContent = String(title || "").replace(/^[^\w]+/, "");
+        panel.classList.remove("d-none");
+        panel.setAttribute("aria-hidden", "false");
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            panel.classList.add("open");
+            $("#panelBackdrop").classList.add("show");
+        }));
+        document.body.classList.add("panel-open");
+    }
+    async function closePanel(force) {
+        const panel = $("#rightPanel");
+        if (!panel || panel.classList.contains("d-none")) return;
+        if (force !== true && panelDirty) {
+            const ok = await confirmDialog({
+                title: "Discard changes?", message: "You have unsaved changes. If you close now, they will be lost.",
+                confirmText: "Discard", cancelText: "Keep editing", tone: "warning", icon: "bi-exclamation-triangle"
+            });
+            if (!ok) return;
+        }
+        panelDirty = false;
+        panelReq++;
+        panel.classList.remove("open");
+        panel.setAttribute("aria-hidden", "true");
+        $("#panelBackdrop").classList.remove("show");
+        document.body.classList.remove("panel-open");
+        setTimeout(() => { if (!panel.classList.contains("open")) panel.classList.add("d-none"); }, 320);
+    }
+    function scrollPanelTop() { $("#rightPanelBody")?.scrollTo({ top: 0, behavior: "smooth" }); }
+    function panelSkeleton() {
+        return '<div class="d-grid gap-3"><div class="skeleton" style="height:28px;width:40%"></div>' +
+               '<div class="skeleton" style="height:48px"></div><div class="skeleton" style="height:48px"></div>' +
+               '<div class="skeleton" style="height:48px"></div><div class="skeleton" style="height:120px"></div></div>';
+    }
+    function prepForms(root) { $$("form", root).forEach(f => { f.noValidate = true; }); }
+
+    async function loadPanel(url, title, after) {
+        const req = ++panelReq;
+        openPanel(title);
+        panelDirty = false;
+        const body = $("#rightPanelBody");
+        body.innerHTML = panelSkeleton();
+        try {
+            const res = await api(url);
+            const html = await res.text();
+            if (req !== panelReq) return false;
+            body.innerHTML = html;
+            prepForms(body);
+            const first = $("form input:not([type=hidden]):not([type=checkbox]):not([type=radio])", body);
+            if (first) first.focus({ preventScroll: true });
+            if (after) after();
+            return true;
+        } catch (err) {
+            if (req !== panelReq) return false;
+            body.innerHTML = '<div class="empty" style="display:block"><div class="e-ic"><i class="bi bi-wifi-off"></i></div>' +
+                '<h5 class="fw-bold">Couldn\'t load this</h5><p class="muted">' + esc(err.message) + '</p>' +
+                '<button class="btn btn-primary-grad" id="panelRetry"><i class="bi bi-arrow-repeat me-1"></i> Try again</button></div>';
+            $("#panelRetry").addEventListener("click", () => loadPanel(url, title, after));
+            showToast("error", err.message, { title: "Load failed" });
+            return false;
+        }
+    }
+
+    /* ================= REAL-TIME VALIDATION ================= */
+    const courseSubjects = {
+        BCA: { subjects: ["C", "DSA", "Java", "DBMS"], min: 3 },
+        BTECH: { subjects: ["Maths", "OS", "CN"], min: 2 },
+        MBA: { subjects: ["HR", "Finance", "Marketing"], min: 2 },
+        MCA: { subjects: ["AI", "Cloud", "ML"], min: 2 }
+    };
+    const IMPLIED_REQUIRED = /^(firstname|email|title|subject|issuedate|duedate)$/i;
+
+    function fieldLabel(el) {
+        let l = el.id ? $('label[for="' + el.id + '"]') : null;
+        const t = (l ? l.textContent : "") || el.placeholder || el.name || "This field";
+        return t.replace(/[*:]/g, "").trim();
+    }
+    function setFieldState(el, msg) {
+        let fb = el.nextElementSibling;
+        if (!fb || !fb.classList.contains("field-msg")) {
+            fb = document.createElement("div");
+            fb.className = "field-msg";
+            el.after(fb);
+        }
+        fb.textContent = msg || "";
+        fb.style.display = msg ? "flex" : "none";
+        el.classList.toggle("is-invalid", !!msg);
+        el.classList.toggle("is-valid", !msg && !!String(el.value || "").trim());
+        el.setAttribute("aria-invalid", msg ? "true" : "false");
+    }
+    function validateField(el) {
+        if (!el.name || el.disabled || ["hidden", "checkbox", "radio", "submit", "button", "file"].includes(el.type)) return true;
+        const n = el.name.toLowerCase();
+        const v = String(el.value || "").trim();
+        let msg = "";
+        const required = el.required || IMPLIED_REQUIRED.test(el.name) || /\.question$/i.test(el.name);
+        if (required && !v) {
+            msg = fieldLabel(el) + " is required";
+        } else if (v) {
+            if (el.type === "email" || /email/.test(n)) {
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) msg = "Enter a valid email address";
+            } else if (/phone|mobile/.test(n)) {
+                if (!/^\+?\d{10,13}$/.test(v.replace(/[\s-]/g, ""))) msg = "Enter a valid phone number (10 digits)";
+            } else if (/attendance/.test(n)) {
+                const x = Number(v);
+                if (isNaN(x) || x < 0 || x > 100) msg = "Attendance must be between 0 and 100";
+            } else if (/^(firstname|lastname)$/.test(n)) {
+                if (!/^[\p{L}][\p{L} .'-]*$/u.test(v)) msg = "Use letters only";
+            } else if (el.type === "number") {
+                const x = Number(v);
+                if (isNaN(x)) msg = "Enter a valid number";
+                else if (el.min !== "" && x < Number(el.min)) msg = "Minimum value is " + el.min;
+                else if (el.max !== "" && x > Number(el.max)) msg = "Maximum value is " + el.max;
+            } else if (el.minLength > 0 && v.length < el.minLength) {
+                msg = "Enter at least " + el.minLength + " characters";
+            } else if (el.pattern) {
+                try { if (!new RegExp("^(?:" + el.pattern + ")$").test(v)) msg = el.title || "Invalid format"; } catch (e) {}
+            }
+        }
+        if (!msg && n === "duedate" && v) {
+            const iss = el.form?.querySelector('[name="issueDate"]');
+            if (iss && iss.value && v < iss.value) msg = "Due date can't be before the issue date";
+        }
+        setFieldState(el, msg);
+        return !msg;
+    }
+    function setGroupMsg(container, msg) {
+        if (!container) return;
+        let fb = container.nextElementSibling;
+        if (!fb || !fb.classList.contains("field-msg")) {
+            fb = document.createElement("div");
+            fb.className = "field-msg";
+            container.after(fb);
+        }
+        fb.textContent = msg || "";
+        fb.style.display = msg ? "flex" : "none";
+    }
+    function validateForm(form) {
+        let bad = 0, first = null;
+        $$("input,select,textarea", form).forEach(el => {
+            if (!validateField(el)) { bad++; if (!first) first = el; }
+        });
+        // subjects (student forms)
+        const course = $("#courseSelect", form);
+        const list = $("#subjectList", form);
+        if (course && list && courseSubjects[course.value]) {
+            const min = courseSubjects[course.value].min;
+            const picked = $$('input[name="subjects"]:checked', form).length;
+            if (picked < min) {
+                setGroupMsg(list, "Select at least " + min + " subjects for " + course.value);
+                bad++; if (!first) first = list.querySelector("input");
+            } else setGroupMsg(list, "");
+        }
+        // assignment form
+        if (form.id === "assignmentForm") {
+            const cards = $$(".question-card", form);
+            const qbox = $("#questionsBox", form);
+            if (!cards.length) {
+                setGroupMsg(qbox, "Add at least one question");
+                bad++;
+            } else {
+                setGroupMsg(qbox, "");
+                cards.forEach(card => {
+                    const type = $('input[name$=".type"]', card)?.value;
+                    if (type === "MCQ") {
+                        ["optionA", "optionB", "optionC", "optionD"].forEach(o => {
+                            const inp = $('[name$=".' + o + '"]', card);
+                            if (inp && !inp.value.trim()) {
+                                setFieldState(inp, "Option can't be empty");
+                                bad++; if (!first) first = inp;
+                            }
+                        });
+                    } else {
+                        const ans = $('[name$=".correctAnswer"]', card);
+                        if (ans && !ans.value.trim()) {
+                            setFieldState(ans, "Add the correct / reference answer");
+                            bad++; if (!first) first = ans;
+                        }
+                    }
+                });
+            }
+        }
+        return { valid: bad === 0, first: first, count: bad };
+    }
+
+    document.addEventListener("focusout", e => {
+        const el = e.target;
+        if (!(el.matches && el.matches("input,select,textarea")) || !el.closest("#rightPanel")) return;
+        el.dataset.touched = "1";
+        validateField(el);
+    });
+    document.addEventListener("input", e => {
+        const el = e.target;
+        if (!el.closest || !el.closest("#rightPanel")) return;
+        if (el.closest("form#studentForm, form#editStudentForm, form#assignmentForm")) panelDirty = true;
+        if ((el.dataset.touched || el.classList.contains("is-invalid")) && el.matches("input,select,textarea")) {
+            validateField(el);
+            if (el.name === "issueDate") { const d = el.form?.querySelector('[name="dueDate"]'); if (d && d.value) validateField(d); }
+        }
+    });
+    document.addEventListener("change", e => {
+        const el = e.target;
+        if (el.closest && el.closest("#rightPanel") && el.matches("select,input[type=date]")) {
+            el.dataset.touched = "1";
+            validateField(el);
+        }
+    });
+
+    /* Course -> subjects */
+    document.addEventListener("change", e => {
+        if (e.target.id !== "courseSelect") return;
+        const list = document.getElementById("subjectList");
+        const section = document.getElementById("subjectSection");
+        const cfg = courseSubjects[e.target.value];
+        if (!list || !section) return;
+        list.innerHTML = "";
+        setGroupMsg(list, "");
+        if (!cfg) { section.style.display = "none"; return; }
+        section.style.display = "block";
+        cfg.subjects.forEach(sub => {
+            list.insertAdjacentHTML("beforeend",
+                '<div class="col-md-4 mb-2"><div class="form-check">' +
+                '<input type="checkbox" class="form-check-input" name="subjects" value="' + esc(sub) + '" id="sub_' + esc(sub) + '">' +
+                '<label class="form-check-label" for="sub_' + esc(sub) + '">' + esc(sub) + '</label></div></div>');
+        });
+        let hint = section.querySelector(".subject-hint");
+        if (!hint) { hint = document.createElement("div"); hint.className = "subject-hint"; section.appendChild(hint); }
+        hint.textContent = "Pick at least " + cfg.min + " subjects.";
+    });
+
+    /* ================= FORM SUBMISSION ================= */
+    function setBusy(btn, on) {
+        if (!btn) return;
+        if (on) {
+            btn.dataset.html = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving…';
+        } else {
+            btn.disabled = false;
+            if (btn.dataset.html) btn.innerHTML = btn.dataset.html;
+        }
+    }
+
+    document.addEventListener("submit", async function (e) {
+        const form = e.target;
+        if (!form.matches("#studentForm, #editStudentForm, #assignmentForm")) return;
+        e.preventDefault();
+        if (form.dataset.busy === "1") return;
+
+        const v = validateForm(form);
+        if (!v.valid) {
+            showToast("warning", v.count + " field" + (v.count > 1 ? "s need" : " needs") + " your attention before saving.", { title: "Check the form" });
+            if (v.first) { v.first.scrollIntoView({ block: "center", behavior: "smooth" }); try { v.first.focus({ preventScroll: true }); } catch (x) {} }
+            return;
+        }
+
+        const isAssign = form.id === "assignmentForm";
+        const attr = form.getAttribute("action");
+        const url = isAssign ? (attr || ("/teacher/" + teacherId + "/assignments/save")) : form.action;
+        const btn = $("[type=submit]", form);
+        form.dataset.busy = "1";
+        setBusy(btn, true);
+
+        try {
+            const res = await api(url, { method: "POST", body: new FormData(form) });
+            const data = await readJson(res);
+            if (data && (data.status === "success" || data.message === "SAVED" || data.success === true)) {
+                panelDirty = false;
+                if (isAssign) {
+                    const wasEdit = !!(document.getElementById("assignmentId")?.value);
+                    showToast("success", wasEdit ? "The assignment has been updated." : "The assignment has been created.", { title: wasEdit ? "Assignment updated" : "Assignment created" });
+                } else if (form.id === "editStudentForm") {
+                    showToast("success", "Student details have been updated.", { title: "Student updated" });
+                } else {
+                    showToast("success", "The student has been added to your list.", { title: "Student added" });
+                }
+                if (isAssign) {
+                    openAssignmentList();
+                    reloadStudentList(teacherId, { silent: true });
+                } else {
+                    closePanel(true);
+                    reloadStudentList(teacherId, { silent: true });
+                }
+            } else {
+                if (data && data.errors && typeof data.errors === "object") {
+                    Object.keys(data.errors).forEach(k => {
+                        const f = form.elements[k];
+                        if (f && f.nodeType === 1) setFieldState(f, String(data.errors[k]));
+                    });
+                }
+                showToast("error", (data && data.message) || "The server didn't accept this. Please review and try again.", { title: "Couldn't save" });
+            }
+        } catch (err) {
+            showToast("error", err.message, { title: "Couldn't save" });
+        } finally {
+            form.dataset.busy = "0";
+            setBusy(btn, false);
+        }
+    });
+
+    /* ================= STUDENT TABLE ================= */
+    const FILTERS = {
+        all: () => true,
+        active: i => /^active$/i.test(i.status),
+        inactive: i => !/^active$/i.test(i.status),
+        low: i => i.attendance !== null && i.attendance < 75,
+        submitted: i => /submitted/i.test(i.assignment),
+        pending: i => !/submitted/i.test(i.assignment)
+    };
+
+    function studentRows() { return $$("#studentTable tbody > tr").filter(tr => tr.cells.length >= 8); }
+
+    function parseRow(tr, idx) {
+        const td = tr.cells;
+        const txt = i => (td[i] ? td[i].textContent : "").replace(/\s+/g, " ").trim();
+        const nameEl = tr.querySelector(".student-name");
+        const name = (nameEl ? nameEl.textContent : txt(0)).trim();
+        const small = td[0] ? td[0].querySelector("small") : null;
+        const spans = td[2] ? td[2].querySelectorAll("span") : [];
+        const att = parseFloat(txt(4));
+        const info = {
+            idx: idx, name: name, course: small ? small.textContent.trim() : "", roll: txt(1),
+            email: spans[0] ? spans[0].textContent.trim() : "", phone: spans[1] ? spans[1].textContent.trim() : "",
+            address: txt(3), attendance: isNaN(att) ? null : att, performance: txt(5), assignment: txt(6), status: txt(7)
+        };
+        info.search = [info.name, info.course, info.roll, info.email, info.phone, info.address].join(" ").toLowerCase();
+        return info;
+    }
+    function hue(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+    function initials(n) { return String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?"; }
+
+    function enhanceRows() {
+        studentRows().forEach((tr, i) => {
+            if (!tr.__info) tr.__info = parseRow(tr, i);
+            const info = tr.__info;
+            const c0 = tr.cells[0];
+            if (c0 && !c0.querySelector(".avatar-sm")) {
+                const av = document.createElement("div");
+                av.className = "avatar-sm";
+                av.style.setProperty("--h", hue(info.name));
+                av.textContent = initials(info.name);
+                const inner = document.createElement("div");
+                while (c0.firstChild) inner.appendChild(c0.firstChild);
+                const wrap = document.createElement("div");
+                wrap.className = "student-cell";
+                wrap.append(av, inner);
+                c0.appendChild(wrap);
+            }
+            const c4 = tr.cells[4];
+            if (c4 && !c4.querySelector(".mini-bar") && info.attendance !== null) {
+                const bar = document.createElement("div");
+                bar.className = "mini-bar" + (info.attendance < 75 ? " low" : "");
+                bar.innerHTML = '<span style="width:' + Math.max(0, Math.min(100, info.attendance)) + '%"></span>';
+                c4.appendChild(bar);
+            }
+            const c5 = tr.cells[5];
+            if (c5 && !c5.querySelector(".grade-pill") && info.performance) {
+                c5.innerHTML = '<span class="grade-pill">' + esc(info.performance) + "</span>";
+            }
+            const menu = tr.querySelector(".dropdown-menu");
+            if (menu && !menu.querySelector("[data-notify]")) {
+                const eb = menu.querySelector("button.dropdown-item");
+                const m = eb && (eb.getAttribute("onclick") || "").match(/loadEditStudent\(\s*[^,]+,\s*(\d+)\s*\)/);
+                if (m) {
+                    const li = document.createElement("li");
+                    li.innerHTML = '<button type="button" class="dropdown-item" data-notify="' + m[1] + '"><i class="bi bi-megaphone"></i> Send notification</button>';
+                    menu.appendChild(li);
+                }
+            }
+            $$('[data-bs-toggle="dropdown"]', tr).forEach(b => {
+                bootstrap.Dropdown.getOrCreateInstance(b, { popperConfig: { strategy: "fixed" } });
+            });
+        });
+    }
+
+    function cmp(a, b) {
+        if (a === null || a === undefined || a === "") return b === null || b === undefined || b === "" ? 0 : 1;
+        if (b === null || b === undefined || b === "") return -1;
+        if (typeof a === "number" && typeof b === "number") return a - b;
+        return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
+    }
+
+    function pageList(n, cur) {
+        if (n <= 7) return Array.from({ length: n }, (_, i) => i + 1);
+        const s = new Set([1, 2, n - 1, n, cur - 1, cur, cur + 1]);
+        const arr = Array.from(s).filter(x => x >= 1 && x <= n).sort((a, b) => a - b);
+        const out = [];
+        arr.forEach((x, i) => { if (i && x - arr[i - 1] > 1) out.push("…"); out.push(x); });
+        return out;
+    }
+
+    function applyView() {
+        const tbody = $("#studentTable tbody");
+        if (!tbody) return;
+        const rows = studentRows();
+        const q = state.q.trim().toLowerCase();
+
+        const counts = {};
+        Object.keys(FILTERS).forEach(k => { counts[k] = rows.filter(r => FILTERS[k](r.__info)).length; });
+        $$("#filterChips .chip-filter").forEach(b => {
+            b.classList.toggle("active", b.dataset.filter === state.filter);
+            const c = $(".count", b); if (c) c.textContent = counts[b.dataset.filter] || 0;
+        });
+        $("#totalCount").textContent = rows.length;
+
+        const matched = rows.filter(r => FILTERS[state.filter](r.__info) && (!q || r.__info.search.includes(q)));
+        const k = state.sort.key, d = state.sort.dir;
+        matched.sort((a, b) => k ? (cmp(a.__info[k], b.__info[k]) * d || a.__info.idx - b.__info.idx) : a.__info.idx - b.__info.idx);
+        state.matched = matched;
+
+        const size = state.pageSize === "all" ? Math.max(matched.length, 1) : Number(state.pageSize);
+        const pages = Math.max(1, Math.ceil(matched.length / size));
+        state.page = Math.min(Math.max(1, state.page), pages);
+        const start = (state.page - 1) * size;
+        const visible = new Set(matched.slice(start, start + size));
+
+        matched.forEach(r => tbody.appendChild(r));
+        rows.filter(r => !visible.has(r) && matched.indexOf(r) === -1).forEach(r => tbody.appendChild(r));
+        rows.forEach(r => {
+            const show = visible.has(r);
+            r.style.display = show ? "" : "none";
+            r.classList.toggle("highlight", show && !!q);
+        });
+
+        $$("#studentTable thead th.sortable").forEach(th => {
+            th.classList.remove("asc", "desc");
+            if (th.dataset.sort === state.sort.key) th.classList.add(state.sort.dir === 1 ? "asc" : "desc");
+            const ic = $(".bi", th);
+            if (ic) ic.className = "bi " + (th.dataset.sort === state.sort.key ? (state.sort.dir === 1 ? "bi-sort-up" : "bi-sort-down") : "bi-arrow-down-up");
+        });
+
+        // empty + info
+        const empty = $("#emptyState");
+        const hasFilters = q || state.filter !== "all";
+        empty.style.display = matched.length === 0 ? "block" : "none";
+        if (matched.length === 0) {
+            $("#emptyTitle").textContent = rows.length === 0 ? "No students yet" : "No students found";
+            $("#emptyText").textContent = rows.length === 0 ? "Add your first student to get started." : "Try a different search or filter.";
+            const eb = $("#emptyBtn");
+            eb.innerHTML = rows.length === 0 ? '<i class="bi bi-person-plus me-1"></i> Add student' : "Clear filters";
+            eb.onclick = rows.length === 0 ? () => loadAddStudent() : resetView;
+            eb.style.display = (rows.length === 0 || hasFilters) ? "" : "none";
+        }
+        $("#resultInfo").textContent = matched.length
+            ? "Showing " + (start + 1) + "–" + Math.min(start + size, matched.length) + " of " + matched.length + (matched.length !== rows.length ? " (filtered from " + rows.length + ")" : "") + " students"
+            : "0 students";
+
+        // pager
+        const p = $("#pager");
+        if (pages <= 1) { p.innerHTML = ""; }
+        else {
+            let h = '<button class="pg" data-page="' + (state.page - 1) + '"' + (state.page <= 1 ? " disabled" : "") + '><i class="bi bi-chevron-left"></i></button>';
+            pageList(pages, state.page).forEach(n => {
+                h += n === "…" ? '<span class="pg-gap">…</span>' : '<button class="pg' + (n === state.page ? " active" : "") + '" data-page="' + n + '">' + n + "</button>";
+            });
+            h += '<button class="pg" data-page="' + (state.page + 1) + '"' + (state.page >= pages ? " disabled" : "") + '><i class="bi bi-chevron-right"></i></button>';
+            p.innerHTML = h;
+        }
+        const sc = $("#searchClear"), kb = $("#searchKbd");
+        if (sc) sc.style.display = state.q ? "block" : "none";
+        if (kb) kb.style.display = state.q ? "none" : "";
+    }
+
+    function onSearch() { state.q = $("#studentSearch").value; state.page = 1; applyView(); }
+    const searchStudent = onSearch;
+    function clearSearch() { const s = $("#studentSearch"); s.value = ""; onSearch(); s.focus(); }
+    function setFilter(f, scroll) {
+        state.filter = f; state.page = 1; applyView();
+        if (scroll) scrollToStudents();
+    }
+    function resetView() {
+        state.q = ""; state.filter = "all"; state.sort = { key: null, dir: 1 }; state.page = 1;
+        $("#studentSearch").value = "";
+        applyView();
+    }
+    function changePageSize(v) { state.pageSize = v; state.page = 1; applyView(); }
+    function filterAttendance() {
+        setActiveNav("attendance"); closeMobileSidebar();
+        setFilter("low", true);
+    }
+    function sortByPerformance() {
+        setActiveNav("performance"); closeMobileSidebar();
+        state.sort = { key: "performance", dir: 1 }; state.page = 1; applyView(); scrollToStudents();
+    }
+    function dismissAlert() { state.alertDismissed = true; $("#attendanceAlert").classList.add("d-none"); }
+
+    document.addEventListener("click", e => {
+        const th = e.target.closest("#studentTable th[data-sort]");
+        if (th) {
+            const k = th.dataset.sort;
+            if (state.sort.key !== k) state.sort = { key: k, dir: 1 };
+            else if (state.sort.dir === 1) state.sort.dir = -1;
+            else state.sort = { key: null, dir: 1 };
+            applyView();
+            return;
+        }
+        const pg = e.target.closest("#pager .pg[data-page]");
+        if (pg && !pg.disabled) { state.page = Number(pg.dataset.page); applyView(); scrollToStudents(); }
+    });
+
+    /* ----- Stats / insights ----- */
+    function numOf(id) { const el = document.getElementById(id); return el ? (parseInt(el.dataset.value != null ? el.dataset.value : el.textContent, 10) || 0) : 0; }
+    function animateNumber(el, to) {
+        const from = parseInt(el.textContent, 10) || 0;
+        el.dataset.value = to;
+        if (from === to || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = to; return; }
+        const t0 = performance.now(), dur = 700;
+        (function step(t) {
+            const p = Math.min((t - t0) / dur, 1);
+            el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+            if (p < 1) requestAnimationFrame(step);
+        })(t0);
+    }
+    function setStat(id, v) { const el = document.getElementById(id); if (el) animateNumber(el, v); }
+    function computeStatsFromRows() {
+        const infos = studentRows().map(r => r.__info);
+        setStat("statTotal", infos.length);
+        setStat("statLow", infos.filter(FILTERS.low).length);
+        setStat("statSubmitted", infos.filter(FILTERS.submitted).length);
+        setStat("statPending", infos.filter(FILTERS.pending).length);
+    }
+    function renderInsights() {
+        const total = numOf("statTotal"), low = numOf("statLow"), sub = numOf("statSubmitted"), pend = numOf("statPending");
+        const denom = sub + pend, pct = denom ? Math.round(sub * 100 / denom) : 0;
+        $("#ring").style.setProperty("--p", pct);
+        $("#ringPct").textContent = pct + "%";
+        $("#asSubText").textContent = sub + " submitted · " + pend + " pending";
+        const good = Math.max(total - low, 0);
+        const gp = total ? good * 100 / total : 0;
+        $("#barGood").style.width = gp + "%";
+        $("#barLow").style.width = (total ? 100 - gp : 0) + "%";
+        $("#legGood").textContent = good;
+        $("#legLow").textContent = low;
+        $("#attHeadline").textContent = total ? Math.round(gp) + "% of students are on track" : "No students yet";
+        const banner = $("#attendanceAlert");
+        if (low > 0 && !state.alertDismissed) {
+            $("#attendanceAlertText").innerHTML = "<b>" + low + " student" + (low > 1 ? "s are" : " is") + "</b> below 75% attendance. A quick follow-up can help them stay on track.";
+            banner.classList.remove("d-none");
+        } else banner.classList.add("d-none");
+    }
+
+    /* ----- Live reload ----- */
+    function setLive(ok) {
+        $("#liveDot").classList.toggle("offline", !ok);
+        $("#liveText").textContent = ok ? "Live" : "Offline";
+    }
+    function afterRowsChanged(recount) {
+        enhanceRows();
+        if (recount) computeStatsFromRows();
+        renderInsights();
+        applyView();
+    }
+    async function reloadStudentList(tid, opts) {
+        opts = opts || {};
+        tid = tid || teacherId;
+        if (!tid || state.refreshing) return;
+        state.refreshing = true;
+        const ic = $("#refreshBtn i"); if (ic) ic.classList.add("spin");
+        try {
+            const res = await api("/teacher/" + tid + "/students/list");
+            const html = await res.text();
+            const tbody = $("#studentTable tbody");
+            if (tbody) tbody.innerHTML = html;
+            state.lastUpdated = Date.now();
+            setLive(true);
+            afterRowsChanged(true);
+        } catch (err) {
+            setLive(false);
+            if (!opts.silent) showToast("error", err.message, { title: "Refresh failed" });
+        } finally {
+            state.refreshing = false;
+            if (ic) ic.classList.remove("spin");
+        }
+    }
+
+    /* ----- Export ----- */
+    function exportCSV() {
+        const list = state.matched.length ? state.matched : studentRows();
+        if (!list.length) { showToast("warning", "There are no students to export.", { title: "Nothing to export" }); return; }
+        const head = ["Name", "Course | Semester", "Roll", "Email", "Phone", "Address", "Attendance %", "Performance", "Assignment", "Status"];
+        const cell = v => {
+            let s = String(v == null ? "" : v);
+            if (/^(=|@|[+-]\D)/.test(s)) s = "'" + s;
+            return '"' + s.replace(/"/g, '""') + '"';
+        };
+        const lines = [head.map(cell).join(",")];
+        list.forEach(r => {
+            const i = r.__info;
+            lines.push([i.name, i.course, i.roll, i.email, i.phone, i.address, i.attendance === null ? "" : i.attendance, i.performance, i.assignment, i.status].map(cell).join(","));
+        });
+        const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "students_" + new Date().toISOString().slice(0, 10) + ".csv";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    /* ----- Student panels ----- */
+    function loadAddStudent(tid) {
+        if (!tid) tid = teacherId;
+        return loadPanel("/teacher/" + tid + "/students/add", "Add Student");
+    }
+    function loadEditStudent(tid, sid) {
+        if (!tid) tid = teacherId;
+        return loadPanel("/teacher/" + tid + "/students/edit/" + sid, "Edit Student");
+    }
+
+    /* ================= ASSIGNMENT SYSTEM ================= */
+    function setBox(id, show) { const el = document.getElementById(id); if (el) el.style.display = show ? "block" : "none"; }
+    function todayISO() { return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+    function fmtDate(v) {
+        if (!v) return "N/A";
+        const s = String(v).slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return String(v);
+        return new Date(s + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    }
+    function dueInfo(v) {
+        const s = String(v || "").slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return { cls: "due-ok", text: "No due date" };
+        const today = new Date(todayISO() + "T00:00:00");
+        const days = Math.round((new Date(s + "T00:00:00") - today) / 86400000);
+        if (days < 0) return { cls: "due-over", text: "Overdue" };
+        if (days === 0) return { cls: "due-soon", text: "Due today" };
+        if (days <= 3) return { cls: "due-soon", text: "Due in " + days + " day" + (days > 1 ? "s" : "") };
+        return { cls: "due-ok", text: "Due in " + days + " days" };
+    }
+
+    function openAssignmentList() {
+        setBox("assignmentFormBox", false);
+        setBox("assignmentListBox", true);
+        setBox("assignmentDetailsBox", false);
+        loadAssignments();
+        scrollPanelTop();
+    }
+
+    function toggleAssignmentForm() {
+        setBox("assignmentFormBox", true);
+        setBox("assignmentListBox", false);
+        setBox("assignmentDetailsBox", false);
+        const form = document.getElementById("assignmentForm");
+        if (form) {
+            form.reset();
+            $$(".is-invalid,.is-valid", form).forEach(el => el.classList.remove("is-invalid", "is-valid"));
+            $$(".field-msg", form).forEach(m => { m.style.display = "none"; });
+            const iss = form.querySelector('[name="issueDate"]');
+            if (iss && !iss.value) iss.value = todayISO();
+        }
+        const qb = document.getElementById("questionsBox");
+        if (qb) qb.innerHTML = "";
+        const idEl = document.getElementById("assignmentId");
+        if (idEl) idEl.value = "";
+        questionIndex = 0;
+        addQuestion();
+        panelDirty = false;
+        scrollPanelTop();
+    }
+
+    function buildExtra(type, i) {
+        if (type === "MCQ") {
+            const opt = L => '<div class="col-md-6"><div class="input-group"><span class="input-group-text opt-letter">' + L + '</span>' +
+                '<input class="form-control" name="questions[' + i + '].option' + L + '" placeholder="Option ' + L + '"></div></div>';
+            return '<div class="row g-2">' + opt("A") + opt("B") + opt("C") + opt("D") + '</div>' +
+                '<div class="mt-2"><label class="small muted mb-1">Correct option</label>' +
+                '<select class="form-select" name="questions[' + i + '].correctAnswer">' +
+                '<option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></div>';
+        }
+        return '<textarea class="form-control" rows="2" name="questions[' + i + '].correctAnswer" placeholder="' +
+            (type === "ONE_WORD" ? "Correct answer" : "Reference answer") + '"></textarea>';
+    }
+
+    function addQuestion(prefill) {
+        const data = (prefill && typeof prefill === "object" && !(prefill instanceof Event)) ? prefill : null;
+        const qb = document.getElementById("questionsBox");
+        if (!qb) return;
+        const i = qb.querySelectorAll(".question-card").length;
+        const type = data && data.type ? data.type : "MCQ";
+        const card = document.createElement("div");
+        card.className = "question-card";
+        card.id = "question_card_" + i;
+        card.dataset.index = i;
+        card.innerHTML =
+            '<div class="d-flex justify-content-between align-items-center mb-2 gap-2">' +
+            '<span class="q-num">Question ' + (i + 1) + '</span>' +
+            '<div class="d-flex gap-2 align-items-center">' +
+            '<select class="form-select form-select-sm" style="width:auto" onchange="changeType(this)">' +
+            '<option value="MCQ">MCQ</option><option value="ONE_WORD">One word</option><option value="LONG">Long answer</option></select>' +
+            '<button type="button" class="btn btn-sm btn-ghost" onclick="removeQuestion(this)" aria-label="Remove question"><i class="bi bi-trash3"></i></button></div></div>' +
+            '<input class="form-control mb-2" name="questions[' + i + '].question" placeholder="Enter your question" required>' +
+            '<input type="hidden" name="questions[' + i + '].type" value="' + esc(type) + '">' +
+            '<div class="q-extra">' + buildExtra(type, i) + '</div>';
+        qb.appendChild(card);
+        card.querySelector("select").value = type;
+        if (data) {
+            card.querySelector('[name$=".question"]').value = data.question || "";
+            if (type === "MCQ") {
+                ["A", "B", "C", "D"].forEach(L => {
+                    const f = card.querySelector('[name$=".option' + L + '"]');
+                    if (f) f.value = data["option" + L] || "";
+                });
+            }
+            const ans = card.querySelector('[name$=".correctAnswer"]');
+            if (ans) ans.value = data.correctAnswer || data.answer || "";
+        } else if (qb.querySelectorAll(".question-card").length > 1) {
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+            card.querySelector('[name$=".question"]').focus({ preventScroll: true });
+            panelDirty = true;
+        }
+        questionIndex = qb.querySelectorAll(".question-card").length;
+        setGroupMsg(qb, "");
+    }
+    window.addQuestion = addQuestion;
+
+    function changeType(select) {
+        const card = select.closest(".question-card");
+        if (!card) return;
+        const i = card.dataset.index;
+        card.querySelector('input[type="hidden"][name$=".type"]').value = select.value;
+        card.querySelector(".q-extra").innerHTML = buildExtra(select.value, i);
+        panelDirty = true;
+    }
+
+    function reindexQuestions() {
+        const cards = $$("#questionsBox .question-card");
+        cards.forEach((card, i) => {
+            card.dataset.index = i;
+            card.id = "question_card_" + i;
+            const n = card.querySelector(".q-num"); if (n) n.textContent = "Question " + (i + 1);
+            $$("[name]", card).forEach(el => { el.name = el.name.replace(/^questions\[\d+\]/, "questions[" + i + "]"); });
+        });
+        questionIndex = cards.length;
+    }
+    function removeQuestion(btn) {
+        const card = btn.closest(".question-card");
+        if (card) card.remove();
+        reindexQuestions();
+        panelDirty = true;
+    }
+
+    async function loadAssignments() {
+        const c = document.getElementById("assignmentList");
+        if (!c) return;
+        c.innerHTML = [1, 2, 3].map(() => '<div class="col-md-6 col-xl-4 mb-3"><div class="skeleton" style="height:190px"></div></div>').join("");
+        try {
+            const res = await api("/teacher/" + teacherId + "/assignments");
+            const data = await res.json();
+            if (!Array.isArray(data) || data.length === 0) {
+                c.innerHTML = '<div class="col-12"><div class="empty" style="display:block"><div class="e-ic"><i class="bi bi-journal-plus"></i></div>' +
+                    '<h5 class="fw-bold">No assignments yet</h5><p class="muted">Create your first assignment to start tracking submissions.</p>' +
+                    '<button class="btn btn-primary-grad" onclick="toggleAssignmentForm()"><i class="bi bi-plus-lg me-1"></i> New assignment</button></div></div>';
+                return;
+            }
+            c.innerHTML = "";
+            data.forEach(a => {
+                const id = Number(a.id);
+                const due = dueInfo(a.dueDate);
+                const col = document.createElement("div");
+                col.className = "col-md-6 col-xl-4 mb-3";
+                col.innerHTML =
+                    '<div class="as-card"><div class="as-top"><div class="as-ic"><i class="bi bi-journal-text"></i></div>' +
+                    '<span class="due-pill ' + due.cls + '">' + esc(due.text) + '</span></div>' +
+                    '<h6 class="as-title">' + esc(a.title) + '</h6>' +
+                    '<div class="as-sub"><i class="bi bi-book"></i> ' + esc(a.subject) + '</div>' +
+                    '<div class="as-dates"><span><i class="bi bi-calendar-event"></i> ' + esc(fmtDate(a.issueDate)) + '</span><i class="bi bi-arrow-right"></i>' +
+                    '<span><i class="bi bi-calendar-check"></i> ' + esc(fmtDate(a.dueDate)) + '</span></div>' +
+                    '<div class="as-actions">' +
+                    '<button class="btn btn-primary-grad" onclick="viewAssignmentDetails(' + id + ')"><i class="bi bi-eye"></i> View</button>' +
+                    '<button class="btn btn-ghost" onclick="editAssignment(' + id + ')"><i class="bi bi-pencil"></i> Edit</button>' +
+                    '<button class="btn btn-ghost text-danger" onclick="deleteAssignment(' + id + ')" aria-label="Delete"><i class="bi bi-trash3"></i></button></div></div>';
+                c.appendChild(col);
+            });
+        } catch (err) {
+            c.innerHTML = '<div class="col-12"><div class="empty" style="display:block"><div class="e-ic"><i class="bi bi-wifi-off"></i></div>' +
+                '<h5 class="fw-bold">Couldn\'t load assignments</h5><p class="muted">' + esc(err.message) + '</p>' +
+                '<button class="btn btn-primary-grad" onclick="loadAssignments()"><i class="bi bi-arrow-repeat me-1"></i> Try again</button></div></div>';
+            showToast("error", err.message, { title: "Load failed" });
+        }
+    }
+
+    async function viewAssignmentDetails(id) {
+        if (!id) return;
+        try {
+            const res = await api("/teacher/assignment/details/" + id);
+            const data = await res.json();
+            setBox("assignmentListBox", false);
+            setBox("assignmentFormBox", false);
+            setBox("assignmentDetailsBox", true);
+
+            const subs = Array.isArray(data.submitted) ? data.submitted : [];
+            const pend = Array.isArray(data.pending) ? data.pending : [];
+            const totalS = subs.length + pend.length;
+            const pct = totalS ? Math.round(subs.length * 100 / totalS) : 0;
+            const due = dueInfo(data.dueDate);
+
+            let html =
+                '<div class="card-surface overflow-hidden"><div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3" style="background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff">' +
+                '<div><div class="small opacity-75">' + esc(data.subject) + '</div><h5 class="mb-0 fw-bold">' + esc(data.title) + '</h5></div>' +
+                '<button class="btn btn-sm btn-light" onclick="openAssignmentList()"><i class="bi bi-arrow-left me-1"></i> Back</button></div>' +
+                '<div class="p-3 p-md-4">' +
+                '<div class="d-flex flex-wrap gap-3 mb-3 small">' +
+                '<span><i class="bi bi-calendar-event"></i> <b>Issued</b> ' + esc(fmtDate(data.issueDate)) + '</span>' +
+                '<span><i class="bi bi-alarm"></i> <b>Due</b> ' + esc(fmtDate(data.dueDate)) + '</span>' +
+                '<span class="due-pill ' + due.cls + '">' + esc(due.text) + '</span></div>' +
+                '<div class="mb-4"><div class="d-flex justify-content-between small mb-1"><span class="muted">Submission progress</span><b>' + pct + '%</b></div>' +
+                '<div class="stack-bar"><i style="width:' + pct + '%;background:var(--success)"></i></div></div>' +
+                '<h6 class="fw-bold mb-3"><i class="bi bi-lightbulb me-1"></i> Questions &amp; answers</h6>';
+
+            (data.questions || []).forEach((q, i) => {
+                html += '<div class="detail-q"><div class="d-flex justify-content-between gap-2"><b>Q' + (i + 1) + '. ' + esc(q.question) + '</b>' +
+                    '<span class="badge bg-secondary">' + esc(q.type) + '</span></div>';
+                if (q.type === "MCQ") {
+                    html += '<div class="small muted mt-2">A: ' + esc(q.optionA || "-") + ' &nbsp;|&nbsp; B: ' + esc(q.optionB || "-") +
+                        ' &nbsp;|&nbsp; C: ' + esc(q.optionC || "-") + ' &nbsp;|&nbsp; D: ' + esc(q.optionD || "-") + '</div>';
+                }
+                html += '<div class="mt-2 small" style="color:var(--success)"><b>Correct answer:</b> ' + esc(q.correctAnswer || q.answer || "N/A") + '</div></div>';
+            });
+
+            html += '<div class="row g-3 mt-2"><div class="col-md-6"><h6 class="text-center fw-bold" style="color:var(--success)">Completed (' + subs.length + ')</h6><ul class="sub-list">' +
+                (subs.length ? subs.map(s => '<li>' + esc(s.name) + (s.late ? ' <span class="badge bg-danger ms-1">Late</span>' : '') + '</li>').join("") : '<li class="muted">No submissions yet</li>') +
+                '</ul></div><div class="col-md-6"><h6 class="text-center fw-bold" style="color:var(--warning)">Pending (' + pend.length + ')</h6><ul class="sub-list">' +
+                (pend.length ? pend.map(p => '<li>' + esc(typeof p === "object" ? (p.name || "") : p) + '</li>').join("") : '<li class="muted">Everyone has submitted 🎉</li>') +
+                '</ul></div></div></div></div>';
+
+            document.getElementById("assignmentDetailsBox").innerHTML = html;
+            scrollPanelTop();
+        } catch (err) {
+            showToast("error", err.message, { title: "Couldn't open details" });
+        }
+    }
+
+    async function editAssignment(id) {
+        try {
+            const res = await api("/teacher/assignment/details/" + id);
+            const data = await res.json();
+            toggleAssignmentForm();
+            const form = document.getElementById("assignmentForm");
+            if (!form) return;
+            document.getElementById("assignmentId").value = data.id;
+            form.querySelector('[name="title"]').value = data.title || "";
+            form.querySelector('[name="subject"]').value = data.subject || "";
+            form.querySelector('[name="issueDate"]').value = String(data.issueDate || "").slice(0, 10);
+            form.querySelector('[name="dueDate"]').value = String(data.dueDate || "").slice(0, 10);
+            const qb = document.getElementById("questionsBox");
+            qb.innerHTML = "";
+            questionIndex = 0;
+            (data.questions || []).forEach(q => addQuestion(q));
+            if (!(data.questions || []).length) addQuestion();
+            panelDirty = false;
+        } catch (err) {
+            showToast("error", err.message, { title: "Couldn't open assignment" });
+        }
+    }
+
+    async function deleteAssignment(id) {
+        const ok = await confirmDialog({
+            title: "Delete this assignment?",
+            message: "The assignment and its submission records will be removed permanently. This can't be undone.",
+            confirmText: "Yes, delete", cancelText: "Keep it", tone: "danger", icon: "bi-trash3"
+        });
+        if (!ok) return;
+        try {
+            const res = await api("/teacher/" + teacherId + "/assignments/delete/" + id, { method: "DELETE", headers: { "Content-Type": "application/json" } });
+            const data = await readJson(res);
+            if (data && data.status === "success") {
+                showToast("success", "The assignment has been deleted.", { title: "Assignment deleted" });
+                loadAssignments();
+                reloadStudentList(teacherId, { silent: true });
+            } else {
+                showToast("error", (data && data.message) || "Couldn't delete this assignment.", { title: "Delete failed" });
+            }
+        } catch (err) {
+            showToast("error", err.message, { title: "Delete failed" });
+        }
+    }
+
+    function openAssignmentAssistant() {
+        if (!teacherId) { showToast("error", "Teacher ID is missing. Please reload the page.", { title: "Can't open" }); return; }
+        setActiveNav("assignments");
+        closeMobileSidebar();
+        loadPanel("/teacher/" + teacherId + "/assignment-assistant", "Assignment Assistant", () => {
+            if (document.getElementById("assignmentListBox")) openAssignmentList();
+        });
+    }
+
+    /* ================= SEND NOTIFICATION (teacher composer) ================= */
+    const NF = { students: null, selected: new Set(), scope: "MY_STUDENTS", canAll: false, canTeachers: false, q: "", sending: false, loadErr: null };
+    const NF_TITLE_MAX = 255, NF_MSG_MAX = 1000;
+    const NF_TEMPLATES = [
+        { label: "Assignment reminder", title: "Assignment reminder", msg: "Please submit your pending assignment before the due date." },
+        { label: "Low attendance", title: "Attendance alert", msg: "Your attendance is below 75%. Please attend classes regularly to avoid problems in exams." },
+        { label: "Class update", title: "Class update", msg: "Tomorrow's class will be held as scheduled. Please be on time." },
+        { label: "Exam notice", title: "Exam notice", msg: "Your exam schedule has been updated. Please check the details and prepare accordingly." },
+        { label: "Well done", title: "Great work!", msg: "Congratulations on your excellent performance. Keep it up!" }
+    ];
+    const nfKey = n => "nf_" + n + "_" + teacherId;
+    const nfJson = k => { try { return JSON.parse(store.get(nfKey(k)) || "null"); } catch (e) { return null; } };
+
+    async function loadNotifyData(force) {
+        if (NF.students && !force) return;
+        const tp = teacherId ? "?teacherId=" + encodeURIComponent(teacherId) : "";
+        NF.loadErr = null;
+        const r = await Promise.allSettled([
+            api("/api/notifications/teacher/info" + tp).then(x => x.json()),
+            api("/api/notifications/teacher/recipients" + tp).then(x => x.json())
+        ]);
+        if (r[0].status === "fulfilled" && r[0].value) {
+            NF.canAll = !!(r[0].value.canBroadcastToAllStudents || r[0].value.canBroadcast);
+            NF.canTeachers = !!r[0].value.canBroadcastToAllTeachers;
+        }
+        if (r[1].status === "fulfilled" && Array.isArray(r[1].value)) {
+            NF.students = r[1].value.map(s => ({ id: Number(s.id), name: String(s.name || "Student"), roll: String(s.studentId || s.id || "") }));
+        } else {
+            NF.students = null;
+            NF.loadErr = r[1].reason ? r[1].reason.message : "Couldn't load your students.";
+        }
+    }
+
+    async function openNotifyComposer(preId) {
+        if (preId && typeof preId === "object") preId = null;
+        if (!teacherId) { showToast("error", "Teacher ID is missing. Please reload the page.", { title: "Can't open" }); return; }
+        setActiveNav("notify");
+        closeMobileSidebar();
+        const req = ++panelReq;
+        openPanel("Send Notification");
+        panelDirty = false;
+        const body = $("#rightPanelBody");
+        body.innerHTML = panelSkeleton();
+        await loadNotifyData(false);
+        if (req !== panelReq) return;
+        if (NF.loadErr) {
+            body.innerHTML = '<div class="empty" style="display:block"><div class="e-ic"><i class="bi bi-wifi-off"></i></div>' +
+                '<h5 class="fw-bold">Couldn\'t load your students</h5><p class="muted">' + esc(NF.loadErr) + '</p>' +
+                '<button class="btn btn-primary-grad" id="nfRetry"><i class="bi bi-arrow-repeat me-1"></i> Try again</button></div>';
+            $("#nfRetry").addEventListener("click", async () => {
+                body.innerHTML = panelSkeleton();
+                await loadNotifyData(true);
+                if (req === panelReq) openNotifyComposer(preId);
+            });
+            return;
+        }
+        NF.selected = new Set(); NF.q = ""; NF.scope = "MY_STUDENTS";
+        const ids = new Set(NF.students.map(s => s.id));
+        let draft = null;
+        if (preId && ids.has(Number(preId))) {
+            NF.selected.add(Number(preId));
+        } else {
+            draft = nfJson("draft");
+            if (draft && (draft.title || draft.message || (draft.selected || []).length)) {
+                const ok = draft.scope === "MY_STUDENTS" || (draft.scope === "ALL_STUDENTS" && NF.canAll) || (draft.scope === "ALL_TEACHERS" && NF.canTeachers) ||
+                    (draft.scope === "EVERYONE" && NF.canAll && NF.canTeachers);
+                if (ok) NF.scope = draft.scope;
+                (draft.selected || []).forEach(i => { if (ids.has(Number(i))) NF.selected.add(Number(i)); });
+            } else draft = null;
+        }
+        renderNotifyForm(draft);
+    }
+
+    function nfName() { return ($("#teacherName")?.textContent || "You").trim(); }
+
+    function renderNotifyForm(draft) {
+        const scopes = [{ v: "MY_STUDENTS", icon: "bi-people", label: "My students" }];
+        if (NF.canAll) scopes.push({ v: "ALL_STUDENTS", icon: "bi-mortarboard", label: "All students" });
+        if (NF.canTeachers) scopes.push({ v: "ALL_TEACHERS", icon: "bi-person-workspace", label: "All teachers" });
+        if (NF.canAll && NF.canTeachers) scopes.push({ v: "EVERYONE", icon: "bi-broadcast", label: "Everyone" });
+        const body = $("#rightPanelBody");
+        body.innerHTML =
+            '<form id="notifyForm" novalidate>' +
+            (draft && (draft.title || draft.message) ? '<div class="nf-draft" id="nfDraftBar"><span><i class="bi bi-clock-history me-1"></i> We restored your unsent draft.</span><button type="button" class="btn btn-sm btn-ghost" id="nfDiscard">Discard</button></div>' : "") +
+            '<div class="nf-grid"><div>' +
+            '<div class="nf-card"><div class="nf-h"><span class="nf-step">1</span> Who should receive it?</div>' +
+            '<div class="nf-seg" id="nfScope">' + scopes.map(s => '<button type="button" data-scope="' + s.v + '"><i class="bi ' + s.icon + '"></i> ' + s.label + '</button>').join("") + '</div>' +
+            '<div id="nfBroadcast" class="nf-note d-none"><i class="bi bi-exclamation-triangle-fill"></i><span id="nfBroadcastText"></span></div>' +
+            '<div id="nfPick">' +
+            '<div class="nf-pickbar"><div class="search-box"><i class="bi bi-search"></i><input id="nfSearch" class="form-control" placeholder="Search by name or roll…" autocomplete="off"></div>' +
+            '<button type="button" class="btn btn-ghost btn-sm" id="nfAll">Select all</button><button type="button" class="btn btn-ghost btn-sm" id="nfNone">Clear</button></div>' +
+            '<div class="nf-chips" id="nfChips"></div><div class="nf-list" id="nfList"></div>' +
+            '<div class="d-flex justify-content-between mt-2"><span class="muted small" id="nfCount"></span><span class="field-msg" id="nfPickMsg"></span></div></div></div>' +
+            '<div class="nf-card"><div class="nf-h"><span class="nf-step">2</span> Write your message</div>' +
+            '<div class="nf-tpls" id="nfTpls">' + NF_TEMPLATES.map((t, i) => '<button type="button" data-tpl="' + i + '">' + esc(t.label) + '</button>').join("") + '</div>' +
+            '<label for="nfTitle">Title <span class="muted fw-normal">(optional)</span></label>' +
+            '<input id="nfTitle" class="form-control" maxlength="' + NF_TITLE_MAX + '" placeholder="e.g. Assignment reminder" autocomplete="off">' +
+            '<div class="nf-meta"><span class="field-msg" id="nfTitleMsg"></span><span id="nfTitleCnt">0/' + NF_TITLE_MAX + '</span></div>' +
+            '<label for="nfMsg" class="mt-2">Message <span class="text-danger">*</span></label>' +
+            '<textarea id="nfMsg" class="form-control" rows="5" maxlength="' + NF_MSG_MAX + '" placeholder="Type your message…"></textarea>' +
+            '<div class="nf-meta"><span class="field-msg" id="nfMsgMsg"></span><span id="nfMsgCnt">0/' + NF_MSG_MAX + '</span></div>' +
+            '<div class="nf-actions"><span class="muted small"><i class="bi bi-save2 me-1"></i> Draft saves automatically · Ctrl + Enter to send</span>' +
+            '<div class="d-flex gap-2"><button type="button" class="btn btn-ghost" id="nfCancel">Close</button>' +
+            '<button type="submit" class="btn btn-primary-grad px-4" id="nfSend"><i class="bi bi-send me-1"></i> Send notification</button></div></div></div>' +
+            '</div><div>' +
+            '<div class="nf-card"><div class="eyebrow mb-2">Live preview</div><div class="nf-prev"><div class="nf-prev-ic"><i class="bi bi-bell-fill"></i></div><div style="min-width:0">' +
+            '<div class="nf-prev-t" id="pvTitle"></div><div class="nf-prev-m" id="pvMsg"></div><div class="nf-prev-f">From <b id="pvFrom"></b> · Just now</div></div></div>' +
+            '<div class="muted small mt-3" id="pvTo"></div></div>' +
+            '<div class="nf-card"><div class="eyebrow mb-2">Recently sent</div><div id="nfHist"></div></div>' +
+            '</div></div></form>';
+
+        const form = $("#notifyForm");
+        $("#nfTitle").value = draft && draft.title ? draft.title : "";
+        $("#nfMsg").value = draft && draft.message ? draft.message : "";
+        $("#pvFrom").textContent = nfName();
+
+        const saveDraft = debounce(() => {
+            const t = $("#nfTitle"), m = $("#nfMsg");
+            if (!t || !m) return;
+            const has = t.value.trim() || m.value.trim() || NF.selected.size;
+            store.set(nfKey("draft"), has ? JSON.stringify({ title: t.value, message: m.value, scope: NF.scope, selected: Array.from(NF.selected) }) : "");
+        }, 400);
+
+        form.addEventListener("input", e => {
+            const id = e.target.id;
+            if (id === "nfSearch") { NF.q = e.target.value; nfRenderList(); return; }
+            if (id === "nfTitle" || id === "nfMsg") {
+                if (id === "nfTitle") nfFieldMsg("nfTitleMsg", e.target, "");
+                if (id === "nfMsg" && e.target.value.trim()) nfFieldMsg("nfMsgMsg", e.target, "");
+                nfCounters(); nfPreview(); saveDraft();
+            }
+        });
+        form.addEventListener("change", e => {
+            if (e.target.matches("#nfList input[type=checkbox]")) {
+                const id = Number(e.target.dataset.id);
+                e.target.checked ? NF.selected.add(id) : NF.selected.delete(id);
+                nfRenderChips(); nfPreview(); saveDraft();
+                $("#nfPickMsg").style.display = "none";
+            }
+        });
+        form.addEventListener("click", async e => {
+            const t = e.target.closest("button");
+            if (!t) return;
+            if (t.dataset.scope) { NF.scope = t.dataset.scope; nfRenderScope(); nfPreview(); saveDraft(); return; }
+            if (t.id === "nfAll") { nfFiltered().forEach(s => NF.selected.add(s.id)); nfRenderList(); nfPreview(); saveDraft(); return; }
+            if (t.id === "nfNone") { NF.selected.clear(); nfRenderList(); nfPreview(); saveDraft(); return; }
+            if (t.dataset.rm) { NF.selected.delete(Number(t.dataset.rm)); nfRenderList(); nfPreview(); saveDraft(); return; }
+            if (t.id === "nfCancel") { closePanel(); return; }
+            if (t.id === "nfDiscard") {
+                store.set(nfKey("draft"), ""); $("#nfTitle").value = ""; $("#nfMsg").value = ""; NF.selected.clear();
+                $("#nfDraftBar")?.remove(); nfRenderList(); nfCounters(); nfPreview(); return;
+            }
+            if (t.dataset.tpl !== undefined) {
+                const tp = NF_TEMPLATES[Number(t.dataset.tpl)];
+                const ti = $("#nfTitle"), mi = $("#nfMsg");
+                if (mi.value.trim() && mi.value.trim() !== tp.msg) {
+                    const ok = await confirmDialog({ title: "Replace your text?", message: "Using this template will overwrite the message you've typed.", confirmText: "Replace", cancelText: "Keep mine", tone: "primary", icon: "bi-magic" });
+                    if (!ok) return;
+                }
+                ti.value = tp.title; mi.value = tp.msg;
+                nfFieldMsg("nfMsgMsg", mi, ""); nfCounters(); nfPreview(); saveDraft(); mi.focus();
+                return;
+            }
+            if (t.dataset.reuse !== undefined) {
+                const h = (nfJson("hist") || [])[Number(t.dataset.reuse)];
+                if (h) { $("#nfTitle").value = h.title || ""; $("#nfMsg").value = h.message || ""; nfCounters(); nfPreview(); saveDraft(); $("#nfMsg").focus(); }
+            }
+        });
+        form.addEventListener("keydown", e => {
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); nfSend(); }
+        });
+        form.addEventListener("submit", e => { e.preventDefault(); nfSend(); });
+
+        nfRenderScope(); nfRenderHistory(); nfCounters(); nfPreview();
+    }
+
+    function nfFieldMsg(id, input, msg) {
+        const el = document.getElementById(id);
+        if (el) { el.textContent = msg; el.style.display = msg ? "flex" : "none"; }
+        if (input) input.classList.toggle("is-invalid", !!msg);
+    }
+    function nfCounters() {
+        const t = $("#nfTitle"), m = $("#nfMsg");
+        if (!t || !m) return;
+        $("#nfTitleCnt").textContent = t.value.length + "/" + NF_TITLE_MAX;
+        const mc = $("#nfMsgCnt");
+        mc.textContent = m.value.length + "/" + NF_MSG_MAX;
+        mc.classList.toggle("over", m.value.length >= NF_MSG_MAX);
+    }
+    function nfRecipientText() {
+        if (NF.scope === "ALL_STUDENTS") return "Every student in the system";
+        if (NF.scope === "ALL_TEACHERS") return "Every teacher in the system";
+        if (NF.scope === "EVERYONE") return "Every student and every teacher";
+        const n = NF.selected.size;
+        return n ? n + " student" + (n > 1 ? "s" : "") + " selected" : "No recipients selected yet";
+    }
+    function nfPreview() {
+        if (!$("#pvTitle")) return;
+        const t = $("#nfTitle").value.trim(), m = $("#nfMsg").value.trim();
+        $("#pvTitle").textContent = t || "Announcement";
+        const pm = $("#pvMsg");
+        pm.textContent = m || "Your message will appear here.";
+        pm.style.opacity = m ? "1" : ".6";
+        $("#pvTo").innerHTML = '<i class="bi bi-send me-1"></i> To: <b>' + esc(nfRecipientText()) + "</b>";
+    }
+    function nfRenderScope() {
+        $$("#nfScope button").forEach(b => b.classList.toggle("active", b.dataset.scope === NF.scope));
+        const specific = NF.scope === "MY_STUDENTS";
+        $("#nfPick").classList.toggle("d-none", !specific);
+        const note = $("#nfBroadcast");
+        note.classList.toggle("d-none", specific);
+        if (!specific) $("#nfBroadcastText").innerHTML = NF.scope === "ALL_STUDENTS"
+            ? "This will be sent to <b>every student</b>, not just your own. You'll be asked to confirm before it goes out."
+            : NF.scope === "EVERYONE"
+                ? "This will be sent to <b>every student and every teacher</b>. Admin has approved you for both. You'll be asked to confirm before it goes out."
+                : "This will be sent to <b>every teacher</b>. You'll be asked to confirm before it goes out.";
+        if (specific) nfRenderList();
+    }
+    function nfFiltered() {
+        const q = NF.q.trim().toLowerCase();
+        return (NF.students || []).filter(s => !q || s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q));
+    }
+    function nfRenderList() {
+        const list = $("#nfList");
+        if (!list) return;
+        const all = NF.students || [];
+        if (!all.length) {
+            list.innerHTML = '<div class="text-center p-4 muted"><i class="bi bi-person-x fs-3 d-block mb-1"></i>No students are assigned to you yet.</div>';
+        } else {
+            const f = nfFiltered();
+            list.innerHTML = f.length ? f.map(s =>
+                '<label class="nf-row"><input type="checkbox" class="form-check-input" data-id="' + s.id + '"' + (NF.selected.has(s.id) ? " checked" : "") + '>' +
+                '<span class="avatar-sm" style="--h:' + hue(s.name) + '">' + esc(initials(s.name)) + '</span>' +
+                '<span class="nf-name">' + esc(s.name) + '</span><span class="muted small">' + esc(s.roll) + '</span></label>').join("")
+                : '<div class="text-center p-3 muted">No student matches “' + esc(NF.q) + '”</div>';
+        }
+        nfRenderChips();
+    }
+    function nfRenderChips() {
+        const all = NF.students || [];
+        const sel = all.filter(s => NF.selected.has(s.id));
+        const chips = sel.slice(0, 6).map(s => '<span class="nf-chip">' + esc(s.name) + '<button type="button" data-rm="' + s.id + '" aria-label="Remove ' + esc(s.name) + '"><i class="bi bi-x"></i></button></span>').join("");
+        $("#nfChips").innerHTML = chips + (sel.length > 6 ? '<span class="nf-chip more">+' + (sel.length - 6) + " more</span>" : "");
+        $("#nfCount").textContent = sel.length + " of " + all.length + " selected";
+    }
+    function nfRenderHistory() {
+        const box = $("#nfHist");
+        if (!box) return;
+        const h = nfJson("hist") || [];
+        if (!h.length) { box.innerHTML = '<div class="muted small">Notifications you send will show up here so you can reuse them.</div>'; return; }
+        box.innerHTML = h.map((x, i) =>
+            '<div class="nf-hist"><div class="flex-grow-1" style="min-width:0"><div class="t">' + esc(x.title || "Announcement") + '</div>' +
+            '<div class="muted small">' + esc(x.to) + " · " + esc(ago(x.at)) + '</div></div>' +
+            '<button type="button" class="btn btn-sm btn-ghost" data-reuse="' + i + '">Reuse</button></div>').join("");
+    }
+
+    async function nfSend() {
+        if (NF.sending) return;
+        const tEl = $("#nfTitle"), mEl = $("#nfMsg");
+        const title = tEl.value.trim(), message = mEl.value.trim();
+        let bad = null;
+        if (NF.scope === "MY_STUDENTS" && NF.selected.size === 0) {
+            const pm = $("#nfPickMsg"); pm.textContent = "Select at least one student"; pm.style.display = "flex";
+            bad = $("#nfSearch");
+        }
+        if (!message) { nfFieldMsg("nfMsgMsg", mEl, "Message is required"); bad = bad || mEl; }
+        else if (message.length < 3) { nfFieldMsg("nfMsgMsg", mEl, "Write a little more so students understand it"); bad = bad || mEl; }
+        if (title.length > NF_TITLE_MAX) { nfFieldMsg("nfTitleMsg", tEl, "Title is too long"); bad = bad || tEl; }
+        if (bad) {
+            showToast("warning", "Please fix the highlighted fields before sending.", { title: "Check the form" });
+            bad.scrollIntoView({ block: "center", behavior: "smooth" }); try { bad.focus({ preventScroll: true }); } catch (x) {}
+            return;
+        }
+        const broadcast = NF.scope !== "MY_STUDENTS";
+        const toText = nfRecipientText();
+        const ok = await confirmDialog({
+            title: broadcast ? "Send to everyone?" : "Send notification?",
+            message: broadcast ? "This goes to " + toText.toLowerCase() + " and can't be recalled." : "It will be delivered to " + toText.toLowerCase() + ".",
+            confirmText: "Send now", cancelText: "Review", tone: broadcast ? "warning" : "primary", icon: "bi-send"
+        });
+        if (!ok) return;
+
+        const makePayload = sc => ({
+            teacherId: teacherId ? Number(teacherId) : null,
+            title: title,
+            message: message,
+            studentIds: sc === "MY_STUDENTS" ? Array.from(NF.selected) : [],
+            sendToAllStudents: sc === "ALL_STUDENTS",
+            sendToAllTeachers: sc === "ALL_TEACHERS"
+        });
+        const btn = $("#nfSend");
+        NF.sending = true;
+        setBusy(btn, true);
+        if (btn) btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending…';
+        try {
+            // "Everyone" = two proven requests (all students, then all teachers); the server
+            // re-checks the admin approval on each one and rejects it if it isn't granted.
+            const steps = NF.scope === "EVERYONE" ? ["ALL_STUDENTS", "ALL_TEACHERS"] : [NF.scope];
+            let sent = 0, known = true, delivered = 0;
+            for (const sc of steps) {
+                try {
+                    const res = await api("/api/notifications/teacher/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(makePayload(sc)) });
+                    const data = await readJson(res);
+                    if (data && typeof data.sent === "number") sent += data.sent; else known = false;
+                    delivered++;
+                } catch (err) {
+                    if (!delivered) throw err;
+                    NF.scope = sc; nfRenderScope(); nfPreview();
+                    showToast("error", "Students received it, but sending to teachers failed: " + err.message + " Press Send to retry for teachers only.", { title: "Partly sent", duration: 8000 });
+                    return;
+                }
+            }
+            if (!known) sent = null;
+            const h = nfJson("hist") || [];
+            h.unshift({ title: title, message: message, to: toText, at: Date.now() });
+            store.set(nfKey("hist"), JSON.stringify(h.slice(0, 5)));
+            store.set(nfKey("draft"), "");
+            panelDirty = false;
+            showToast("success", sent !== null ? "Delivered to " + sent + " recipient" + (sent === 1 ? "" : "s") + "." : "Your notification has been delivered.", { title: "Notification sent" });
+            closePanel(true);
+            if (typeof window.loadNotifications === "function") window.loadNotifications(true);
+        } catch (err) {
+            showToast("error", err.message, { title: "Couldn't send" });
+        } finally {
+            NF.sending = false;
+            if (btn && btn.isConnected) setBusy(btn, false);
+        }
+    }
+
+    document.addEventListener("click", e => {
+        const b = e.target.closest("[data-notify]");
+        if (b) openNotifyComposer(b.dataset.notify);
+    });
+
+    /* ================= KEYBOARD ================= */
+    document.addEventListener("keydown", e => {
+        const tag = (e.target.tagName || "").toLowerCase();
+        const typing = tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable;
+        if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            scrollToStudents();
+            setTimeout(() => $("#studentSearch")?.focus(), 250);
+        } else if (e.key === "Escape") {
+            if (document.querySelector(".modal.show")) return;
+            if (typing && e.target.id === "studentSearch" && state.q) { clearSearch(); return; }
+            closePanel();
+        }
+    });
+    window.addEventListener("resize", debounce(() => {
+        if (!isMobile()) { $("#sidebar").classList.remove("open"); $("#sidebarOverlay").classList.remove("show"); }
+        syncTooltips();
+    }, 150));
+
+    /* ================= INIT ================= */
+    document.addEventListener("DOMContentLoaded", () => {
+        header = document.querySelector('meta[name="_csrf_header"]')?.content;
+        token = document.querySelector('meta[name="_csrf"]')?.content;
+        teacherId = document.getElementById("teacherId")?.value;
+
+        applyTheme(store.get("theme") === "dark");
+        soundOn = store.get("sound") !== "off";
+        applySound();
+
+        if (!isMobile() && store.get("sidebar") === "c") {
+            $("#sidebar").classList.add("collapsed");
+            $("#content").classList.add("collapsed");
+        }
+        tooltips = $$('[data-bs-toggle="tooltip"]').map(el => new bootstrap.Tooltip(el, { trigger: "hover" }));
+        syncTooltips();
+
+        // Identity + greeting
+        const name = ($("#teacherName")?.textContent || "").trim();
+        const ini = initials(name);
+        $("#teacherAvatar").textContent = ini;
+        const hr = new Date().getHours();
+        const part = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+        $("#greeting").textContent = part + (name ? ", " + name.split(" ")[0] : "");
+
+        // Legacy Bootstrap toasts -> modern messages
+        const legacyToasts = { successToast: "success", errorToast: "error" };
+        Object.keys(legacyToasts).forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener("show.bs.toast", ev => {
+                ev.preventDefault();
+                const t = (el.querySelector(".toast-body")?.textContent || "").trim();
+                if (t) showToast(legacyToasts[id], t);
+            });
+        });
+
+        // Bell next to sound button: use fallback if the fragment rendered nothing visible
+        const bellWrap = $("#topbarBellWrap");
+        if (bellWrap && (bellWrap.children.length === 0 || bellWrap.offsetWidth < 8)) {
+            const fb = $("#fallbackBell");
+            const side = $("#sidebarNotificationBadge");
+            const fbBadge = $("#fallbackBellBadge");
+            fb.classList.remove("d-none");
+            if (side && fbBadge) {
+                const syncBadge = () => {
+                    fbBadge.textContent = side.textContent;
+                    fbBadge.classList.toggle("d-none", side.classList.contains("d-none") || !side.textContent.trim() || side.textContent.trim() === "0");
+                };
+                new MutationObserver(syncBadge).observe(side, { childList: true, characterData: true, subtree: true, attributes: true });
+                syncBadge();
+            }
+        }
+
+        // Table + insights
+        enhanceRows();
+        renderInsights();
+        $$("#statTotal,#statLow,#statSubmitted,#statPending").forEach(el => { const v = parseInt(el.textContent, 10) || 0; el.textContent = 0; animateNumber(el, v); });
+        applyView();
+        tickClock();
+        setInterval(tickClock, 1000);
+
+        // Real-time refresh every 30s (skips while editing in the drawer)
+        const liveRefresh = () => {
+            if (document.hidden) return;
+            if (!$("#rightPanel").classList.contains("d-none")) return;
+            reloadStudentList(teacherId, { silent: true });
+        };
+        setInterval(liveRefresh, 30000);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - state.lastUpdated > 30000) liveRefresh(); });
+        window.addEventListener("online", () => { setLive(true); liveRefresh(); });
+        window.addEventListener("offline", () => { setLive(false); });
+
+        // Sidebar nav active state
+        $$('.nav-item-link[href^="#"]').forEach(a => a.addEventListener("click", () => {
+            setActiveNav(a.dataset.nav || "dashboard");
+            closeMobileSidebar();
+        }));
+
+        console.log("System ready. Teacher ID:", teacherId);
+    });
+
+    /* ================= NOTIFICATIONS ================= */
+    document.addEventListener("DOMContentLoaded", function () {
+        const sidebarNotificationBtn = document.getElementById("sidebarNotificationBtn");
+        const notificationWidget = document.getElementById("notificationWidget");
+
+        if (sidebarNotificationBtn && notificationWidget) {
+            sidebarNotificationBtn.addEventListener("click", function (event) {
+                event.preventDefault();
+                closeMobileSidebar();
+                notificationWidget.classList.toggle("d-none");
+
+                if (!notificationWidget.classList.contains("d-none")) {
+                    const loadFn = window.loadNotifications || (typeof loadNotifications === "function" ? loadNotifications : null);
+                    if (typeof loadFn === "function") loadFn();
+                    notificationWidget.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            });
+        }
+
+        const selectAllCheckbox = document.getElementById("selectAllTeacherStudents");
+        if (selectAllCheckbox) {
+            selectAllCheckbox.addEventListener("change", function () {
+                document.querySelectorAll(".teacher-student-checkbox").forEach(function (checkbox) {
+                    checkbox.checked = selectAllCheckbox.checked;
+                });
+                updateSelectedStudentCount();
+            });
+        }
+
+        if (typeof window.selectAllTeacherStudents !== "function") {
+            window.selectAllTeacherStudents = function selectAllTeacherStudents() {
+                const select = document.getElementById("teacherNotificationRecipients");
+                if (select) {
+                    for (let i = 0; i < select.options.length; i++) {
+                        if (!select.options[i].disabled && select.options[i].value) select.options[i].selected = true;
+                    }
+                    select.dispatchEvent(new Event("change"));
+                }
+                document.querySelectorAll(".teacher-student-checkbox").forEach(function (checkbox) { checkbox.checked = true; });
+                updateSelectedStudentCount();
+            };
+        }
+
+        function updateSelectedStudentCount() {
+            const selected = document.querySelectorAll(".teacher-student-checkbox:checked").length;
+            const countElement = document.getElementById("selectedStudentCount");
+            if (countElement) countElement.textContent = selected;
+        }
+    });
+</script>
+</body>
+</html>
+
+Claude finished the response

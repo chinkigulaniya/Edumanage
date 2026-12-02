@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Add Teacher</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<div id="sxRoot" class="sx">
+
+    <style>
+        .sx {
+            --surface:#fff; --soft:#f8fafc; --line:#e5e7eb; --text:#0f172a; --muted:#64748b;
+            --hover:#f1f5f9; --sel:#eff6ff; --brand:#2563eb; --green:#16a34a; --amber:#b45309; --red:#dc2626;
+            --ok-bg:#dcfce7; --ok-fg:#166534; --bad-bg:#fee2e2; --bad-fg:#991b1b;
+            color:var(--text); max-width:1180px; margin:0 auto; padding:20px 16px 0;
+        }
+        body.dark-mode .sx {
+            --surface:#0b1220; --soft:#0f172a; --line:#1e293b; --text:#e5e7eb; --muted:#94a3b8;
+            --hover:#111c33; --sel:#10264d; --amber:#fbbf24; --red:#f87171;
+            --ok-bg:#064e3b; --ok-fg:#86efac; --bad-bg:#4c1d1d; --bad-fg:#fca5a5;
+        }
+        .sx * { box-sizing:border-box; }
+        .sx :focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+
+        .sx-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px; }
+        .sx-title { font-size:24px; font-weight:700; margin:0; letter-spacing:-.01em; }
+        .sx-sub { color:var(--muted); font-size:14px; margin:2px 0 0; }
+        .sx-back { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:10px; padding:8px 14px; font-size:14px; cursor:pointer; }
+        .sx-back:hover { background:var(--hover); }
+
+        .sx-layout { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:20px; align-items:start; }
+        @media (max-width:991px) { .sx-layout { grid-template-columns:1fr; } .sx-aside { order:-1; position:static !important; } }
+
+        .sx-banner { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:12px 16px; border-radius:14px; background:var(--sel); border:1px solid var(--brand); margin-bottom:16px; font-size:14px; }
+        .sx-banner[hidden] { display:none; }
+        .sx-banner.error { background:var(--bad-bg); border-color:var(--red); color:var(--bad-fg); }
+
+        .sx-card { background:var(--surface); border:1px solid var(--line); border-radius:16px; margin-bottom:16px; scroll-margin-top:16px; }
+        .sx-card-h { display:flex; gap:12px; align-items:center; padding:16px 20px; border-bottom:1px solid var(--line); }
+        .sx-card-h .ico { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; background:var(--sel); color:var(--brand); font-size:18px; flex:none; }
+        .sx-card-h h5 { margin:0; font-size:16px; font-weight:600; }
+        .sx-card-h p { margin:0; font-size:13px; color:var(--muted); }
+        .sx-card-b { padding:20px; }
+
+        .sx label.sx-l { font-size:13px; font-weight:600; margin-bottom:6px; display:block; }
+        .sx label.sx-l .req { color:var(--red); margin-left:2px; }
+        .sx label.sx-l .opt { color:var(--muted); font-weight:400; margin-left:6px; }
+        .sx .form-control, .sx .form-select, .sx .input-group-text { border-radius:10px; background-color:var(--surface); color:var(--text); border-color:var(--line); }
+        .sx .input-group > .form-control:not(:last-child), .sx .input-group > .input-group-text:not(:last-child) { border-top-right-radius:0; border-bottom-right-radius:0; }
+        .sx .input-group > .form-control:not(:first-child), .sx .input-group > .btn:not(:first-child), .sx .input-group > .input-group-text:not(:first-child) { border-top-left-radius:0; border-bottom-left-radius:0; }
+        .sx .input-group-text { background:var(--soft); color:var(--muted); }
+        .sx .form-control::placeholder { color:var(--muted); opacity:.7; }
+        .sx .form-control:focus, .sx .form-select:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(37,99,235,.18); }
+        .sx .form-control.is-invalid { border-color:var(--red); background-image:none; }
+        .sx .form-control.is-invalid:focus { box-shadow:0 0 0 3px rgba(220,38,38,.18); }
+        .sx-fb { font-size:12.5px; min-height:0; margin-top:5px; }
+        .sx-fb.error { color:var(--red); } .sx-fb.warn { color:var(--amber); }
+        .sx-srv { font-size:12.5px; color:var(--red); margin-top:5px; }
+        .sx-stepbtn { border:1px solid var(--line); background:var(--soft); color:var(--text); width:42px; cursor:pointer; }
+        .sx-stepbtn:hover { background:var(--hover); }
+
+        /* radio pills */
+        .sx-opts { display:flex; flex-wrap:wrap; gap:8px; }
+        .sx-opt { position:relative; cursor:pointer; margin:0; }
+        .sx-opt input { position:absolute; opacity:0; inset:0; cursor:pointer; }
+        .sx-opt span { display:inline-flex; align-items:center; gap:6px; padding:9px 18px; border:1px solid var(--line); border-radius:10px; background:var(--surface); font-size:14px; font-weight:500; transition:border-color .15s, background .15s; }
+        .sx-opt:hover span { border-color:var(--brand); }
+        .sx-opt input:checked + span { background:var(--brand); border-color:var(--brand); color:#fff; }
+        .sx-opt.active input:checked + span { background:var(--green); border-color:var(--green); }
+        .sx-opt.inactive input:checked + span { background:#64748b; border-color:#64748b; }
+        .sx-opt input:focus-visible + span { outline:2px solid var(--brand); outline-offset:2px; }
+
+        /* aside */
+        .sx-aside { position:sticky; top:16px; display:flex; flex-direction:column; gap:16px; }
+        .sx-prev { text-align:center; padding:22px 18px; }
+        .sx-ava { width:72px; height:72px; border-radius:50%; margin:0 auto 12px; display:grid; place-items:center; font-size:24px; font-weight:700; color:#fff; background:#94a3b8; transition:background .2s; }
+        .sx-prev h5 { margin:0; font-size:18px; font-weight:700; word-break:break-word; }
+        .sx-prev .role { color:var(--muted); font-size:14px; min-height:20px; }
+        .sx-prev dl { text-align:left; margin:16px 0 0; display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13px; }
+        .sx-prev dt { color:var(--muted); font-weight:500; }
+        .sx-prev dd { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .sx-pill { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+        .sx-pill::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+        .sx-pill.is-active { background:var(--ok-bg); color:var(--ok-fg); }
+        .sx-pill.is-inactive { background:var(--bad-bg); color:var(--bad-fg); }
+
+        .sx-prog { padding:18px; }
+        .sx-prog .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; font-size:14px; font-weight:600; }
+        .sx-bar { height:8px; border-radius:99px; background:var(--hover); overflow:hidden; }
+        .sx-bar i { display:block; height:100%; width:0; background:var(--brand); border-radius:99px; transition:width .25s ease; }
+        .sx-steps { list-style:none; margin:14px 0 0; padding:0; }
+        .sx-steps button { width:100%; display:flex; align-items:center; gap:10px; padding:8px 8px; border:0; background:none; border-radius:10px; color:var(--text); font-size:14px; text-align:left; cursor:pointer; }
+        .sx-steps button:hover { background:var(--hover); }
+        .sx-steps button.cur { background:var(--sel); }
+        .sx-steps .dot { width:22px; height:22px; border-radius:50%; border:2px solid var(--line); display:grid; place-items:center; font-size:12px; color:#fff; flex:none; }
+        .sx-steps .done .dot { background:var(--green); border-color:var(--green); }
+        .sx-steps .cnt { margin-left:auto; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+
+        /* sticky action bar */
+        .sx-actions { position:sticky; bottom:0; z-index:5; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:14px 20px; margin:0 -16px; background:var(--surface); border-top:1px solid var(--line); box-shadow:0 -6px 18px rgba(15,23,42,.06); }
+        .sx-actions .hint { font-size:13px; color:var(--muted); }
+        .sx-btn { display:inline-flex; align-items:center; gap:8px; padding:10px 22px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--text); font-size:14px; font-weight:600; cursor:pointer; }
+        .sx-btn:hover { background:var(--hover); }
+        .sx-btn.primary { background:#2563eb; border-color:#2563eb; color:#fff; }
+        .sx-btn.primary:hover { background:#1d4ed8; }
+        .sx-btn:disabled { opacity:.7; cursor:wait; }
+        .sx-btn kbd { font-size:11px; background:rgba(255,255,255,.2); color:inherit; padding:1px 6px; border-radius:5px; }
+
+        /* toasts + dialog */
+        #sxToasts { position:fixed; top:20px; right:20px; z-index:2100; display:flex; flex-direction:column; gap:10px; width:min(360px, calc(100vw - 40px)); }
+        .sx-toast { position:relative; display:flex; gap:12px; align-items:flex-start; padding:14px 16px 16px; border-radius:14px; background:#fff; color:#0f172a; border:1px solid #e5e7eb; box-shadow:0 14px 34px rgba(15,23,42,.18); overflow:hidden; animation:sxIn .22s ease; }
+        body.dark-mode .sx-toast { background:#0f172a; color:#e5e7eb; border-color:#1e293b; }
+        .sx-toast .ic { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex:none; font-size:17px; color:#fff; }
+        .sx-toast.success .ic, .sx-toast.success .tb { background:#16a34a; } .sx-toast.error .ic, .sx-toast.error .tb { background:#dc2626; } .sx-toast.info .ic, .sx-toast.info .tb { background:#2563eb; }
+        .sx-toast b { display:block; font-size:14px; } .sx-toast p { margin:2px 0 0; font-size:13px; color:#64748b; }
+        .sx-toast .x { margin-left:auto; border:0; background:none; color:#94a3b8; cursor:pointer; font-size:16px; line-height:1; padding:0; }
+        .sx-toast .tb { position:absolute; left:0; bottom:0; height:3px; width:100%; transform-origin:left; animation:sxBar 4.5s linear forwards; }
+        @keyframes sxIn { from { opacity:0; transform:translateX(16px); } to { opacity:1; transform:none; } }
+        @keyframes sxBar { to { transform:scaleX(0); } }
+        @media (prefers-reduced-motion:reduce) { .sx-toast, .sx-toast .tb, .sx-bar i { animation:none; transition:none; } }
+        .sx-overlay { position:fixed; inset:0; z-index:2200; background:rgba(15,23,42,.5); display:grid; place-items:center; padding:16px; }
+        .sx-overlay[hidden] { display:none; }
+        .sx-dialog { background:var(--surface); color:var(--text); border-radius:18px; padding:24px; max-width:420px; width:100%; box-shadow:0 24px 60px rgba(0,0,0,.3); }
+        .sx-dialog h5 { font-weight:700; margin:0 0 6px; } .sx-dialog p { color:var(--muted); font-size:14px; }
+        .sx-dialog .row-b { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; }
+    </style>
+
+    <div class="sx-head">
+        <div>
+            <h1 class="sx-title">Add teacher</h1>
+            <p class="sx-sub">Fill in the details below. Only first and last name are required.</p>
+        </div>
+        <button type="button" class="sx-back" id="sxBack"><i class="bi bi-arrow-left"></i> Back to teachers</button>
+    </div>
+
+    <div class="sx-banner" id="sxDraftBanner" hidden>
+        <span><i class="bi bi-clock-history me-2"></i><span id="sxDraftText">We found an unsaved draft.</span></span>
+        <span class="d-flex gap-2">
+        <button type="button" class="sx-btn" style="padding:6px 14px" id="sxDraftDiscard">Discard</button>
+        <button type="button" class="sx-btn primary" style="padding:6px 14px" id="sxDraftRestore">Restore draft</button>
+    </span>
+    </div>
+
+
+
+    <form id="teacherForm" th:action="@{/admin/teachers/save}" th:object="${teacher}" method="post" novalidate>
+
+        <div class="sx-banner error" th:if="${#fields.hasGlobalErrors()}" role="alert">
+            <span><i class="bi bi-exclamation-triangle me-2"></i><span th:each="err : ${#fields.globalErrors()}" th:text="${err}"></span></span>
+        </div>
+
+        <div class="sx-layout">
+            <div>
+
+                <!-- PERSONAL -->
+                <section class="sx-card" id="sec-personal">
+                    <div class="sx-card-h"><span class="ico"><i class="bi bi-person"></i></span><div><h5>Personal information</h5><p>Name, gender and date of birth</p></div></div>
+                    <div class="sx-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="sx-l" for="firstName">First name<span class="req">*</span></label>
+                                <input type="text" id="firstName" th:field="*{firstName}" class="form-control" placeholder="e.g. Anita" autocomplete="given-name" required>
+                                <div class="sx-fb" data-fb="firstName"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l" for="lastName">Last name<span class="req">*</span></label>
+                                <input type="text" id="lastName" th:field="*{lastName}" class="form-control" placeholder="e.g. Sharma" autocomplete="family-name" required>
+                                <div class="sx-fb" data-fb="lastName"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l">Gender<span class="opt">Optional</span></label>
+                                <div class="sx-opts" role="radiogroup" aria-label="Gender">
+                                    <label class="sx-opt"><input type="radio" th:field="*{gender}" value="Male"><span>Male</span></label>
+                                    <label class="sx-opt"><input type="radio" th:field="*{gender}" value="Female"><span>Female</span></label>
+                                    <label class="sx-opt"><input type="radio" th:field="*{gender}" value="Other"><span>Other</span></label>
+                                </div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l" for="dateOfBirth">Date of birth<span class="opt">Optional</span></label>
+                                <input type="date" id="dateOfBirth" th:field="*{dateOfBirth}" class="form-control">
+                                <div class="sx-fb" data-fb="dateOfBirth"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('dateOfBirth')}" th:errors="*{dateOfBirth}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CONTACT -->
+                <section class="sx-card" id="sec-contact">
+                    <div class="sx-card-h"><span class="ico"><i class="bi bi-telephone"></i></span><div><h5>Contact</h5><p>How to reach this teacher</p></div></div>
+                    <div class="sx-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="sx-l" for="email">Email<span class="opt">Recommended</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                    <input type="email" id="email" th:field="*{email}" class="form-control" placeholder="name@school.edu" autocomplete="email">
+                                </div>
+                                <div class="sx-fb" data-fb="email"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l" for="phone">Mobile number<span class="opt">Recommended</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">+91</span>
+                                    <input type="text" id="phone" th:field="*{phone}" class="form-control" placeholder="10-digit mobile number" inputmode="numeric" autocomplete="tel-national" maxlength="14">
+                                </div>
+                                <div class="sx-fb" data-fb="phone"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PROFESSIONAL -->
+                <section class="sx-card" id="sec-professional">
+                    <div class="sx-card-h"><span class="ico"><i class="bi bi-briefcase"></i></span><div><h5>Professional details</h5><p>Role, qualification and experience</p></div></div>
+                    <div class="sx-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="sx-l" for="department">Department</label>
+                                <input type="text" id="department" th:field="*{department}" class="form-control" placeholder="Start typing or pick one" list="dlDept" autocomplete="off">
+                                <div class="sx-fb" data-fb="department"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('department')}" th:errors="*{department}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l" for="designation">Designation</label>
+                                <input type="text" id="designation" th:field="*{designation}" class="form-control" placeholder="Start typing or pick one" list="dlDesig" autocomplete="off">
+                                <div class="sx-fb" data-fb="designation"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('designation')}" th:errors="*{designation}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l" for="qualification">Highest qualification</label>
+                                <input type="text" id="qualification" th:field="*{qualification}" class="form-control" placeholder="Start typing or pick one" list="dlQual" autocomplete="off">
+                                <div class="sx-fb" data-fb="qualification"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('qualification')}" th:errors="*{qualification}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l" for="experience">Experience (years)</label>
+                                <div class="input-group">
+                                    <button type="button" class="sx-stepbtn" data-step="-1" aria-label="Decrease experience">&minus;</button>
+                                    <input type="number" id="experience" th:field="*{experience}" class="form-control text-center" placeholder="0" min="0" max="60" step="1" inputmode="numeric">
+                                    <button type="button" class="sx-stepbtn" data-step="1" aria-label="Increase experience">+</button>
+                                </div>
+                                <div class="sx-fb" data-fb="experience"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('experience')}" th:errors="*{experience}"></div>
+                            </div>
+                        </div>
+                        <datalist id="dlDept"><option value="Computer Science"><option value="Information Technology"><option value="Mathematics"><option value="Physics"><option value="Chemistry"><option value="Biology"><option value="English"><option value="Hindi"><option value="Commerce"><option value="Management"><option value="Mechanical Engineering"><option value="Electrical Engineering"><option value="Civil Engineering"><option value="Physical Education"></datalist>
+                        <datalist id="dlDesig"><option value="Professor"><option value="Associate Professor"><option value="Assistant Professor"><option value="Senior Lecturer"><option value="Lecturer"><option value="Head of Department"><option value="Lab Instructor"><option value="Visiting Faculty"></datalist>
+                        <datalist id="dlQual"><option value="B.Ed"><option value="M.Ed"><option value="M.A."><option value="M.Sc"><option value="M.Com"><option value="MBA"><option value="M.Tech"><option value="Ph.D"></datalist>
+                    </div>
+                </section>
+
+                <!-- ADDRESS -->
+                <section class="sx-card" id="sec-address">
+                    <div class="sx-card-h"><span class="ico"><i class="bi bi-geo-alt"></i></span><div><h5>Address</h5><p>Current residential address</p></div></div>
+                    <div class="sx-card-b">
+                        <label class="sx-l" for="address">Full address</label>
+                        <textarea id="address" th:field="*{address}" class="form-control" rows="3" placeholder="House no, street, city, state, PIN"></textarea>
+                        <div class="d-flex justify-content-between"><div class="sx-fb" data-fb="address"></div><small class="text-muted mt-1" id="addrCount">0 characters</small></div>
+                        <div class="sx-srv" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></div>
+                    </div>
+                </section>
+
+                <!-- JOINING -->
+                <section class="sx-card" id="sec-joining">
+                    <div class="sx-card-h"><span class="ico"><i class="bi bi-calendar-check"></i></span><div><h5>Joining details</h5><p>When the teacher starts and their current status</p></div></div>
+                    <div class="sx-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="sx-l" for="joiningDate">Joining date</label>
+                                <div class="input-group">
+                                    <input type="date" id="joiningDate" th:field="*{joiningDate}" class="form-control">
+                                    <button type="button" class="sx-stepbtn" style="width:auto;padding:0 14px;font-size:13px" id="sxToday">Today</button>
+                                </div>
+                                <div class="sx-fb" data-fb="joiningDate"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('joiningDate')}" th:errors="*{joiningDate}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l">Status</label>
+                                <div class="sx-opts" role="radiogroup" aria-label="Status">
+                                    <label class="sx-opt active"><input type="radio" th:field="*{status}" value="ACTIVE"><span>Active</span></label>
+                                    <label class="sx-opt inactive"><input type="radio" th:field="*{status}" value="INACTIVE"><span>Inactive</span></label>
+                                </div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('status')}" th:errors="*{status}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ASIDE -->
+            <aside class="sx-aside" aria-label="Live preview and progress">
+                <div class="sx-card sx-prev mb-0">
+                    <div class="sx-ava" id="pvAva">?</div>
+                    <h5 id="pvName">New teacher</h5>
+                    <div class="role" id="pvRole">Role not set yet</div>
+                    <dl>
+                        <dt>Email</dt><dd id="pvEmail">-</dd>
+                        <dt>Mobile</dt><dd id="pvPhone">-</dd>
+                        <dt>Experience</dt><dd id="pvExp">-</dd>
+                        <dt>Joining</dt><dd id="pvJoin">-</dd>
+                        <dt>Status</dt><dd><span class="sx-pill is-active" id="pvStatus">Active</span></dd>
+                    </dl>
+                </div>
+
+                <div class="sx-card sx-prog mb-0">
+                    <div class="top"><span>Profile completeness</span><span id="pgPct">0%</span></div>
+                    <div class="sx-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pgBar"><i></i></div>
+                    <ul class="sx-steps" id="sxSteps">
+                        <li><button type="button" data-sec="personal"><span class="dot"><i class="bi bi-check"></i></span>Personal<span class="cnt"></span></button></li>
+                        <li><button type="button" data-sec="contact"><span class="dot"><i class="bi bi-check"></i></span>Contact<span class="cnt"></span></button></li>
+                        <li><button type="button" data-sec="professional"><span class="dot"><i class="bi bi-check"></i></span>Professional<span class="cnt"></span></button></li>
+                        <li><button type="button" data-sec="address"><span class="dot"><i class="bi bi-check"></i></span>Address<span class="cnt"></span></button></li>
+                        <li><button type="button" data-sec="joining"><span class="dot"><i class="bi bi-check"></i></span>Joining<span class="cnt"></span></button></li>
+                    </ul>
+                </div>
+            </aside>
+        </div>
+
+        <!-- ACTION BAR -->
+        <div class="sx-actions">
+            <span class="hint" id="sxSaved"><i class="bi bi-cloud-check me-1"></i>Drafts are saved automatically on this device.</span>
+            <span class="d-flex gap-2">
+            <button type="button" class="sx-btn" id="sxCancel">Cancel</button>
+            <button type="submit" class="sx-btn primary" id="sxSave">
+                <span class="spinner-border spinner-border-sm d-none" id="sxSpin"></span>
+                <i class="bi bi-check2-circle" id="sxSaveIco"></i> <span id="sxSaveLbl">Save teacher</span> <kbd>Ctrl S</kbd>
+            </button>
+        </span>
+        </div>
+
+        <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+    </form>
+
+    <div id="sxToasts" aria-live="polite"></div>
+
+    <div class="sx-overlay" id="sxOverlay" hidden>
+        <div class="sx-dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+            <h5 id="dlgTitle">Leave without saving?</h5>
+            <p>Your entries are kept as a draft on this device, so you can restore them the next time you open this page.</p>
+            <div class="row-b">
+                <button type="button" class="sx-btn" id="dlgStay">Keep editing</button>
+                <button type="button" class="sx-btn primary" id="dlgLeave">Leave page</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const root = document.getElementById('sxRoot');
+            const form = document.getElementById('teacherForm');
+            if (!root || !form) return;
+
+            const LIST_URL = '/admin/teachers/list';
+            const DRAFT_KEY = 'sx.teacherDraft';
+            const FIELDS = ['firstName', 'lastName', 'gender', 'dateOfBirth', 'email', 'phone', 'department', 'designation', 'qualification', 'experience', 'address', 'joiningDate'];
+            const SECTIONS = {
+                personal:     ['firstName', 'lastName', 'gender', 'dateOfBirth'],
+                contact:      ['email', 'phone'],
+                professional: ['department', 'designation', 'qualification', 'experience'],
+                address:      ['address'],
+                joining:      ['joiningDate']
+            };
+
+            const $  = (s, c) => (c || root).querySelector(s);
+            const $$ = (s, c) => Array.from((c || root).querySelectorAll(s));
+            const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+            const el = n => form.querySelector(`[name="${n}"]`);
+            const val = n => (n === 'gender' || n === 'status')
+                ? (form.querySelector(`input[name="${n}"]:checked`)?.value || '')
+                : (el(n)?.value || '').trim();
+            const setVal = (n, v) => {
+                if (n === 'gender' || n === 'status') { $$(`input[name="${n}"]`, form).forEach(r => { r.checked = (r.value === v); }); }
+                else if (el(n)) el(n).value = v;
+            };
+            const store = {
+                get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
+                del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+            };
+
+            /* default status = Active when nothing is selected */
+            if (!val('status')) setVal('status', 'ACTIVE');
+
+            /* ===== toast ===== */
+            const ICONS = { success:'bi-check-lg', error:'bi-exclamation-lg', info:'bi-info-lg' };
+            function toast(type, title, msg) {
+                const t = document.createElement('div');
+                t.className = 'sx-toast ' + type; t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+                const ic = document.createElement('span'); ic.className = 'ic'; ic.innerHTML = `<i class="bi ${ICONS[type] || ICONS.info}"></i>`;
+                const box = document.createElement('div'); const b = document.createElement('b'); b.textContent = title; box.appendChild(b);
+                if (msg) { const p = document.createElement('p'); p.textContent = msg; box.appendChild(p); }
+                const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', 'Dismiss'); x.innerHTML = '&times;';
+                const bar = document.createElement('span'); bar.className = 'tb';
+                t.append(ic, box, x, bar);
+                x.addEventListener('click', () => t.remove());
+                $('#sxToasts').appendChild(t);
+                setTimeout(() => t.remove(), 4500);
+            }
+
+            /* ===== validation ===== */
+            const parseDate = v => v ? new Date(v + 'T00:00:00') : null;
+            const ageOn = (birth, on) => {
+                let a = on.getFullYear() - birth.getFullYear();
+                const m = on.getMonth() - birth.getMonth();
+                if (m < 0 || (m === 0 && on.getDate() < birth.getDate())) a--;
+                return a;
+            };
+            function check() {
+                const e = {}, today = new Date(); today.setHours(0, 0, 0, 0);
+                const nameRe = /^[\p{L}][\p{L} .'-]*$/u;
+                ['firstName', 'lastName'].forEach(n => {
+                    const v = val(n), label = n === 'firstName' ? 'First' : 'Last';
+                    if (!v) e[n] = { t:'error', m:`${label} name is required.` };
+                    else if (!nameRe.test(v)) e[n] = { t:'error', m:'Use letters only (spaces, dots and hyphens are fine).' };
+                });
+                const email = val('email');
+                if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) e.email = { t:'error', m:'Enter a valid email, like name@school.edu.' };
+                const phone = val('phone');
+                if (phone && !/^\d{10}$/.test(phone)) e.phone = { t:'error', m:'Enter a 10-digit mobile number.' };
+
+                const dob = parseDate(val('dateOfBirth')), join = parseDate(val('joiningDate'));
+                let age = null;
+                if (dob) {
+                    age = ageOn(dob, today);
+                    if (dob > today || age < 18) e.dateOfBirth = { t:'error', m:'A teacher must be at least 18 years old.' };
+                    else if (age > 80) e.dateOfBirth = { t:'warn', m:'Please double-check this date of birth.' };
+                }
+                if (join) {
+                    if (dob && ageOn(dob, join) < 18) e.joiningDate = { t:'error', m:'The joining date is before the teacher turned 18.' };
+                    else if (join.getTime() > today.getTime() + 365 * 864e5) e.joiningDate = { t:'warn', m:'This joining date is more than a year away.' };
+                }
+                const ex = val('experience');
+                if (ex !== '') {
+                    const n = Number(ex);
+                    if (!Number.isInteger(n) || n < 0 || n > 60) e.experience = { t:'error', m:'Enter whole years between 0 and 60.' };
+                    else if (age !== null && !e.dateOfBirth && n > age - 18) e.experience = { t:'warn', m:'This is more experience than the age allows. Please check.' };
+                }
+                return e;
+            }
+
+            let submitted = false;
+            const touched = new Set();
+            function paint(errs) {
+                FIELDS.forEach(n => {
+                    const fb = $(`[data-fb="${n}"]`); if (!fb) return;
+                    const er = errs[n];
+                    const show = er && (er.t === 'warn' || submitted || touched.has(n));
+                    fb.textContent = show ? er.m : '';
+                    fb.className = 'sx-fb' + (show ? ' ' + er.t : '');
+                    const inp = el(n);
+                    if (inp && inp.classList) inp.classList.toggle('is-invalid', !!(show && er.t === 'error'));
+                });
+            }
+
+            /* ===== preview + progress ===== */
+            const initials = (a, b) => ((a || '')[0] || '') + ((b || '')[0] || '');
+            const hue = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+            const fmtDate = v => { const d = parseDate(v); return d ? d.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }) : '-'; };
+
+            function update() {
+                const errs = check();
+                paint(errs);
+
+                const fn = val('firstName'), ln = val('lastName'), full = (fn + ' ' + ln).trim();
+                const ini = initials(fn, ln).toUpperCase();
+                const ava = $('#pvAva');
+                ava.textContent = ini || '?';
+                ava.style.background = full ? `hsl(${hue(full)} 55% 42%)` : '#94a3b8';
+                $('#pvName').textContent = full || 'New teacher';
+                const role = [val('designation'), val('department')].filter(Boolean).join(', ');
+                $('#pvRole').textContent = role || 'Role not set yet';
+                $('#pvEmail').textContent = val('email') || '-';
+                $('#pvPhone').textContent = val('phone') ? '+91 ' + val('phone') : '-';
+                $('#pvExp').textContent = val('experience') !== '' ? `${val('experience')} yrs` : '-';
+                $('#pvJoin').textContent = fmtDate(val('joiningDate'));
+                const act = val('status') !== 'INACTIVE', pv = $('#pvStatus');
+                pv.textContent = act ? 'Active' : 'Inactive';
+                pv.className = 'sx-pill ' + (act ? 'is-active' : 'is-inactive');
+
+                const done = n => val(n) !== '' && !(errs[n] && errs[n].t === 'error');
+                let total = 0;
+                Object.keys(SECTIONS).forEach(sec => {
+                    const list = SECTIONS[sec], d = list.filter(done).length;
+                    total += d;
+                    const btn = $(`#sxSteps button[data-sec="${sec}"]`);
+                    btn.classList.toggle('done', d === list.length);
+                    btn.parentElement.classList.toggle('done', d === list.length);
+                    btn.querySelector('.cnt').textContent = `${d}/${list.length}`;
+                });
+                const pct = Math.round(total / FIELDS.length * 100);
+                $('#pgPct').textContent = pct + '%';
+                $('#pgBar i').style.width = pct + '%';
+                $('#pgBar').setAttribute('aria-valuenow', String(pct));
+                $('#addrCount').textContent = `${(el('address').value || '').length} characters`;
+                return errs;
+            }
+
+            /* ===== input helpers ===== */
+            el('phone').addEventListener('input', e => {
+                let d = e.target.value.replace(/\D/g, '');
+                if (d.length > 10) d = d.slice(-10);
+                e.target.value = d;
+            });
+            ['firstName', 'lastName'].forEach(n => el(n).addEventListener('blur', e => {
+                e.target.value = e.target.value.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+                update();
+            }));
+            $$('.sx-stepbtn[data-step]').forEach(b => b.addEventListener('click', () => {
+                const inp = el('experience');
+                const n = Math.min(60, Math.max(0, (Number(inp.value) || 0) + Number(b.dataset.step)));
+                inp.value = String(n); inp.dispatchEvent(new Event('input', { bubbles:true }));
+            }));
+            $('#sxToday').addEventListener('click', () => {
+                const d = new Date(), p = x => String(x).padStart(2, '0');
+                el('joiningDate').value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+                el('joiningDate').dispatchEvent(new Event('input', { bubbles:true }));
+            });
+            const today = new Date(), pad = x => String(x).padStart(2, '0');
+            el('dateOfBirth').max = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+
+            /* ===== draft autosave ===== */
+            const snapshot = () => { const o = {}; FIELDS.concat('status').forEach(n => { o[n] = val(n); }); return o; };
+            const hasContent = o => FIELDS.some(n => o[n] !== '' && o[n] != null);
+            const initial = snapshot();
+            const isDirty = () => JSON.stringify(snapshot()) !== JSON.stringify(initial);
+            const saveDraft = debounce(() => {
+                const s = snapshot();
+                if (!hasContent(s)) { store.del(DRAFT_KEY); return; }
+                store.set(DRAFT_KEY, { t:Date.now(), data:s });
+                $('#sxSaved').innerHTML = `<i class="bi bi-cloud-check me-1"></i>Draft saved at ${new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}`;
+            }, 600);
+
+            const draft = store.get(DRAFT_KEY);
+            if (draft && draft.data && hasContent(draft.data) && !hasContent(initial)) {
+                $('#sxDraftText').textContent = `We found an unsaved draft from ${new Date(draft.t).toLocaleString([], { dateStyle:'medium', timeStyle:'short' })}.`;
+                $('#sxDraftBanner').hidden = false;
+                $('#sxDraftRestore').addEventListener('click', () => {
+                    Object.keys(draft.data).forEach(n => setVal(n, draft.data[n]));
+                    $('#sxDraftBanner').hidden = true; update();
+                    toast('success', 'Draft restored', 'Review the details and save when ready.');
+                });
+                $('#sxDraftDiscard').addEventListener('click', () => {
+                    store.del(DRAFT_KEY); $('#sxDraftBanner').hidden = true;
+                    toast('info', 'Draft discarded');
+                });
+            }
+
+            form.addEventListener('input', e => { if (e.target.name) touched.add(e.target.name); update(); saveDraft(); });
+            form.addEventListener('change', e => { if (e.target.name) touched.add(e.target.name); update(); saveDraft(); });
+            form.addEventListener('focusout', e => { if (e.target.name) { touched.add(e.target.name); update(); } });
+
+            /* ===== steps / scrollspy ===== */
+            const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            $$('#sxSteps button').forEach(b => b.addEventListener('click', () => {
+                document.getElementById('sec-' + b.dataset.sec)?.scrollIntoView({ behavior:reduce ? 'auto' : 'smooth', block:'start' });
+            }));
+            if ('IntersectionObserver' in window) {
+                const io = new IntersectionObserver(entries => {
+                    entries.forEach(en => {
+                        if (!en.isIntersecting) return;
+                        const id = en.target.id.replace('sec-', '');
+                        $$('#sxSteps button').forEach(b => b.classList.toggle('cur', b.dataset.sec === id));
+                    });
+                }, { rootMargin:'-20% 0px -60% 0px' });
+                Object.keys(SECTIONS).forEach(s => { const n = document.getElementById('sec-' + s); if (n) io.observe(n); });
+            }
+
+            /* ===== submit ===== */
+            let allowLeave = false;
+            form.addEventListener('submit', e => {
+                submitted = true;
+                const errs = update();
+                const bad = Object.keys(errs).filter(k => errs[k].t === 'error');
+                if (bad.length) {
+                    e.preventDefault();
+                    toast('error', `Please fix ${bad.length} field${bad.length === 1 ? '' : 's'}`, errs[bad[0]].m);
+                    const first = el(bad[0]);
+                    if (first) { first.scrollIntoView({ behavior:reduce ? 'auto' : 'smooth', block:'center' }); first.focus({ preventScroll:true }); }
+                    return;
+                }
+                allowLeave = true;
+                store.del(DRAFT_KEY);
+                $('#sxSave').disabled = true;
+                $('#sxSpin').classList.remove('d-none'); $('#sxSaveIco').classList.add('d-none'); $('#sxSaveLbl').textContent = 'Saving…';
+            });
+            window.addEventListener('pageshow', () => {
+                $('#sxSave').disabled = false; $('#sxSpin').classList.add('d-none'); $('#sxSaveIco').classList.remove('d-none'); $('#sxSaveLbl').textContent = 'Save teacher';
+            });
+
+            /* ===== leave guard ===== */
+            const goList = () => { allowLeave = true; typeof loadPage === 'function' ? loadPage(LIST_URL) : (window.location.href = LIST_URL); };
+            const overlay = $('#sxOverlay');
+            const askLeave = () => { overlay.hidden = false; $('#dlgStay').focus(); };
+            const leaveNow = () => (isDirty() ? askLeave() : goList());
+            $('#sxCancel').addEventListener('click', leaveNow);
+            $('#sxBack').addEventListener('click', leaveNow);
+            $('#dlgStay').addEventListener('click', () => { overlay.hidden = true; });
+            $('#dlgLeave').addEventListener('click', () => { overlay.hidden = true; goList(); });
+
+            if (window.__sxTBU) window.removeEventListener('beforeunload', window.__sxTBU);
+            window.__sxTBU = e => { if (document.body.contains(root) && isDirty() && !allowLeave) { e.preventDefault(); e.returnValue = ''; } };
+            window.addEventListener('beforeunload', window.__sxTBU);
+
+            if (window.__sxTKey) document.removeEventListener('keydown', window.__sxTKey);
+            window.__sxTKey = e => {
+                if (!document.body.contains(root)) return;
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); form.requestSubmit(); }
+                else if (e.key === 'Escape' && !overlay.hidden) overlay.hidden = true;
+            };
+            document.addEventListener('keydown', window.__sxTKey);
+
+            update();
+        })();
+    </script>
+</div>
+
+</body>
+</html>
