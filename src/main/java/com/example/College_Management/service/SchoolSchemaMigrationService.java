@@ -4,14 +4,18 @@ import com.example.College_Management.entity.*;
 import com.example.College_Management.repository.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.*;
+import java.util.function.Supplier;
 
 /**
  * Safely migrates legacy College-era PostgreSQL constraints/columns and existing Student/Attendance/Assignment
@@ -29,6 +33,9 @@ public class SchoolSchemaMigrationService implements ApplicationRunner {
     private final StudentRepository studentRepo;
     private final TeacherRepository teacherRepo;
 
+    @Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
+
     public SchoolSchemaMigrationService(JdbcTemplate jdbcTemplate,
                                         SubjectRepository subjectRepo,
                                         SchoolClassRepository schoolClassRepo,
@@ -42,12 +49,55 @@ public class SchoolSchemaMigrationService implements ApplicationRunner {
     }
 
     @Override
-    @Transactional
     public void run(ApplicationArguments args) {
-        relaxLegacyPostgresConstraints();
-        seedDefaultSubjects();
-        SchoolClass testClass = ensureTestClassExists();
-        migrateExistingDataToTestClass(testClass);
+        // NOTE: Do NOT wrap the entire runner in @Transactional — in PostgreSQL, a single failed legacy DDL/SQL
+        // marks the active transaction aborted ("current transaction is aborted, commands ignored until end of
+        // transaction block") and crashes subsequent statements on a fresh database.
+        try {
+            relaxLegacyPostgresConstraints();
+        } catch (Exception e) {
+            log.warn("Legacy PostgreSQL constraint relaxation skipped/incomplete: {}", e.getMessage());
+        }
+
+        try {
+            runInTransaction(() -> {
+                seedDefaultSubjects();
+                return null;
+            });
+        } catch (Exception e) {
+            log.warn("Default subject seeding step failed cleanly on startup: {}", e.getMessage());
+        }
+
+        SchoolClass testClass = null;
+        try {
+            testClass = runInTransaction(this::ensureTestClassExists);
+        } catch (Exception e) {
+            log.warn("Ensure default Test Class step failed cleanly on startup: {}", e.getMessage());
+        }
+
+        if (testClass != null) {
+            final Long testClassId = testClass.getId();
+            try {
+                runInTransaction(() -> {
+                    migrateExistingDataToTestClass(testClassId);
+                    return null;
+                });
+            } catch (Exception e) {
+                log.warn("Legacy student data migration skipped: {}", e.getMessage());
+            }
+
+            try {
+                runJdbcUpdateSafely("UPDATE attendance SET school_class_id = ? WHERE school_class_id IS NULL", testClassId);
+            } catch (Exception e) {
+                log.warn("Attendance school_class_id backfill skipped: {}", e.getMessage());
+            }
+
+            try {
+                runJdbcUpdateSafely("UPDATE assignments SET school_class_id = ? WHERE school_class_id IS NULL", testClassId);
+            } catch (Exception e) {
+                log.warn("Assignments school_class_id backfill skipped: {}", e.getMessage());
+            }
+        }
     }
 
     private void relaxLegacyPostgresConstraints() {
@@ -69,15 +119,16 @@ public class SchoolSchemaMigrationService implements ApplicationRunner {
         );
         for (String sql : ddlStatements) {
             try {
-                jdbcTemplate.execute(sql);
-            } catch (Exception ex) {
-                log.debug("Schema migration step skipped ({}): {}", sql, ex.getMessage());
+                runJdbcExecuteSafely(sql);
+            } catch (Exception e) {
+                log.warn("Schema migration step skipped ({}): {}", sql, e.getMessage());
             }
         }
 
         // Drop legacy FKs pointing to `courses` table so SchoolClass can replace Course cleanly
+        List<Map<String, Object>> fks = Collections.emptyList();
         try {
-            List<Map<String, Object>> fks = jdbcTemplate.queryForList("""
+            fks = jdbcTemplate.queryForList("""
                 SELECT tc.table_name, tc.constraint_name
                 FROM information_schema.table_constraints tc
                 JOIN information_schema.constraint_column_usage ccu
@@ -86,12 +137,55 @@ public class SchoolSchemaMigrationService implements ApplicationRunner {
                   AND ccu.table_name = 'courses'
                   AND tc.table_name IN ('attendance', 'assignments', 'subjects')
             """);
-            for (Map<String, Object> fk : fks) {
+        } catch (Exception e) {
+            log.warn("Legacy foreign-key inspection skipped: {}", e.getMessage());
+        }
+
+        for (Map<String, Object> fk : fks) {
+            String dropSql = null;
+            try {
                 String tbl = String.valueOf(fk.get("table_name"));
                 String con = String.valueOf(fk.get("constraint_name"));
-                jdbcTemplate.execute("ALTER TABLE \"" + tbl + "\" DROP CONSTRAINT IF EXISTS \"" + con + "\"");
+                dropSql = "ALTER TABLE \"" + tbl + "\" DROP CONSTRAINT IF EXISTS \"" + con + "\"";
+                runJdbcExecuteSafely(dropSql);
+            } catch (Exception e) {
+                log.warn("Legacy foreign-key drop skipped ({}): {}", dropSql, e.getMessage());
             }
-        } catch (Exception ignored) {}
+        }
+    }
+
+    private void runJdbcExecuteSafely(String sql) {
+        if (transactionManager != null) {
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.execute(status -> {
+                jdbcTemplate.execute(sql);
+                return null;
+            });
+        } else {
+            jdbcTemplate.execute(sql);
+        }
+    }
+
+    private void runJdbcUpdateSafely(String sql, Object... args) {
+        if (transactionManager != null) {
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.execute(status -> {
+                jdbcTemplate.update(sql, args);
+                return null;
+            });
+        } else {
+            jdbcTemplate.update(sql, args);
+        }
+    }
+
+    private <T> T runInTransaction(Supplier<T> work) {
+        if (transactionManager != null) {
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            return tx.execute(status -> work.get());
+        }
+        return work.get();
     }
 
     private void seedDefaultSubjects() {
@@ -152,7 +246,11 @@ public class SchoolSchemaMigrationService implements ApplicationRunner {
         return saved;
     }
 
-    private void migrateExistingDataToTestClass(SchoolClass testClass) {
+    private void migrateExistingDataToTestClass(Long testClassId) {
+        if (testClassId == null) return;
+        SchoolClass testClass = schoolClassRepo.findByIdWithRelations(testClassId).orElse(null);
+        if (testClass == null) return;
+
         List<String> testSubjects = testClass.getSubjects().stream()
                 .map(Subject::getSubjectName)
                 .filter(Objects::nonNull)
@@ -189,17 +287,5 @@ public class SchoolSchemaMigrationService implements ApplicationRunner {
         if (migratedStudents > 0) {
             log.info("Migrated {} existing student(s) into Test Class (Section A).", migratedStudents);
         }
-
-        try {
-            jdbcTemplate.update("UPDATE attendance SET school_class_id = ? WHERE school_class_id IS NULL", testClass.getId());
-            jdbcTemplate.update("UPDATE assignments SET school_class_id = ? WHERE school_class_id IS NULL", testClass.getId());
-        } catch (Exception ignored) {}
-        try {
-            // aapka purana jdbcTemplate.execute(...) wala code yahan rahega
-        } catch (Exception e) {
-            // Ignore if table does not exist yet on fresh DB; Hibernate ddl-auto=update will create it
-        }
     }
-
-
 }

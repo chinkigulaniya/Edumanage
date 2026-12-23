@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="emGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="55%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="emShine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#emGrad)"/>
+  <rect x="2" y="2" width="60" height="30" rx="16" fill="url(#emShine)"/>
+  <!-- Graduation Cap -->
+  <polygon points="32,16 53,26.5 32,37 11,26.5" fill="#ffffff"/>
+  <path d="M19,32.5 L19,42.5 C19,46.2 24.8,49 32,49 C39.2,49 45,46.2 45,42.5 L45,32.5 L32,39 Z" fill="#e0e7ff"/>
+  <!-- Gold Tassel -->
+  <line x1="49" y1="28.5" x2="49" y2="43" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="49" cy="44.5" r="2.7" fill="#fbbf24"/>
+</svg>

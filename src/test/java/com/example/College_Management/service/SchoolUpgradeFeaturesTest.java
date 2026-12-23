@@ -746,4 +746,39 @@ class SchoolUpgradeFeaturesTest {
         new OtpDeliveryService(false, "", "", impl, "demo@gmail.com", "abcd efgh ijkl mnop", "", "EduManage");
         assertEquals("abcdefghijklmnop", impl.getPassword());
     }
+
+    @Test
+    void schoolSchemaMigrationSurvivesFreshDatabaseSqlErrorsWithoutCrashing() {
+        org.springframework.jdbc.core.JdbcTemplate jdbc = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        doThrow(new org.springframework.jdbc.BadSqlGrammarException("ddl", "ALTER", new java.sql.SQLException("column does not exist")))
+                .when(jdbc).execute(anyString());
+        when(jdbc.queryForList(anyString())).thenReturn(List.of(
+                Map.of("table_name", "attendance", "constraint_name", "fk_legacy_course")
+        ));
+        when(jdbc.update(anyString(), any(Object[].class)))
+                .thenThrow(new org.springframework.jdbc.BadSqlGrammarException("update", "UPDATE", new java.sql.SQLException("column does not exist")));
+
+        when(subjectRepo.count()).thenReturn(0L);
+        when(subjectRepo.save(any(Subject.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(schoolClassRepo.findByClassNameAndSectionIgnoreCase("Test Class", "A")).thenReturn(Optional.empty());
+        when(teacherRepo.findAll()).thenReturn(List.of(teacher));
+        when(subjectRepo.findByActiveTrueOrderBySubjectNameAsc()).thenReturn(List.of(math));
+        when(schoolClassRepo.save(any(SchoolClass.class))).thenAnswer(inv -> {
+            SchoolClass sc = inv.getArgument(0);
+            sc.setId(99L);
+            return sc;
+        });
+        when(schoolClassRepo.findByIdWithRelations(99L)).thenReturn(Optional.of(class10A));
+        when(studentRepo.findAll()).thenReturn(List.of(student));
+
+        SchoolSchemaMigrationService migrationService = new SchoolSchemaMigrationService(
+                jdbc, subjectRepo, schoolClassRepo, studentRepo, teacherRepo
+        );
+        assertDoesNotThrow(() -> migrationService.run(new org.springframework.boot.DefaultApplicationArguments()));
+
+        verify(jdbc, atLeast(14)).execute(anyString());
+        verify(subjectRepo, times(5)).save(any(Subject.class));
+        verify(schoolClassRepo, times(1)).save(any(SchoolClass.class));
+        verify(jdbc, times(2)).update(anyString(), eq(99L));
+    }
 }

@@ -49,4 +49,22 @@ class CollegeManagementApplicationTests {
 		}
 	}
 
+	@Test
+	void publicFaviconAndBrandLogoAssetsAreServedWithoutAuthentication() throws Exception {
+		mockMvc.perform(get("/login"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("/images/edumanage-logo.svg")))
+				.andExpect(content().string(containsString("/favicon.ico")));
+
+		for (String asset : new String[]{
+				"/favicon.ico",
+				"/images/edumanage-logo.svg",
+				"/images/edumanage-icon-32.png",
+				"/images/edumanage-logo.png"
+		}) {
+			mockMvc.perform(get(asset))
+					.andExpect(status().isOk());
+		}
+	}
+
 }
