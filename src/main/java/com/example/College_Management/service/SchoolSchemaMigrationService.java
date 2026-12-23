@@ -194,5 +194,12 @@ public class SchoolSchemaMigrationService implements ApplicationRunner {
             jdbcTemplate.update("UPDATE attendance SET school_class_id = ? WHERE school_class_id IS NULL", testClass.getId());
             jdbcTemplate.update("UPDATE assignments SET school_class_id = ? WHERE school_class_id IS NULL", testClass.getId());
         } catch (Exception ignored) {}
+        try {
+            // aapka purana jdbcTemplate.execute(...) wala code yahan rahega
+        } catch (Exception e) {
+            // Ignore if table does not exist yet on fresh DB; Hibernate ddl-auto=update will create it
+        }
     }
+
+
 }
