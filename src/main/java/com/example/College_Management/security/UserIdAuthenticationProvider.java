@@ -1,90 +1,172 @@
 package com.example.College_Management.security;
 
+import com.example.College_Management.entity.AdminAccount;
+import com.example.College_Management.entity.Status;
 import com.example.College_Management.entity.Student;
 import com.example.College_Management.entity.Teacher;
+import com.example.College_Management.repository.AdminAccountRepository;
 import com.example.College_Management.repository.StudentRepository;
 import com.example.College_Management.repository.TeacherRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-/** Authenticates by unique User ID and verifying User Name. No password credential is read or stored. */
+import java.util.List;
+
+/**
+ * Authenticates Admin, Teacher, and Student users using Email + Password.
+ * Existing or newly added users whose BCrypt password hash is not yet set authenticate
+ * initially with their institutional ID (e.g. ADM001, TEAC001, STU001), which is lazily encoded.
+ */
 @Component
 public class UserIdAuthenticationProvider implements AuthenticationProvider {
-    private static final String ADMIN_ID = "ADM001";
-    private static final String ADMIN_USER_NAME = "admin";
-    private static final String ADMIN_PRINCIPAL = "ADM001";
+
+    public static final String DEFAULT_ADMIN_ID = "ADM001";
+    public static final String DEFAULT_ADMIN_EMAIL = "admin@edumanage.edu";
 
     private final StudentRepository studentRepository;
     private final TeacherRepository teacherRepository;
+    private final AdminAccountRepository adminAccountRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserIdAuthenticationProvider(StudentRepository studentRepository, TeacherRepository teacherRepository) {
+    public UserIdAuthenticationProvider(StudentRepository studentRepository,
+                                        TeacherRepository teacherRepository) {
+        this(studentRepository, teacherRepository, null, new BCryptPasswordEncoder());
+    }
+
+    @Autowired
+    public UserIdAuthenticationProvider(StudentRepository studentRepository,
+                                        TeacherRepository teacherRepository,
+                                        @Autowired(required = false) AdminAccountRepository adminAccountRepository,
+                                        @Autowired(required = false) PasswordEncoder passwordEncoder) {
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
+        this.adminAccountRepository = adminAccountRepository;
+        this.passwordEncoder = passwordEncoder != null ? passwordEncoder : new BCryptPasswordEncoder();
     }
 
     @Override
     public Authentication authenticate(Authentication authentication) {
-        String suppliedId = "";
-        String suppliedName = "";
+        String email = "";
+        String rawPassword = "";
 
         if (authentication instanceof UserIdAuthenticationToken token) {
-            suppliedId = token.getUserId() == null ? "" : token.getUserId().trim();
-            suppliedName = token.getUserName() == null ? "" : token.getUserName().trim();
+            email = token.getEmail() == null ? "" : token.getEmail().trim();
+            rawPassword = token.getPassword() == null ? "" : token.getPassword();
         } else if (authentication != null) {
-            suppliedId = authentication.getName() == null ? "" : authentication.getName().trim();
+            email = authentication.getName() == null ? "" : authentication.getName().trim();
+            rawPassword = authentication.getCredentials() == null ? "" : authentication.getCredentials().toString();
         }
 
-        if (suppliedId.isEmpty() || suppliedName.isEmpty()) {
-            throw new BadCredentialsException("User ID and User Name are required");
+        if (email.isEmpty() || rawPassword.isBlank()) {
+            throw new BadCredentialsException("Email and password are required");
         }
 
-        // 1. Admin login: User ID ADM001 (or admin), User Name admin (case-insensitive)
-        if (ADMIN_ID.equalsIgnoreCase(suppliedId) || "admin".equalsIgnoreCase(suppliedId)) {
-            if (ADMIN_USER_NAME.equalsIgnoreCase(suppliedName)) {
-                return authenticated(ADMIN_PRINCIPAL, "ROLE_ADMIN");
-            } else {
-                throw new BadCredentialsException("User Name does not match Admin identifier");
-            }
+        // 1. Check AdminAccount repository (or default bootstrap Admin if unseeded)
+        Authentication adminAuth = tryAuthenticateAdmin(email, rawPassword);
+        if (adminAuth != null) {
+            return adminAuth;
         }
 
-        // 2. Teacher login: unique Teacher User ID + case-insensitive Teacher User Name
-        Teacher teacher = teacherRepository.findByTeacherIdIgnoreCase(suppliedId).orElse(null);
-        if (teacher != null) {
-            if (matchesName(suppliedName, teacher.getFirstName(), teacher.getLastName())) {
-                return authenticated(teacher.getTeacherId(), "ROLE_TEACHER");
-            } else {
-                throw new BadCredentialsException("User Name does not match Teacher record");
-            }
+        // 2. Check Teacher repository by email
+        Authentication teacherAuth = tryAuthenticateTeacher(email, rawPassword);
+        if (teacherAuth != null) {
+            return teacherAuth;
         }
 
-        // 3. Student login: unique Student User ID + case-insensitive Student User Name
-        Student student = studentRepository.findByStudentIdIgnoreCase(suppliedId).orElse(null);
-        if (student != null) {
-            if (matchesName(suppliedName, student.getFirstName(), student.getLastName())) {
-                return authenticated(student.getStudentId(), "ROLE_STUDENT");
-            } else {
-                throw new BadCredentialsException("User Name does not match Student record");
-            }
+        // 3. Check Student repository by email
+        Authentication studentAuth = tryAuthenticateStudent(email, rawPassword);
+        if (studentAuth != null) {
+            return studentAuth;
         }
 
-        throw new BadCredentialsException("Unknown User ID");
+        throw new BadCredentialsException("Invalid email or password");
     }
 
-    private boolean matchesName(String suppliedName, String firstName, String lastName) {
-        if (suppliedName == null || suppliedName.isBlank()) return false;
-        String cleanSupplied = suppliedName.trim();
-        if (firstName != null && firstName.trim().equalsIgnoreCase(cleanSupplied)) {
-            return true;
+    private Authentication tryAuthenticateAdmin(String email, String rawPassword) {
+        if (adminAccountRepository != null) {
+            AdminAccount admin = adminAccountRepository.findFirstByEmailIgnoreCase(email).orElse(null);
+            if (admin != null) {
+                if (!matchesPassword(rawPassword, admin.getPasswordHash(), admin.getAdminId())) {
+                    return null;
+                }
+                if (admin.getStatus() == Status.INACTIVE) {
+                    throw new DisabledException("Your account has been deactivated by Administration.");
+                }
+                if (admin.getPasswordHash() == null || admin.getPasswordHash().isBlank()) {
+                    admin.setPasswordHash(passwordEncoder.encode(admin.getAdminId()));
+                    adminAccountRepository.save(admin);
+                }
+                return authenticated(admin.getAdminId(), "ROLE_ADMIN");
+            }
+            if (adminAccountRepository.count() == 0
+                    && DEFAULT_ADMIN_EMAIL.equalsIgnoreCase(email)
+                    && DEFAULT_ADMIN_ID.equals(rawPassword.trim())) {
+                return authenticated(DEFAULT_ADMIN_ID, "ROLE_ADMIN");
+            }
+            return null;
         }
-        if (lastName != null && lastName.trim().equalsIgnoreCase(cleanSupplied)) {
-            return true;
+        if (DEFAULT_ADMIN_EMAIL.equalsIgnoreCase(email) && DEFAULT_ADMIN_ID.equals(rawPassword.trim())) {
+            return authenticated(DEFAULT_ADMIN_ID, "ROLE_ADMIN");
         }
-        String fullName = ((firstName == null ? "" : firstName.trim()) + " " +
-                           (lastName == null ? "" : lastName.trim())).trim();
-        return !fullName.isEmpty() && fullName.equalsIgnoreCase(cleanSupplied);
+        return null;
+    }
+
+    private Authentication tryAuthenticateTeacher(String email, String rawPassword) {
+        List<Teacher> candidates = teacherRepository.findByEmailIgnoreCase(email);
+        if (candidates == null || candidates.isEmpty()) {
+            return null;
+        }
+        for (Teacher teacher : candidates) {
+            if (matchesPassword(rawPassword, teacher.getPasswordHash(), teacher.getTeacherId())) {
+                if (teacher.getStatus() == Status.INACTIVE) {
+                    throw new DisabledException("Your account has been deactivated by Administration.");
+                }
+                if ((teacher.getPasswordHash() == null || teacher.getPasswordHash().isBlank())
+                        && teacher.getTeacherId() != null) {
+                    teacher.setPasswordHash(passwordEncoder.encode(teacher.getTeacherId()));
+                    teacherRepository.save(teacher);
+                }
+                return authenticated(teacher.getTeacherId(), "ROLE_TEACHER");
+            }
+        }
+        return null;
+    }
+
+    private Authentication tryAuthenticateStudent(String email, String rawPassword) {
+        Student student = studentRepository.findFirstByEmailIgnoreCase(email).orElse(null);
+        if (student == null) {
+            return null;
+        }
+        if (!matchesPassword(rawPassword, student.getPasswordHash(), student.getStudentId())) {
+            return null;
+        }
+        if (student.getStatus() == Status.INACTIVE) {
+            throw new DisabledException("Your account has been deactivated by Administration.");
+        }
+        if ((student.getPasswordHash() == null || student.getPasswordHash().isBlank())
+                && student.getStudentId() != null) {
+            student.setPasswordHash(passwordEncoder.encode(student.getStudentId()));
+            studentRepository.save(student);
+        }
+        return authenticated(student.getStudentId(), "ROLE_STUDENT");
+    }
+
+    private boolean matchesPassword(String rawPassword, String passwordHash, String initialIdPassword) {
+        if (rawPassword == null || rawPassword.isBlank()) {
+            return false;
+        }
+        if (passwordHash != null && !passwordHash.isBlank()) {
+            return passwordEncoder.matches(rawPassword, passwordHash);
+        }
+        return initialIdPassword != null && !initialIdPassword.isBlank()
+                && initialIdPassword.equals(rawPassword.trim());
     }
 
     @Override

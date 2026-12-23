@@ -23,6 +23,9 @@ public class Question {
     // correct answer (sab ke liye use hoga)
     private String correctAnswer;
 
+    @Column(name = "max_marks")
+    private Double maxMarks;
+
     @ManyToOne
     @JoinColumn(name = "assignment_id")
     private Assignment assignment;
@@ -38,6 +41,7 @@ public class Question {
     public String getOptionC() { return optionC; }
     public String getOptionD() { return optionD; }
     public String getCorrectAnswer() { return correctAnswer; }
+    public Double getMaxMarks() { return maxMarks; }
     public Assignment getAssignment() { return assignment; }
     // ===== SETTERS =====
 
@@ -48,5 +52,6 @@ public class Question {
     public void setOptionC(String optionC) { this.optionC = optionC; }
     public void setOptionD(String optionD) { this.optionD = optionD; }
     public void setCorrectAnswer(String correctAnswer) { this.correctAnswer = correctAnswer; }
+    public void setMaxMarks(Double maxMarks) { this.maxMarks = maxMarks; }
     public void setAssignment(Assignment assignment) { this.assignment = assignment; }
 }

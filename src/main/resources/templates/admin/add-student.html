@@ -180,6 +180,16 @@
                                 <div class="sx-srv" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></div>
                             </div>
                             <div class="col-md-6">
+                                <label class="sx-l" for="fatherName">Father's name<span class="opt">Optional</span></label>
+                                <input id="fatherName" th:field="*{fatherName}" class="form-control" placeholder="e.g. Rajesh Verma">
+                                <div class="sx-fb" data-fb="fatherName"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="sx-l" for="motherName">Mother's name<span class="opt">Optional</span></label>
+                                <input id="motherName" th:field="*{motherName}" class="form-control" placeholder="e.g. Sunita Verma">
+                                <div class="sx-fb" data-fb="motherName"></div>
+                            </div>
+                            <div class="col-md-6">
                                 <label class="sx-l">Gender<span class="req">*</span></label>
                                 <div class="sx-opts" role="radiogroup" aria-label="Gender">
                                     <label class="sx-opt"><input type="radio" th:field="*{gender}" value="Male" required><span>Male</span></label>
@@ -195,6 +205,17 @@
                                 <input id="dateOfBirth" type="date" th:field="*{dateOfBirth}" class="form-control">
                                 <div class="sx-fb" data-fb="dateOfBirth"></div>
                                 <div class="sx-srv" th:if="${#fields.hasErrors('dateOfBirth')}" th:errors="*{dateOfBirth}"></div>
+                            </div>
+                            <div class="col-12">
+                                <label class="sx-l" for="photoUrl">Profile photo URL or Upload<span class="opt">Optional (Used in Attendance Photo-Grid)</span></label>
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-8">
+                                        <input id="photoUrl" type="text" th:field="*{photoUrl}" class="form-control" placeholder="https://... or upload an image file">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input id="photoFileInput" type="file" accept="image/*" class="form-control form-control-sm">
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -231,43 +252,40 @@
 
                 <!-- ACADEMIC -->
                 <section class="sx-card" id="sec-academic">
-                    <div class="sx-card-h"><span class="ico"><i class="bi bi-mortarboard"></i></span><div><h5>Academic information</h5><p>Course, semester and subjects</p></div></div>
+                    <div class="sx-card-h"><span class="ico"><i class="bi bi-mortarboard"></i></span><div><h5>Academic information</h5><p>Class, section and auto-assigned subjects</p></div></div>
                     <div class="sx-card-b">
+                        <input type="hidden" id="schoolClassId" name="schoolClassId" th:value="*{schoolClass != null ? schoolClass.id : ''}">
                         <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="sx-l" for="courseSelect">Course<span class="req">*</span></label>
-                                <select id="courseSelect" name="course" class="form-select" th:attr="data-selected=*{course}" required>
-                                    <option value="">Select course</option>
-                                    <option value="BCA">BCA</option>
-                                    <option value="BTECH">B.Tech</option>
-                                    <option value="BBA">BBA</option>
-                                    <option value="MCA">MCA</option>
-                                    <option value="MBA">MBA</option>
-                                    <option value="BSC">B.Sc</option>
-                                    <option value="MSC">M.Sc</option>
+                            <div class="col-md-5">
+                                <label class="sx-l" for="classNameSelect">Class<span class="req">*</span></label>
+                                <select id="classNameSelect" name="className" class="form-select" th:attr="data-selected=*{className}" required>
+                                    <option value="">Select class</option>
+                                    <option th:each="cls : ${classOptions}" th:value="${cls}" th:text="${cls}"></option>
                                 </select>
-                                <div class="sx-fb" data-fb="course"></div>
-                                <div class="invalid-feedback">Course required</div>
+                                <div class="sx-fb" data-fb="className"></div>
+                                <div class="invalid-feedback">Class required</div>
                             </div>
-                            <div class="col-md-6">
-                                <label class="sx-l">Semester<span class="req">*</span></label>
-                                <div class="sx-opts" role="radiogroup" aria-label="Semester">
-                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="1st" required><span>1st</span></label>
-                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="2nd" required><span>2nd</span></label>
-                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="3rd" required><span>3rd</span></label>
-                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="4th" required><span>4th</span></label>
-                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="5th" required><span>5th</span></label>
-                                    <label class="sx-opt sem"><input type="radio" th:field="*{semester}" value="6th" required><span>6th</span></label>
-                                </div>
-                                <div class="sx-fb" data-fb="semester"></div>
-                                <div class="sx-srv" th:if="${#fields.hasErrors('semester')}" th:errors="*{semester}"></div>
-                                <div class="invalid-feedback">Semester required</div>
+                            <div class="col-md-4">
+                                <label class="sx-l" for="sectionSelect">Section<span class="req">*</span></label>
+                                <select id="sectionSelect" name="section" class="form-select" th:attr="data-selected=*{section}" required>
+                                    <option value="">Select section</option>
+                                    <option th:each="sec : ${sectionOptions}" th:value="${sec}" th:text="${sec}"></option>
+                                </select>
+                                <div class="sx-fb" data-fb="section"></div>
+                                <div class="sx-srv" th:if="${#fields.hasErrors('section')}" th:errors="*{section}"></div>
+                                <div class="invalid-feedback">Section required</div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="sx-l" for="classTeacherPreview">Class teacher</label>
+                                <input type="text" id="classTeacherPreview" class="form-control bg-body-secondary" value="Auto-assigned" readonly>
                             </div>
                         </div>
 
-                        <!-- ids below are used by your existing subject-loading script: keep them -->
+                        <div id="classLookupNotice" class="alert alert-info py-2 px-3 small mt-3 mb-0 d-none"></div>
+
+                        <!-- ids below are used by subject auto-assignment script: keep them -->
                         <div id="subjectSection" style="display:none">
-                            <label class="sx-l" for="subSearch">Subjects<span class="req">*</span></label>
+                            <label class="sx-l" for="subSearch">Inherited Class Subjects<span class="req">*</span></label>
                             <div class="sx-subbar">
                                 <input type="search" class="form-control form-control-sm" id="subSearch" placeholder="Search subjects…" aria-label="Search subjects">
                                 <button type="button" class="sx-mini" id="subAll">Select all</button>
@@ -317,7 +335,7 @@
                 <div class="sx-card sx-prev mb-0">
                     <div class="sx-ava" id="pvAva">?</div>
                     <h5 id="pvName">New student</h5>
-                    <div class="role" id="pvRole">Course not set yet</div>
+                    <div class="role" id="pvRole">Class &amp; section not set yet</div>
                     <dl>
                         <dt>Email</dt><dd id="pvEmail">-</dd>
                         <dt>Mobile</dt><dd id="pvPhone">-</dd>
@@ -374,11 +392,11 @@
 
             const LIST_URL = root.dataset.listUrl || '/admin/students/list';
             const DRAFT_KEY = 'sx.studentDraft';
-            const BASE = ['firstName', 'lastName', 'gender', 'dateOfBirth', 'email', 'phone', 'course', 'semester', 'admissionDate', 'address'];
+            const BASE = ['firstName', 'lastName', 'fatherName', 'motherName', 'gender', 'dateOfBirth', 'email', 'phone', 'className', 'section', 'admissionDate', 'address'];
             const SECTIONS = {
-                personal: ['firstName', 'lastName', 'gender', 'dateOfBirth'],
+                personal: ['firstName', 'lastName', 'fatherName', 'motherName', 'gender', 'dateOfBirth'],
                 contact:  ['email', 'phone'],
-                academic: ['course', 'semester', 'subjects'],
+                academic: ['className', 'section', 'subjects'],
                 other:    ['admissionDate', 'address']
             };
 
@@ -386,19 +404,77 @@
             const $$ = (s, c) => Array.from((c || root).querySelectorAll(s));
             const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
             const el = n => form.querySelector(`[name="${n}"]`);
-            const list = $('#subjectList'), section = $('#subjectSection'), course = $('#courseSelect');
+            const list = $('#subjectList'), section = $('#subjectSection'), classEl = $('#classNameSelect'), secEl = $('#sectionSelect'), schoolClassIdEl = $('#schoolClassId'), teacherPrevEl = $('#classTeacherPreview'), lookupNotice = $('#classLookupNotice');
             const subBoxes = () => $$('input[type="checkbox"]', list);
             const subChecked = () => subBoxes().filter(c => c.checked);
             const subVisible = () => section && getComputedStyle(section).display !== 'none';
             const subApplies = () => subVisible() && subBoxes().length > 0;
 
+            const escHtml = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            async function loadClassSubjects() {
+                const c = (classEl?.value || '').trim();
+                const s = (secEl?.value || '').trim();
+                if (!c || !s) {
+                    if (schoolClassIdEl) schoolClassIdEl.value = '';
+                    if (teacherPrevEl) teacherPrevEl.value = 'Auto-assigned';
+                    if (lookupNotice) lookupNotice.classList.add('d-none');
+                    if (list) list.innerHTML = '';
+                    if (section) section.style.display = 'none';
+                    update();
+                    return;
+                }
+                try {
+                    const res = await fetch(`/api/school-classes/lookup?className=${encodeURIComponent(c)}&section=${encodeURIComponent(s)}`);
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (data.found) {
+                        if (schoolClassIdEl) schoolClassIdEl.value = data.schoolClassId || '';
+                        if (teacherPrevEl) teacherPrevEl.value = data.teacherName || 'Admin / Unassigned';
+                        const subs = Array.isArray(data.subjects) ? data.subjects : [];
+                        if (subs.length) {
+                            if (lookupNotice) lookupNotice.classList.add('d-none');
+                            list.innerHTML = subs.map((sub, idx) => `
+                                <div class="col-md-6">
+                                    <label class="sx-opt w-100 justify-content-start">
+                                        <input type="checkbox" name="subjects" value="${escHtml(sub.subjectName)}" id="sub_auto_${idx}" checked>
+                                        <span><strong>${escHtml(sub.subjectName)}</strong> <small class="text-muted">(${escHtml(sub.subjectCode || '')})</small></span>
+                                    </label>
+                                </div>`).join('');
+                            section.style.display = '';
+                        } else {
+                            list.innerHTML = '';
+                            section.style.display = 'none';
+                            if (lookupNotice) {
+                                lookupNotice.innerHTML = `<i class="bi bi-info-circle me-1"></i><strong>${escHtml(data.displayLabel)}</strong> exists, but has no subjects mapped yet in Classes &amp; Subjects.`;
+                                lookupNotice.classList.remove('d-none');
+                            }
+                        }
+                    } else {
+                        if (schoolClassIdEl) schoolClassIdEl.value = '';
+                        if (teacherPrevEl) teacherPrevEl.value = 'Not configured yet';
+                        list.innerHTML = '';
+                        section.style.display = 'none';
+                        if (lookupNotice) {
+                            lookupNotice.innerHTML = `<i class="bi bi-exclamation-circle me-1"></i>No Class setup found for <strong>${escHtml(c)} (${escHtml(s)})</strong> yet. You can still save now and configure subjects later in <em>Classes &amp; Subjects</em>.`;
+                            lookupNotice.classList.remove('d-none');
+                        }
+                    }
+                    update();
+                } catch (err) {
+                    console.warn('Class subject lookup error', err);
+                }
+            }
+            window.__loadClassSubjects = loadClassSubjects;
+            classEl?.addEventListener('change', loadClassSubjects);
+            secEl?.addEventListener('change', loadClassSubjects);
+
             const val = n => {
                 if (n === 'subjects') return subChecked().length ? 'x' : '';
-                if (n === 'gender' || n === 'status' || n === 'semester') return form.querySelector(`input[name="${n}"]:checked`)?.value || '';
+                if (n === 'gender' || n === 'status') return form.querySelector(`input[name="${n}"]:checked`)?.value || '';
                 return (el(n)?.value || '').trim();
             };
             const setVal = (n, v) => {
-                if (n === 'gender' || n === 'status' || n === 'semester') { $$(`input[name="${n}"]`, form).forEach(r => { r.checked = (r.value === v); }); }
+                if (n === 'gender' || n === 'status') { $$(`input[name="${n}"]`, form).forEach(r => { r.checked = (r.value === v); }); }
                 else if (el(n)) el(n).value = v;
             };
             const store = {
@@ -409,10 +485,9 @@
 
             /* defaults / preselect */
             if (!val('status')) setVal('status', 'ACTIVE');
-            if (course.dataset.selected && !course.value) {
-                course.value = course.dataset.selected;
-                course.dispatchEvent(new Event('change', { bubbles:true }));   // lets your script load the subjects
-            }
+            if (classEl?.dataset.selected && !classEl.value) classEl.value = classEl.dataset.selected;
+            if (secEl?.dataset.selected && !secEl.value) secEl.value = secEl.dataset.selected;
+            if (classEl?.value && secEl?.value) loadClassSubjects();
 
             /* ===== toast ===== */
             const ICONS = { success:'bi-check-lg', error:'bi-exclamation-lg', info:'bi-info-lg' };
@@ -451,14 +526,14 @@
                 const phone = val('phone');
                 if (!phone) e.phone = { t:'error', m:'Mobile number is required.' };
                 else if (!/^\d{10}$/.test(phone)) e.phone = { t:'error', m:'Enter a 10-digit mobile number.' };
-                if (!val('course')) e.course = { t:'error', m:'Select a course.' };
-                if (!val('semester')) e.semester = { t:'error', m:'Select a semester.' };
+                if (!val('className')) e.className = { t:'error', m:'Select a class.' };
+                if (!val('section')) e.section = { t:'error', m:'Select a section.' };
 
                 const dob = parseDate(val('dateOfBirth')), adm = parseDate(val('admissionDate'));
                 if (dob) {
                     const age = ageOn(dob, today);
                     if (dob > today) e.dateOfBirth = { t:'error', m:'Date of birth cannot be in the future.' };
-                    else if (age < 14 || age > 60) e.dateOfBirth = { t:'warn', m:`This makes the student ${age} years old. Please double-check.` };
+                    else if (age < 3 || age > 25) e.dateOfBirth = { t:'warn', m:`This makes the student ${age} years old. Please double-check.` };
                 }
                 if (adm) {
                     if (dob && adm < dob) e.admissionDate = { t:'error', m:'Admission date is before the date of birth.' };
@@ -496,8 +571,8 @@
                 ava.textContent = ((fn[0] || '') + (ln[0] || '')).toUpperCase() || '?';
                 ava.style.background = full ? `hsl(${hue(full)} 55% 42%)` : '#94a3b8';
                 $('#pvName').textContent = full || 'New student';
-                const cText = course.value ? course.options[course.selectedIndex].text : '';
-                $('#pvRole').textContent = [cText, val('semester') ? val('semester') + ' semester' : ''].filter(Boolean).join(', ') || 'Course not set yet';
+                const cText = classEl && classEl.value ? classEl.options[classEl.selectedIndex].text : '';
+                $('#pvRole').textContent = [cText ? 'Class ' + cText : '', val('section') ? 'Section ' + val('section') : ''].filter(Boolean).join(', ') || 'Class & section not set yet';
                 $('#pvEmail').textContent = val('email') || '-';
                 $('#pvPhone').textContent = val('phone') ? '+91 ' + val('phone') : '-';
                 const nSub = subChecked().length;
@@ -557,7 +632,7 @@
                 if (d.length > 10) d = d.slice(-10);
                 e.target.value = d;
             });
-            ['firstName', 'lastName'].forEach(n => el(n).addEventListener('blur', e => {
+            ['firstName', 'lastName', 'fatherName', 'motherName'].forEach(n => el(n)?.addEventListener('blur', e => {
                 e.target.value = e.target.value.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
                 update();
             }));
@@ -590,7 +665,7 @@
                     const d = draft.data;
                     BASE.concat('status').forEach(n => setVal(n, d[n] || (n === 'status' ? 'ACTIVE' : '')));
                     pendingSubjects = d.subjects || [];
-                    course.dispatchEvent(new Event('change', { bubbles:true }));   // your script re-renders the subject list
+                    loadClassSubjects();
                     $('#sxDraftBanner').hidden = true; update();
                     toast('success', 'Draft restored', 'Review the details and save when ready.');
                 });
@@ -605,10 +680,46 @@
             form.addEventListener('reset', () => {
                 setTimeout(() => {
                     touched.clear(); submitted = false; setVal('status', 'ACTIVE');
-                    course.dispatchEvent(new Event('change', { bubbles:true }));
+                    loadClassSubjects();
                     update(); store.del(DRAFT_KEY);
                 }, 0);
             });
+
+            const avaEl = $('#pvAva');
+            const photoInput = document.getElementById('photoUrl');
+            const photoFile = document.getElementById('photoFileInput');
+            if (photoInput) {
+                photoInput.addEventListener('input', () => {
+                    const url = photoInput.value.trim();
+                    if (url) {
+                        avaEl.innerHTML = `<img src="${url.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.remove()">`;
+                    } else {
+                        update();
+                    }
+                });
+            }
+            if (photoFile && photoInput) {
+                photoFile.addEventListener('change', e => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = ev => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const max = 220;
+                            const scale = Math.min(1, max / Math.max(img.width, img.height));
+                            const c = document.createElement('canvas');
+                            c.width = Math.round(img.width * scale);
+                            c.height = Math.round(img.height * scale);
+                            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                            photoInput.value = c.toDataURL('image/jpeg', 0.8);
+                            photoInput.dispatchEvent(new Event('input', { bubbles: true }));
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
 
             /* ===== steps / scrollspy ===== */
             const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -128,15 +128,55 @@
             .nt-toast:hover .nt-bar { animation-play-state: paused; }
             @keyframes ntBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-            /* ---- Composer cards (admin / teacher legacy forms) ---- */
-            body.dark-mode #adminNotificationComposer, body.dark #adminNotificationComposer,
-            body.dark-mode #teacherNotificationComposer, body.dark #teacherNotificationComposer { background: #0f172a; color: #e2e8f0; }
-            body.dark-mode #adminNotificationComposer .card-header, body.dark #adminNotificationComposer .card-header,
-            body.dark-mode #teacherNotificationComposer .card-header, body.dark #teacherNotificationComposer .card-header { background: #1e293b !important; border-color: #334155; }
-            body.dark-mode #adminNotificationComposer .form-control, body.dark-mode #adminNotificationComposer .form-select,
-            body.dark-mode #teacherNotificationComposer .form-control, body.dark-mode #teacherNotificationComposer .form-select,
-            body.dark #adminNotificationComposer .form-control, body.dark #adminNotificationComposer .form-select,
-            body.dark #teacherNotificationComposer .form-control, body.dark #teacherNotificationComposer .form-select { background: #1e293b; border-color: #334155; color: #f8fafc; }
+            /* ---- Teacher-style Composer (.nf-*) for Admin & Portal ---- */
+            #adminNotificationComposer, #teacherNotificationComposer {
+                --nt-bg: var(--surface, #ffffff);
+                --nt-bg2: var(--surface-2, var(--bg, #f1f5f9));
+                --nt-text: var(--text, #0f172a);
+                --nt-muted: var(--muted, #64748b);
+                --nt-border: var(--border, var(--line, #e2e8f0));
+                --nt-primary: var(--primary, #4f46e5);
+                --nt-primary2: var(--primary-2, #7c3aed);
+                --nt-primary-ink: var(--primary-ink, #4f46e5);
+                color: var(--nt-text);
+            }
+            body.dark-mode #adminNotificationComposer, body.dark #adminNotificationComposer, [data-bs-theme="dark"] #adminNotificationComposer,
+            body.dark-mode #teacherNotificationComposer, body.dark #teacherNotificationComposer, [data-bs-theme="dark"] #teacherNotificationComposer {
+                --nt-bg: var(--surface, #121a2b);
+                --nt-bg2: var(--surface-2, #18223c);
+                --nt-text: var(--text, #e7ebf7);
+                --nt-muted: var(--muted, #93a0bd);
+                --nt-border: var(--border, var(--line, #223050));
+                --nt-primary-ink: #a5b4fc;
+            }
+            #adminNotificationComposer .nf-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+            @media (max-width: 900px) { #adminNotificationComposer .nf-grid { grid-template-columns: 1fr; } }
+            #adminNotificationComposer .nf-card { background: var(--nt-bg); border: 1px solid var(--nt-border); border-radius: 18px; padding: 20px; margin-bottom: 16px; box-shadow: 0 10px 30px rgba(15,23,42,.06); }
+            #adminNotificationComposer .nf-h { display: flex; align-items: center; gap: 10px; font-weight: 800; margin-bottom: 14px; font-size: 1rem; color: var(--nt-text); }
+            #adminNotificationComposer .nf-step { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-size: .8rem; background: linear-gradient(135deg, var(--nt-primary), var(--nt-primary2)); flex: none; }
+            #adminNotificationComposer .nf-seg { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+            #adminNotificationComposer .nf-seg button { flex: 1 1 135px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--nt-border); background: var(--nt-bg2); color: var(--nt-muted); font-weight: 600; font-size: .85rem; transition: .18s; cursor: pointer; }
+            #adminNotificationComposer .nf-seg button:hover { color: var(--nt-text); }
+            #adminNotificationComposer .nf-seg button.active { background: rgba(79,70,229,.12); border-color: var(--nt-primary); color: var(--nt-primary-ink); box-shadow: 0 0 0 3px rgba(79,70,229,.12); }
+            #adminNotificationComposer .nf-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.35); font-size: .85rem; margin-bottom: 6px; color: var(--nt-text); }
+            #adminNotificationComposer .nf-note i { color: #d97706; margin-top: 2px; }
+            #adminNotificationComposer .nf-tpls { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+            #adminNotificationComposer .nf-tpls button { border: 1px dashed var(--nt-border); background: var(--nt-bg2); color: var(--nt-muted); border-radius: 99px; padding: 5px 12px; font-size: .78rem; font-weight: 600; transition: .15s; cursor: pointer; }
+            #adminNotificationComposer .nf-tpls button:hover { color: var(--nt-primary-ink); border-color: var(--nt-primary); }
+            #adminNotificationComposer .nf-meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 4px; font-size: .76rem; color: var(--nt-muted); min-height: 20px; }
+            #adminNotificationComposer .nf-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+            #adminNotificationComposer .nf-prev { display: flex; gap: 12px; padding: 14px; border-radius: 14px; background: var(--nt-bg2); border: 1px solid var(--nt-border); border-left: 4px solid var(--nt-primary); }
+            #adminNotificationComposer .nf-prev-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #fff; flex: none; background: linear-gradient(135deg, var(--nt-primary), var(--nt-primary2)); }
+            #adminNotificationComposer .nf-prev-t { font-weight: 700; font-size: .92rem; word-break: break-word; color: var(--nt-text); }
+            #adminNotificationComposer .nf-prev-m { font-size: .84rem; color: var(--nt-muted); margin-top: 3px; white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow: auto; }
+            #adminNotificationComposer .nf-prev-f { font-size: .72rem; color: var(--nt-muted); margin-top: 8px; }
+            #adminNotificationComposer .nf-hist { padding: 10px 0; border-bottom: 1px solid var(--nt-border); display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+            #adminNotificationComposer .nf-hist:last-child { border-bottom: 0; padding-bottom: 0; }
+            #adminNotificationComposer .nf-hist .t { font-weight: 600; font-size: .86rem; color: var(--nt-text); }
+            #adminNotificationComposer .btn-primary-grad { background: linear-gradient(135deg, var(--nt-primary), var(--nt-primary2)); border: 0; color: #fff; font-weight: 600; border-radius: 11px; padding: 9px 18px; }
+            #adminNotificationComposer .btn-primary-grad:hover { filter: brightness(1.06); color: #fff; }
+            #adminNotificationComposer .eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--nt-muted); }
+            #adminNotificationComposer .form-control, #adminNotificationComposer .form-select { background: var(--nt-bg); border-color: var(--nt-border); color: var(--nt-text); border-radius: 11px; }
 
             @media (prefers-reduced-motion: reduce) { .nt-bell.ring i, .nt-live i, .nt-toast, .nt-skel i { animation: none !important; } }
         </style>
@@ -245,61 +285,123 @@
     <!-- =====================================================
          ADMIN NOTIFICATION COMPOSER (SEND TO ALL / TARGETED)
          ===================================================== -->
-    <div th:fragment="adminSender" class="card shadow border-0 rounded-4 mb-4" id="adminNotificationComposer">
+    <div th:fragment="adminSender" class="mb-4" id="adminNotificationComposer">
         <th:block th:replace="~{admin/notification-widgets :: notificationStyles}"></th:block>
-        <div class="card-header py-3 text-white" style="background: linear-gradient(135deg, #1e40af, #3b82f6);">
-            <h5 class="mb-0 fw-bold"><i class="bi bi-megaphone-fill me-2"></i>Create Notification</h5>
-        </div>
-        <div class="card-body p-4">
-            <form id="adminNotificationForm">
-                <div class="row g-3">
-                    <div class="col-md-8">
-                        <label class="form-label fw-semibold">Title</label>
-                        <input type="text" id="adminNotificationTitle" class="form-control" placeholder="Notification Title (e.g., Campus Notice, Exam Schedule)" maxlength="255">
+        <form id="adminNotificationForm" novalidate>
+            <select id="adminNotificationAudience" class="d-none" required onchange="handleAdminAudienceChange(this.value)">
+                <option value="ALL" selected>All Students &amp; Teachers</option>
+                <option value="ALL_STUDENTS">All Students</option>
+                <option value="ALL_TEACHERS">All Teachers</option>
+                <option value="CLASS_SECTION">A Specific Class &amp; Section</option>
+                <option value="SPECIFIC_STUDENT">A Specific Student</option>
+                <option value="SPECIFIC_TEACHER">A Specific Teacher</option>
+            </select>
+
+            <div class="nf-grid">
+                <div>
+                    <div class="nf-card">
+                        <div class="nf-h"><span class="nf-step">1</span> Who should receive it?</div>
+                        <div class="nf-seg" id="adminNfScope">
+                            <button type="button" class="active" data-admin-scope="ALL"><i class="bi bi-broadcast"></i> Everyone</button>
+                            <button type="button" data-admin-scope="ALL_STUDENTS"><i class="bi bi-mortarboard"></i> All Students</button>
+                            <button type="button" data-admin-scope="ALL_TEACHERS"><i class="bi bi-person-workspace"></i> All Teachers</button>
+                            <button type="button" data-admin-scope="CLASS_SECTION"><i class="bi bi-diagram-3"></i> Specific Class</button>
+                            <button type="button" data-admin-scope="SPECIFIC_STUDENT"><i class="bi bi-person"></i> Specific Student</button>
+                            <button type="button" data-admin-scope="SPECIFIC_TEACHER"><i class="bi bi-person-badge"></i> Specific Teacher</button>
+                        </div>
+
+                        <div id="adminNfBroadcastNote" class="nf-note">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            <span id="adminNfBroadcastText">This will be sent to <b>every student and every teacher</b> across the school.</span>
+                        </div>
+
+                        <div class="d-none mt-2" id="specificCourseBox">
+                            <label class="form-label small fw-semibold">Class &amp; Section <span class="text-danger">*</span></label>
+                            <select id="adminSpecificCourseSelect" class="form-select">
+                                <option value="">Loading classes...</option>
+                            </select>
+                        </div>
+
+                        <div class="d-none mt-2" id="specificStudentBox">
+                            <label class="form-label small fw-semibold">Student <span class="text-danger">*</span></label>
+                            <select id="adminSpecificStudentSelect" class="form-select">
+                                <option value="">Loading students...</option>
+                            </select>
+                        </div>
+
+                        <div class="d-none mt-2" id="specificTeacherBox">
+                            <label class="form-label small fw-semibold">Teacher <span class="text-danger">*</span></label>
+                            <select id="adminSpecificTeacherSelect" class="form-select">
+                                <option value="">Loading teachers...</option>
+                            </select>
+                        </div>
                     </div>
 
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Send To <span class="text-danger">*</span></label>
-                        <select id="adminNotificationAudience" class="form-select" required onchange="handleAdminAudienceChange(this.value)">
-                            <option value="ALL">All Students &amp; Teachers</option>
-                            <option value="STUDENTS">All Students</option>
-                            <option value="TEACHERS">All Teachers</option>
-                            <option value="SPECIFIC_STUDENT">A Specific Student</option>
-                            <option value="SPECIFIC_TEACHER">A Specific Teacher</option>
-                        </select>
-                    </div>
+                    <div class="nf-card">
+                        <div class="nf-h"><span class="nf-step">2</span> Write your message</div>
+                        <div class="nf-tpls" id="adminNfTpls">
+                            <button type="button" data-admin-tpl="campus">Campus Notice</button>
+                            <button type="button" data-admin-tpl="exam">Exam Schedule</button>
+                            <button type="button" data-admin-tpl="holiday">Holiday Notice</button>
+                            <button type="button" data-admin-tpl="ptm">PTM Notice</button>
+                            <button type="button" data-admin-tpl="fee">Fee / Circular</button>
+                        </div>
 
-                    <div class="col-md-12 d-none" id="specificStudentBox">
-                        <label class="form-label fw-semibold">Select Student</label>
-                        <select id="adminSpecificStudentSelect" class="form-select">
-                            <option value="">Loading students...</option>
-                        </select>
-                    </div>
+                        <label for="adminNotificationTitle" class="form-label small fw-semibold">Title <span class="text-muted fw-normal">(optional)</span></label>
+                        <input type="text" id="adminNotificationTitle" class="form-control" maxlength="120" placeholder="e.g. Exam schedule announcement" autocomplete="off">
+                        <div class="nf-meta">
+                            <span></span>
+                            <span id="adminTitleCnt">0/120</span>
+                        </div>
 
-                    <div class="col-md-12 d-none" id="specificTeacherBox">
-                        <label class="form-label fw-semibold">Select Teacher</label>
-                        <select id="adminSpecificTeacherSelect" class="form-select">
-                            <option value="">Loading teachers...</option>
-                        </select>
-                    </div>
+                        <label for="adminNotificationMessage" class="form-label small fw-semibold mt-1">Message <span class="text-danger">*</span></label>
+                        <textarea id="adminNotificationMessage" class="form-control" rows="5" maxlength="1000" required placeholder="Write the announcement message..."></textarea>
+                        <div class="nf-meta">
+                            <span></span>
+                            <span id="adminMsgCnt">0/1000</span>
+                        </div>
 
-                    <div class="col-12">
-                        <label class="form-label fw-semibold">Message <span class="text-danger">*</span></label>
-                        <textarea id="adminNotificationMessage" class="form-control" rows="3" maxlength="1000" required placeholder="Write the announcement message..."></textarea>
-                    </div>
+                        <div class="nf-actions">
+                            <span class="text-muted small"><i class="bi bi-keyboard me-1"></i> Ctrl + Enter to send</span>
+                            <div class="d-flex gap-2">
+                                <button type="button" id="adminResetBtn" class="btn btn-outline-secondary rounded-pill px-3">Clear</button>
+                                <button type="submit" id="adminSendBtn" class="btn btn-primary-grad px-4">
+                                    <span id="adminSendSpinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+                                    <i class="bi bi-send me-1" id="adminSendIcon"></i> Send notification
+                                </button>
+                            </div>
+                        </div>
 
-                    <div class="col-12 d-flex align-items-center justify-content-end gap-2 pt-2">
-                        <button type="reset" class="btn btn-outline-secondary px-4 rounded-pill">Cancel</button>
-                        <button type="submit" id="adminSendBtn" class="btn btn-primary px-4 rounded-pill fw-semibold">
-                            <span id="adminSendSpinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
-                            <i class="bi bi-send me-1" id="adminSendIcon"></i> Send Notification
-                        </button>
+                        <div id="adminNotificationAlert" class="alert mt-3 py-2 px-3 mb-0 d-none"></div>
                     </div>
                 </div>
 
-                <div id="adminNotificationAlert" class="alert mt-3 py-2 px-3 mb-0 d-none"></div>
-            </form>
-        </div>
+                <div>
+                    <div class="nf-card">
+                        <div class="eyebrow mb-2">Live preview</div>
+                        <div class="nf-prev">
+                            <div class="nf-prev-ic"><i class="bi bi-bell-fill"></i></div>
+                            <div style="min-width:0;flex:1">
+                                <div class="nf-prev-t" id="adminPvTitle">Announcement</div>
+                                <div class="nf-prev-m" id="adminPvMsg" style="opacity:.6">Your message will appear here.</div>
+                                <div class="nf-prev-f">From <b>Administration</b> &middot; Just now</div>
+                            </div>
+                        </div>
+                        <div class="text-muted small mt-3" id="adminPvTo"><i class="bi bi-send me-1"></i> To: <b>Every student and every teacher</b></div>
+                    </div>
+
+                    <div class="nf-card">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="eyebrow mb-0">Recently sent</div>
+                            <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none" onclick="window.loadAdminSentHistory && window.loadAdminSentHistory()">
+                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                            </button>
+                        </div>
+                        <div id="adminSentHistoryList" class="small text-muted">Loading sent announcements...</div>
+                    </div>
+                </div>
+            </div>
+        </form>
         <th:block th:replace="~{admin/notification-widgets :: notificationScripts}"></th:block>
     </div>
 
@@ -368,6 +470,9 @@
         <script>
             (function() {
                 if (window.__notificationScriptLoaded) {
+                    if (typeof window.rebindNotificationComposers === 'function') {
+                        window.rebindNotificationComposers();
+                    }
                     return;
                 }
                 window.__notificationScriptLoaded = true;
@@ -423,6 +528,10 @@
                 function playNotificationSound() {
                     const dashboardMuted = (typeof soundOn !== 'undefined') && soundOn === false;
                     if (!soundEnabled || dashboardMuted) return;
+                    if (window.EduUI && typeof window.EduUI.playMessageSound === 'function') {
+                        window.EduUI.playMessageSound('message');
+                        return;
+                    }
                     const Ctx = window.AudioContext || window.webkitAudioContext;
                     if (!Ctx) return;
                     try {
@@ -492,8 +601,8 @@
                 }
                 function senderName(n) {
                     const name = String((n && n.senderName) || '').trim();
-                    if (name) return name;
-                    return roleOf(n) === 'teacher' ? 'Teacher' : 'Administrator';
+                    if (name && !/^(TEAC|TCH|ADM|STU)\d+$/i.test(name) && !/^null(\s+null)?$/i.test(name)) return name;
+                    return roleOf(n) === 'teacher' ? 'Teacher' : 'Administration';
                 }
                 function roleLabel(n) {
                     const r = roleOf(n);
@@ -725,6 +834,28 @@
                     renderNotifications(currentNotifications);
                 }
 
+                function getContextTeacherId() {
+                    const input = document.getElementById('teacherId');
+                    if (input && input.value) return input.value;
+                    const match = window.location.pathname.match(/\/teacher\/(?:dashboard|attendance|grades)\/(\d+)/);
+                    return match ? match[1] : null;
+                }
+
+                function getContextStudentId() {
+                    const input = document.getElementById('rawStudentId');
+                    if (input && input.value) return input.value;
+                    const match = window.location.pathname.match(/\/student\/(?:dashboard|profile|attendance)\/(\d+)/);
+                    return match ? match[1] : null;
+                }
+
+                function withContextQuery(url) {
+                    const tid = getContextTeacherId();
+                    const sid = tid ? null : getContextStudentId();
+                    if (tid) return url + (url.indexOf('?') === -1 ? '?' : '&') + 'teacherId=' + encodeURIComponent(tid);
+                    if (sid) return url + (url.indexOf('?') === -1 ? '?' : '&') + 'studentId=' + encodeURIComponent(sid);
+                    return url;
+                }
+
                 function connectNotificationStream() {
                     if (typeof EventSource === 'undefined') return;
                     if (eventSource) {
@@ -732,7 +863,7 @@
                         eventSource = null;
                     }
                     try {
-                        eventSource = new EventSource(getNotificationApiUrl('/api/notifications/stream'));
+                        eventSource = new EventSource(withContextQuery(getNotificationApiUrl('/api/notifications/stream')));
 
                         eventSource.addEventListener('init', function() {
                             sseOpen = true;
@@ -786,7 +917,7 @@
                     }
 
                     try {
-                        const res = await fetch(getNotificationApiUrl('/api/notifications/mine'), { credentials: 'same-origin' });
+                        const res = await fetch(withContextQuery(getNotificationApiUrl('/api/notifications/mine')), { credentials: 'same-origin' });
                         if (!res.ok) {
                             if (!initialized) showErrorState();
                             return;
@@ -815,7 +946,7 @@
                         renderNotifications(currentNotifications);
                     }
                     try {
-                        const res = await fetch(getNotificationApiUrl('/api/notifications/' + id + '/read'), {
+                        const res = await fetch(withContextQuery(getNotificationApiUrl('/api/notifications/' + id + '/read')), {
                             method: 'PATCH',
                             headers: csrfHeaders(false),
                             credentials: 'same-origin'
@@ -844,7 +975,7 @@
                     renderNotifications(currentNotifications);
 
                     try {
-                        const res = await fetch(getNotificationApiUrl('/api/notifications/mark-all-read'), {
+                        const res = await fetch(withContextQuery(getNotificationApiUrl('/api/notifications/mark-all-read')), {
                             method: 'POST',
                             headers: csrfHeaders(true),
                             credentials: 'same-origin'
@@ -871,8 +1002,8 @@
                     }
                     const mainContent = document.getElementById("mainContent");
                     if (mainContent && typeof loadPage === 'function') {
-                        const notifLink = document.querySelector('a[data-tooltip="Notifications"], a[onclick*="/admin/notifications"]');
-                        loadPage('/admin/notifications', notifLink);
+                        const notifLink = document.querySelector('a[data-tooltip="Notifications"], a[onclick*="toggleAdminNotifications"], a[onclick*="/admin/notifications"]');
+                        loadPage('/admin/notifications/inbox', notifLink);
                     } else {
                         const fullWidget = document.getElementById("notificationWidget") || document.getElementById("notificationInboxCard") || document.getElementById("studentNotificationWrapper");
                         if (fullWidget) {
@@ -972,31 +1103,139 @@
                     }
                 });
 
-                /* ---------- Admin composer ---------- */
+                /* ---------- Admin composer (Teacher-style .nf-* UI) ---------- */
+                const ADMIN_TEMPLATES = {
+                    campus: { title: 'Campus Notice', msg: 'Dear Teachers and Students, please take note of the important update regarding upcoming school activities.' },
+                    exam: { title: 'Exam Schedule Update', msg: 'The upcoming assessment schedule has been published. Students are advised to prepare accordingly and arrive 15 minutes early.' },
+                    holiday: { title: 'Holiday Notice', msg: 'Please be informed that the school will remain closed on the scheduled holiday. Regular classes will resume the next working day.' },
+                    ptm: { title: 'Parent-Teacher Meeting (PTM)', msg: 'Parents and guardians are cordially invited to attend the upcoming Parent-Teacher Meeting to review student progress and attendance.' },
+                    fee: { title: 'Important Circular', msg: 'Kindly ensure all required school formalities and submissions are completed before the scheduled due date.' }
+                };
+
+                function adminAudienceLabel(val) {
+                    if (val === 'ALL_STUDENTS') return 'Every student in the school';
+                    if (val === 'ALL_TEACHERS') return 'Every teacher in the school';
+                    if (val === 'CLASS_SECTION' || val === 'COURSE') {
+                        const sel = document.getElementById('adminSpecificCourseSelect');
+                        const txt = sel && sel.selectedIndex > 0 ? sel.options[sel.selectedIndex].text : '';
+                        return txt || 'Select a class & section';
+                    }
+                    if (val === 'SPECIFIC_STUDENT') {
+                        const sel = document.getElementById('adminSpecificStudentSelect');
+                        const txt = sel && sel.selectedIndex > 0 ? sel.options[sel.selectedIndex].text : '';
+                        return txt || 'Select a student';
+                    }
+                    if (val === 'SPECIFIC_TEACHER') {
+                        const sel = document.getElementById('adminSpecificTeacherSelect');
+                        const txt = sel && sel.selectedIndex > 0 ? sel.options[sel.selectedIndex].text : '';
+                        return txt || 'Select a teacher';
+                    }
+                    return 'Every student and every teacher';
+                }
+
+                function updateAdminPreview() {
+                    const tEl = document.getElementById('adminNotificationTitle');
+                    const mEl = document.getElementById('adminNotificationMessage');
+                    const aEl = document.getElementById('adminNotificationAudience');
+                    if (!tEl || !mEl || !aEl) return;
+
+                    const t = tEl.value.trim();
+                    const m = mEl.value.trim();
+                    const tCnt = document.getElementById('adminTitleCnt');
+                    const mCnt = document.getElementById('adminMsgCnt');
+                    if (tCnt) tCnt.textContent = tEl.value.length + '/120';
+                    if (mCnt) mCnt.textContent = mEl.value.length + '/1000';
+
+                    const pvT = document.getElementById('adminPvTitle');
+                    const pvM = document.getElementById('adminPvMsg');
+                    const pvTo = document.getElementById('adminPvTo');
+                    if (pvT) pvT.textContent = t || 'Announcement';
+                    if (pvM) {
+                        pvM.textContent = m || 'Your message will appear here.';
+                        pvM.style.opacity = m ? '1' : '.6';
+                    }
+                    if (pvTo) {
+                        pvTo.innerHTML = '<i class="bi bi-send me-1"></i> To: <b>' + escapeHtml(adminAudienceLabel(aEl.value)) + '</b>';
+                    }
+                }
+
                 window.handleAdminAudienceChange = function handleAdminAudienceChange(val) {
+                    const audSel = document.getElementById('adminNotificationAudience');
+                    if (audSel && audSel.value !== val) audSel.value = val;
+
+                    document.querySelectorAll('#adminNfScope button[data-admin-scope]').forEach(function(btn) {
+                        btn.classList.toggle('active', btn.dataset.adminScope === val);
+                    });
+
                     const studentBox = document.getElementById('specificStudentBox');
                     const teacherBox = document.getElementById('specificTeacherBox');
+                    const courseBox = document.getElementById('specificCourseBox');
+                    const broadcastNote = document.getElementById('adminNfBroadcastNote');
+                    const broadcastText = document.getElementById('adminNfBroadcastText');
+
+                    const isClass = (val === 'CLASS_SECTION' || val === 'COURSE');
+                    const isBroadcast = (val === 'ALL' || val === 'ALL_STUDENTS' || val === 'ALL_TEACHERS');
                     if (studentBox) studentBox.classList.toggle('d-none', val !== 'SPECIFIC_STUDENT');
                     if (teacherBox) teacherBox.classList.toggle('d-none', val !== 'SPECIFIC_TEACHER');
+                    if (courseBox) courseBox.classList.toggle('d-none', !isClass);
+                    if (broadcastNote) broadcastNote.classList.toggle('d-none', !isBroadcast);
+                    if (broadcastText && isBroadcast) {
+                        broadcastText.innerHTML = val === 'ALL_STUDENTS'
+                            ? 'This will be sent to <b>every student</b> across all classes.'
+                            : val === 'ALL_TEACHERS'
+                                ? 'This will be sent to <b>every faculty member</b>.'
+                                : 'This will be sent to <b>every student and every teacher</b> across the school.';
+                    }
 
                     if (val === 'SPECIFIC_STUDENT') loadAdminStudentsDropdown();
                     if (val === 'SPECIFIC_TEACHER') loadAdminTeachersDropdown();
+                    if (isClass) loadAdminCoursesDropdown();
+                    updateAdminPreview();
                 };
+
+                async function loadAdminCoursesDropdown() {
+                    const select = document.getElementById('adminSpecificCourseSelect');
+                    if (!select || (select.options.length > 1 && select.options[1].value)) return;
+                    try {
+                        const res = await fetch(getNotificationApiUrl('/admin/classes/list-json'), { credentials: 'same-origin' });
+                        if (res.ok) {
+                            const classes = await res.json();
+                            select.innerHTML = '<option value="">-- Choose a class &amp; section --</option>';
+                            if (!classes.length) {
+                                select.innerHTML = '<option value="">No classes created yet</option>';
+                                return;
+                            }
+                            classes.forEach(function(c) {
+                                const opt = document.createElement('option');
+                                opt.value = c.id;
+                                const label = c.displayLabel || ((c.className || '') + (c.section ? ' (' + c.section + ')' : ''));
+                                const extra = (c.teacherName ? ' · ' + c.teacherName : '') + ' (' + (c.studentCount ?? 0) + ' students)';
+                                opt.textContent = label + extra;
+                                select.appendChild(opt);
+                            });
+                            updateAdminPreview();
+                        }
+                    } catch (e) {
+                        console.error("Classes dropdown load error:", e);
+                    }
+                }
 
                 async function loadAdminStudentsDropdown() {
                     const select = document.getElementById('adminSpecificStudentSelect');
-                    if (!select || select.options.length > 1) return;
+                    if (!select || (select.options.length > 1 && select.options[1].value)) return;
                     try {
-                        const res = await fetch(getNotificationApiUrl('/admin/students/list-json'));
+                        const res = await fetch(getNotificationApiUrl('/admin/students/list-json'), { credentials: 'same-origin' });
                         if (res.ok) {
                             const students = await res.json();
                             select.innerHTML = '<option value="">-- Choose a student --</option>';
                             students.forEach(function(s) {
                                 const opt = document.createElement('option');
                                 opt.value = s.id;
-                                opt.textContent = s.name + ' (' + s.studentId + ') - ' + (s.course || '');
+                                const clsLabel = s.className ? (s.className + (s.section ? ' (' + s.section + ')' : '')) : (s.course || '');
+                                opt.textContent = s.name + ' (' + s.studentId + ')' + (clsLabel ? ' - ' + clsLabel : '');
                                 select.appendChild(opt);
                             });
+                            updateAdminPreview();
                         }
                     } catch (e) {
                         console.error("Students dropdown load error:", e);
@@ -1005,9 +1244,9 @@
 
                 async function loadAdminTeachersDropdown() {
                     const select = document.getElementById('adminSpecificTeacherSelect');
-                    if (!select || select.options.length > 1) return;
+                    if (!select || (select.options.length > 1 && select.options[1].value)) return;
                     try {
-                        const res = await fetch(getNotificationApiUrl('/admin/teachers/list-json'));
+                        const res = await fetch(getNotificationApiUrl('/admin/teachers/list-json'), { credentials: 'same-origin' });
                         if (res.ok) {
                             const teachers = await res.json();
                             select.innerHTML = '<option value="">-- Choose a teacher --</option>';
@@ -1017,16 +1256,111 @@
                                 opt.textContent = (t.name || (t.firstName + ' ' + t.lastName)) + ' (' + t.teacherId + ') - ' + (t.department || '');
                                 select.appendChild(opt);
                             });
+                            updateAdminPreview();
                         }
                     } catch (e) {
                         console.error("Teachers dropdown load error:", e);
                     }
                 }
 
+                let cachedAdminSent = [];
+                window.loadAdminSentHistory = async function loadAdminSentHistory() {
+                    const box = document.getElementById('adminSentHistoryList');
+                    if (!box) return;
+                    try {
+                        const res = await fetch(getNotificationApiUrl('/api/notifications/admin/sent'), { credentials: 'same-origin' });
+                        if (!res.ok) {
+                            box.innerHTML = '<div class="text-muted small">Could not load sent history.</div>';
+                            return;
+                        }
+                        const list = await res.json();
+                        cachedAdminSent = Array.isArray(list) ? list : [];
+                        if (!cachedAdminSent.length) {
+                            box.innerHTML = '<div class="text-muted small py-2">Announcements you post will appear here so you can review or reuse them.</div>';
+                            return;
+                        }
+                        box.innerHTML = cachedAdminSent.slice(0, 8).map(function(n, idx) {
+                            const target = n.targetClassName
+                                ? ('Class ' + n.targetClassName + (n.targetSection ? ' (' + n.targetSection + ')' : ''))
+                                : (n.targetRole || 'ALL');
+                            const when = formatSmartTime(n.createdAt, n.formattedTime);
+                            return '<div class="nf-hist">' +
+                                '<div class="flex-grow-1" style="min-width:0">' +
+                                    '<div class="t">' + escapeHtml(n.title || 'Announcement') + '</div>' +
+                                    '<div class="text-muted small text-truncate">' + escapeHtml(n.message || '') + '</div>' +
+                                    '<div class="text-muted mt-1" style="font-size:11px"><span class="badge bg-primary-subtle text-primary border me-1">' + escapeHtml(target) + '</span>' + escapeHtml(when) + '</div>' +
+                                '</div>' +
+                                '<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0" data-admin-reuse="' + idx + '" style="font-size:11px">Reuse</button>' +
+                            '</div>';
+                        }).join('');
+                    } catch (e) {
+                        box.innerHTML = '<div class="text-danger small">Unable to load sent announcements.</div>';
+                    }
+                };
+
                 function setupAdminForm() {
                     const form = document.getElementById('adminNotificationForm');
-                    if (!form || form.dataset.listenerAttached) return;
+                    if (!form) return;
+                    window.loadAdminSentHistory();
+                    if (form.dataset.listenerAttached) {
+                        updateAdminPreview();
+                        return;
+                    }
                     form.dataset.listenerAttached = "true";
+
+                    form.addEventListener('click', function(e) {
+                        const scopeBtn = e.target.closest('button[data-admin-scope]');
+                        if (scopeBtn) {
+                            window.handleAdminAudienceChange(scopeBtn.dataset.adminScope);
+                            return;
+                        }
+                        const tplBtn = e.target.closest('button[data-admin-tpl]');
+                        if (tplBtn) {
+                            const tpl = ADMIN_TEMPLATES[tplBtn.dataset.adminTpl];
+                            if (tpl) {
+                                document.getElementById('adminNotificationTitle').value = tpl.title;
+                                document.getElementById('adminNotificationMessage').value = tpl.msg;
+                                updateAdminPreview();
+                                document.getElementById('adminNotificationMessage').focus();
+                            }
+                            return;
+                        }
+                        const reuseBtn = e.target.closest('button[data-admin-reuse]');
+                        if (reuseBtn) {
+                            const item = cachedAdminSent[Number(reuseBtn.dataset.adminReuse)];
+                            if (item) {
+                                document.getElementById('adminNotificationTitle').value = item.title || '';
+                                document.getElementById('adminNotificationMessage').value = item.message || '';
+                                updateAdminPreview();
+                                document.getElementById('adminNotificationMessage').focus();
+                            }
+                            return;
+                        }
+                        if (e.target.closest('#adminResetBtn')) {
+                            form.reset();
+                            document.getElementById('adminNotificationAlert')?.classList.add('d-none');
+                            window.handleAdminAudienceChange('ALL');
+                        }
+                    });
+
+                    form.addEventListener('input', function(e) {
+                        if (e.target.id === 'adminNotificationTitle' || e.target.id === 'adminNotificationMessage') {
+                            updateAdminPreview();
+                        }
+                    });
+
+                    form.addEventListener('change', function(e) {
+                        if (e.target.id === 'adminSpecificCourseSelect' || e.target.id === 'adminSpecificStudentSelect' || e.target.id === 'adminSpecificTeacherSelect') {
+                            updateAdminPreview();
+                        }
+                    });
+
+                    form.addEventListener('keydown', function(e) {
+                        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                            e.preventDefault();
+                            form.requestSubmit();
+                        }
+                    });
 
                     form.addEventListener('submit', async function(e) {
                         e.preventDefault();
@@ -1035,41 +1369,73 @@
                         const icon = document.getElementById('adminSendIcon');
                         const alertBox = document.getElementById('adminNotificationAlert');
 
-                        btn.disabled = true;
-                        if (spinner) spinner.classList.remove('d-none');
-                        if (icon) icon.classList.add('d-none');
-                        if (alertBox) alertBox.classList.add('d-none');
-
                         const audience = document.getElementById('adminNotificationAudience').value;
                         const title = document.getElementById('adminNotificationTitle').value;
                         const message = document.getElementById('adminNotificationMessage').value;
                         const studentId = document.getElementById('adminSpecificStudentSelect')?.value;
                         const teacherId = document.getElementById('adminSpecificTeacherSelect')?.value;
+                        const selectedClassId = document.getElementById('adminSpecificCourseSelect')?.value;
+                        const isClass = (audience === 'CLASS_SECTION' || audience === 'COURSE');
+
+                        if (!message || !message.trim()) {
+                            alertBox.className = 'alert alert-warning mt-3 py-2 px-3 mb-0';
+                            alertBox.textContent = 'Please write a message before sending.';
+                            alertBox.classList.remove('d-none');
+                            document.getElementById('adminNotificationMessage')?.focus();
+                            return;
+                        }
+                        if (isClass && !selectedClassId) {
+                            alertBox.className = 'alert alert-warning mt-3 py-2 px-3 mb-0';
+                            alertBox.textContent = 'Please select a target Class & Section.';
+                            alertBox.classList.remove('d-none');
+                            return;
+                        }
+                        if (audience === 'SPECIFIC_STUDENT' && !studentId) {
+                            alertBox.className = 'alert alert-warning mt-3 py-2 px-3 mb-0';
+                            alertBox.textContent = 'Please select a target Student.';
+                            alertBox.classList.remove('d-none');
+                            return;
+                        }
+                        if (audience === 'SPECIFIC_TEACHER' && !teacherId) {
+                            alertBox.className = 'alert alert-warning mt-3 py-2 px-3 mb-0';
+                            alertBox.textContent = 'Please select a target Teacher.';
+                            alertBox.classList.remove('d-none');
+                            return;
+                        }
+
+                        btn.disabled = true;
+                        if (spinner) spinner.classList.remove('d-none');
+                        if (icon) icon.classList.add('d-none');
+                        if (alertBox) alertBox.classList.add('d-none');
 
                         const payload = {
                             title: title,
                             message: message,
                             audience: audience,
                             recipientStudentId: audience === 'SPECIFIC_STUDENT' && studentId ? Number(studentId) : null,
-                            recipientTeacherId: audience === 'SPECIFIC_TEACHER' && teacherId ? Number(teacherId) : null
+                            recipientTeacherId: audience === 'SPECIFIC_TEACHER' && teacherId ? Number(teacherId) : null,
+                            schoolClassId: isClass && selectedClassId ? Number(selectedClassId) : null,
+                            courseId: isClass && selectedClassId ? Number(selectedClassId) : null
                         };
 
                         try {
-                            const res = await fetch(getNotificationApiUrl('/api/notifications/admin/send'), {
+                            const res = await fetch(getNotificationApiUrl('/admin/notifications/send'), {
                                 method: 'POST',
                                 headers: csrfHeaders(true),
+                                credentials: 'same-origin',
                                 body: JSON.stringify(payload)
                             });
 
                             if (res.ok) {
                                 const data = await res.json();
                                 alertBox.className = 'alert alert-success mt-3 py-2 px-3 mb-0';
-                                alertBox.textContent = 'Notification successfully dispatched to ' + data.sent + ' recipient(s)!';
+                                alertBox.textContent = 'Notification successfully dispatched (' + (data.sent || 0) + ' recipient match(es))!';
                                 alertBox.classList.remove('d-none');
                                 form.reset();
                                 window.handleAdminAudienceChange('ALL');
-                                if (typeof showSuccess === 'function') showSuccess('Dispatched to ' + data.sent + ' user(s)');
+                                if (typeof showSuccess === 'function') showSuccess('Notification sent!');
                                 window.loadNotifications(false);
+                                window.loadAdminSentHistory();
                             } else {
                                 let errorText = getErrorMessage(res.status);
                                 try {
@@ -1090,6 +1456,7 @@
                             if (icon) icon.classList.remove('d-none');
                         }
                     });
+                    window.handleAdminAudienceChange(document.getElementById('adminNotificationAudience')?.value || 'ALL');
                 }
 
                 /* ---------- Teacher composer (legacy inline form) ---------- */
@@ -1122,13 +1489,6 @@
                         else if (select) countElement.textContent = select.selectedOptions.length;
                     }
                 };
-
-                function getContextTeacherId() {
-                    const input = document.getElementById('teacherId');
-                    if (input && input.value) return input.value;
-                    const match = window.location.pathname.match(/\/dashboard\/(\d+)/);
-                    return match ? match[1] : null;
-                }
 
                 async function initTeacherComposer() {
                     const form = document.getElementById('teacherNotificationForm');
@@ -1284,6 +1644,14 @@
                     handleTeacherScopeChange: window.handleTeacherScopeChange,
                     handleAdminAudienceChange: window.handleAdminAudienceChange,
                     formatSmartTime: formatSmartTime
+                };
+
+                window.rebindNotificationComposers = function rebindNotificationComposers() {
+                    setupAdminForm();
+                    initTeacherComposer();
+                    if (typeof window.loadNotifications === 'function') {
+                        window.loadNotifications(false);
+                    }
                 };
 
                 function initAll() {

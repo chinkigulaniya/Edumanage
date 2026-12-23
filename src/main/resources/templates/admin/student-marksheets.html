@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
+    <title>Student Marksheet Studio | EduManage</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/edumanage-ui.css">
+</head>
+<body class="bg-body-tertiary">
+<div th:fragment="marksheetsRoot" id="marksheetsRoot" class="ms-wrap py-3 px-2 px-md-3"
+     th:attr="data-csrf-token=${_csrf?.token},data-csrf-header=${_csrf?.headerName},data-selected-sid=${selectedStudentId},data-viewer-role=${viewerRole}">
+    <style>
+        .ms-wrap {
+            --m-bg: var(--surface, #ffffff);
+            --m-bg2: var(--surface-2, var(--bg, #f8fafc));
+            --m-border: var(--border, var(--line, #e2e8f0));
+            --m-text: var(--text, #0f172a);
+            --m-muted: var(--muted, #64748b);
+            width: 100%;
+            color: var(--m-text);
+        }
+        [data-bs-theme="dark"] .ms-wrap, body.dark-mode .ms-wrap {
+            --m-bg: var(--surface, #121a2b);
+            --m-bg2: var(--surface-2, #18223c);
+            --m-border: var(--border, var(--line, #223050));
+            --m-text: var(--text, #e7ebf7);
+            --m-muted: var(--muted, #93a0bd);
+        }
+        .ms-panel {
+            background: var(--m-bg);
+            border: 1px solid var(--m-border);
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+        }
+        .ms-search-results {
+            max-height: 170px;
+            overflow-y: auto;
+            border: 1px solid var(--m-border);
+            border-radius: 12px;
+            background: var(--m-bg2);
+        }
+        .ms-pick-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 11px;
+            border-bottom: 1px solid var(--m-border);
+            cursor: pointer;
+            font-size: .83rem;
+            transition: background .15s ease;
+        }
+        .ms-pick-item:last-child { border-bottom: 0; }
+        .ms-pick-item:hover { background: rgba(79, 70, 229, .08); }
+        .ms-pick-item.is-selected {
+            background: rgba(79, 70, 229, .14);
+            font-weight: 700;
+        }
+        .ms-logo-thumb {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            border: 1px solid var(--m-border);
+            object-fit: contain;
+            background: #fff;
+            padding: 3px;
+            flex: none;
+        }
+
+        /* Official A4 Single-Page Transcript Paper */
+        .ms-sheet {
+            background: #fffdf8;
+            color: #111827;
+            border: 5px double #1e293b;
+            outline: 2px solid #4338ca;
+            outline-offset: -10px;
+            border-radius: 6px;
+            padding: 20px 26px;
+            font-family: Georgia, "Times New Roman", serif;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, .12);
+        }
+        .ms-header-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 6px;
+        }
+        .ms-crest {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            border: 2px solid #b45309;
+            background: linear-gradient(135deg, #1e1b4b, #312e81);
+            color: #fef3c7;
+            display: grid;
+            place-items: center;
+            font-size: 1.4rem;
+            flex: none;
+        }
+        .ms-school-logo {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+            border-radius: 10px;
+            border: 1.5px solid #b45309;
+            background: #fff;
+            padding: 3px;
+            flex: none;
+        }
+        .ms-school-title {
+            font-size: 1.32rem;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            color: #1e1b4b;
+            line-height: 1.15;
+        }
+        .ms-banner {
+            display: inline-block;
+            background: #1e1b4b;
+            color: #fef3c7;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: .8rem;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            padding: 4px 20px;
+            border-radius: 4px;
+            border: 1px solid #b45309;
+        }
+        .ms-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 4px 16px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: .78rem;
+            margin-bottom: 10px;
+        }
+        .ms-marks-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: .8rem;
+            margin-bottom: 10px;
+        }
+        .ms-marks-table th, .ms-marks-table td {
+            border: 1px solid #94a3b8;
+            padding: 5px 8px;
+        }
+        .ms-marks-table thead th {
+            background: #1e1b4b;
+            color: #fff;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: .72rem;
+            letter-spacing: .04em;
+        }
+        .ms-marks-table tfoot th, .ms-marks-table tfoot td {
+            background: #eef2ff;
+            font-weight: 800;
+            color: #1e1b4b;
+        }
+        .ms-summary-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        .ms-sum-box {
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 6px 8px;
+            text-align: center;
+            background: #fff;
+        }
+        .ms-sum-lbl { font-size: .68rem; text-transform: uppercase; color: #64748b; font-weight: 700; }
+        .ms-sum-val { font-size: .95rem; font-weight: 800; color: #1e1b4b; }
+        .ms-sig-line {
+            border-top: 1.5px solid #1e293b;
+            padding-top: 4px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: .73rem;
+            font-weight: 700;
+            color: #1e293b;
+            min-width: 135px;
+            text-align: center;
+        }
+        .ms-seal {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            border: 2px dashed #4338ca;
+            color: #4338ca;
+            display: grid;
+            place-items: center;
+            text-align: center;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: .58rem;
+            font-weight: 800;
+            transform: rotate(-10deg);
+            opacity: .85;
+        }
+
+        @page {
+            size: A4 portrait;
+            margin: 8mm;
+        }
+        @media print {
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            body * { visibility: hidden !important; }
+            #msPrintSheet, #msPrintSheet * { visibility: visible !important; }
+            #msPrintSheet {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 16px 22px !important;
+                box-shadow: none !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .ms-marks-table th, .ms-marks-table td {
+                padding: 4px 7px !important;
+                font-size: .76rem !important;
+            }
+            .ms-no-print { display: none !important; }
+        }
+    </style>
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 ms-no-print">
+        <div>
+            <h4 class="mb-0 fw-bold d-flex align-items-center gap-2">
+                <i class="bi bi-file-earmark-spreadsheet-fill text-primary"></i>
+                Official Student Marksheet Studio
+            </h4>
+            <div class="small text-muted">Auto-pulls subjects &amp; grades · Search by Name/ID/Class · School/College Logo · Strict 1-Page A4 PDF</div>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" id="msPrintBtn">
+                <i class="bi bi-file-earmark-pdf-fill me-1"></i>Download / Print Single-Page PDF
+            </button>
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" id="msIssueTopBtn">
+                <i class="bi bi-check2-circle me-1"></i>Generate &amp; Save Marksheet
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Left Configurator -->
+        <div class="col-lg-5 ms-no-print">
+            <div class="ms-panel p-3 p-md-4 h-100">
+                <form id="msForm" autocomplete="off">
+                    <!-- Searchable Student Picker -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-bold text-uppercase text-muted mb-0" for="msStudentSearch">1. Find Student *</label>
+                            <span class="badge bg-secondary-subtle text-body rounded-pill" id="msStudentMatchBadge">0 students</span>
+                        </div>
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="search" id="msStudentSearch" class="form-control"
+                                   placeholder="Search by Student Name, ID, or Class...">
+                        </div>
+                        <input type="hidden" id="msStudentId" th:value="${selectedStudentId ?: ''}">
+                        <div class="small mb-2 px-2 py-1 rounded-3 border bg-primary-subtle text-primary-emphasis fw-semibold d-none"
+                             id="msSelectedChip"></div>
+                        <div class="ms-search-results" id="msStudentPickList"></div>
+                    </div>
+
+                    <!-- School / College Branding & Logo -->
+                    <div class="p-2 px-3 rounded-4 border mb-3" style="background: var(--m-bg2);">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold text-uppercase text-muted">2. School / College Logo &amp; Header</span>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill py-0 px-2" id="msSaveBrandBtn" style="font-size:.75rem;">
+                                <i class="bi bi-bookmark-check me-1"></i>Save Logo Default
+                            </button>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <img id="msLogoThumb" class="ms-logo-thumb d-none" alt="Logo preview">
+                            <div class="flex-grow-1">
+                                <input type="file" id="msLogoFile" accept="image/*" class="form-control form-control-sm">
+                            </div>
+                            <button type="button" class="btn btn-outline-danger btn-sm" id="msClearLogoBtn" title="Remove logo">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                        <input type="url" id="msLogoUrl" class="form-control form-control-sm mb-2"
+                               th:value="${defaultSchoolLogoUrl}" placeholder="Or paste Logo URL (https://...)">
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <input type="text" id="msSchoolName" class="form-control form-control-sm"
+                                       th:value="${defaultSchoolName}" placeholder="Institution Name">
+                            </div>
+                            <div class="col-6">
+                                <input type="text" id="msSchoolAff" class="form-control form-control-sm"
+                                       th:value="${defaultSchoolAffiliation}" placeholder="Affiliation / Code">
+                            </div>
+                            <div class="col-6">
+                                <input type="text" id="msSchoolAddr" class="form-control form-control-sm"
+                                       th:value="${defaultSchoolAddress}" placeholder="Campus Address">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Exam & Attendance Info -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold" for="msExamTitle">Exam / Term Title</label>
+                            <input type="text" id="msExamTitle" class="form-control form-control-sm" value="Annual Examination 2025-26">
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold" for="msSession">Session</label>
+                            <input type="text" id="msSession" class="form-control form-control-sm" value="2025-2026">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold" for="msClassSec">Class &amp; Section</label>
+                            <input type="text" id="msClassSec" class="form-control form-control-sm" placeholder="Class">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold" for="msAttPct">Attendance %</label>
+                            <input type="number" step="0.1" min="0" max="100" id="msAttPct" class="form-control form-control-sm" value="0">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold" for="msIssueDate">Issue Date</label>
+                            <input type="date" id="msIssueDate" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" for="msFatherName">Father's Name</label>
+                            <input type="text" id="msFatherName" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" for="msMotherName">Mother's Name</label>
+                            <input type="text" id="msMotherName" class="form-control form-control-sm">
+                        </div>
+                    </div>
+
+                    <!-- Subject Marks Table Editor -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label small fw-bold text-uppercase text-muted mb-0">3. Subject Marks Breakdown</label>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill py-0 px-2" id="msAddSubjectBtn">
+                                <i class="bi bi-plus-circle me-1"></i>Add Subject
+                            </button>
+                        </div>
+                        <div class="table-responsive border rounded-3">
+                            <table class="table table-sm align-middle mb-0" id="msSubjectEditorTable">
+                                <thead class="table-light">
+                                <tr>
+                                    <th>Subject</th>
+                                    <th style="width:74px;">Max</th>
+                                    <th style="width:82px;">Obtained</th>
+                                    <th>Remarks</th>
+                                    <th style="width:36px;"></th>
+                                </tr>
+                                </thead>
+                                <tbody id="msSubjectEditorBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="msRemarks">Class Teacher / Principal Remarks</label>
+                        <input type="text" id="msRemarks" class="form-control form-control-sm"
+                               placeholder="Consistent effort across subjects. Keep up the good work!">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 rounded-3 fw-bold">
+                        <i class="bi bi-check2-circle me-1"></i>Save Official Marksheet &amp; Assign Serial No.
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Official Single-Page A4 Transcript Preview -->
+        <div class="col-lg-7">
+            <div id="msPrintSheet" class="ms-sheet">
+                <div class="text-center mb-2">
+                    <div class="ms-header-wrap">
+                        <img id="msPvLogoImg" class="ms-school-logo d-none" alt="Institution Logo">
+                        <div id="msPvDefaultCrest" class="ms-crest"><i class="bi bi-mortarboard-fill"></i></div>
+                        <div class="text-start">
+                            <div class="ms-school-title" id="msPvSchoolName" th:text="${defaultSchoolName}">EduManage Senior Secondary Academy</div>
+                            <div class="small text-secondary fw-semibold" id="msPvSchoolAff" th:text="${defaultSchoolAffiliation}">Affiliation</div>
+                            <div class="small text-muted" id="msPvSchoolAddr" th:text="${defaultSchoolAddress}">Campus Address</div>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="ms-banner" id="msPvExamBanner">STATEMENT OF MARKS · ANNUAL EXAMINATION 2025-26</span>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center small fw-bold border-top border-bottom py-1 mb-2"
+                     style="font-family: system-ui, -apple-system, sans-serif; border-color: #cbd5e1 !important; font-size: .74rem;">
+                    <div>Marksheet No.: <span class="text-primary font-monospace" id="msPvSerial">PREVIEW (Unsaved)</span></div>
+                    <div>Session: <span id="msPvSession">2025-2026</span></div>
+                    <div>Issue Date: <span id="msPvIssueDate">—</span></div>
+                </div>
+
+                <div class="ms-meta-grid">
+                    <div>Student Name: <strong id="msPvName">Select a student</strong></div>
+                    <div>Student ID: <strong class="font-monospace" id="msPvCode">—</strong></div>
+                    <div>Class &amp; Section: <strong id="msPvClassSec">—</strong></div>
+                    <div>Date of Birth: <strong id="msPvDob">—</strong></div>
+                    <div>Father's Name: <strong id="msPvFather">—</strong></div>
+                    <div>Mother's Name: <strong id="msPvMother">—</strong></div>
+                </div>
+
+                <table class="ms-marks-table">
+                    <thead>
+                    <tr>
+                        <th style="width:40px;">#</th>
+                        <th>Subject</th>
+                        <th class="text-center" style="width:76px;">Max</th>
+                        <th class="text-center" style="width:86px;">Obtained</th>
+                        <th class="text-center" style="width:70px;">%</th>
+                        <th class="text-center" style="width:60px;">Grade</th>
+                        <th>Remarks</th>
+                    </tr>
+                    </thead>
+                    <tbody id="msPvTableBody">
+                    <tr><td colspan="7" class="text-center text-muted py-3">Select a student and enter subject marks</td></tr>
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <th colspan="2" class="text-end">GRAND TOTAL</th>
+                        <td class="text-center" id="msPvTotalMax">0</td>
+                        <td class="text-center" id="msPvTotalObt">0</td>
+                        <td class="text-center" id="msPvTotalPct">0%</td>
+                        <td class="text-center" id="msPvTotalGrade">—</td>
+                        <td id="msPvResultCell">—</td>
+                    </tr>
+                    </tfoot>
+                </table>
+
+                <div class="ms-summary-strip">
+                    <div class="ms-sum-box">
+                        <div class="ms-sum-lbl">Percentage</div>
+                        <div class="ms-sum-val" id="msPvSumPct">0%</div>
+                    </div>
+                    <div class="ms-sum-box">
+                        <div class="ms-sum-lbl">Overall Grade</div>
+                        <div class="ms-sum-val" id="msPvSumGrade">—</div>
+                    </div>
+                    <div class="ms-sum-box">
+                        <div class="ms-sum-lbl">Attendance</div>
+                        <div class="ms-sum-val" id="msPvSumAtt">0%</div>
+                    </div>
+                    <div class="ms-sum-box">
+                        <div class="ms-sum-lbl">Result Status</div>
+                        <div class="ms-sum-val text-success" style="font-size:.78rem;line-height:1.25;" id="msPvSumResult">—</div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center px-2 py-1 border rounded mb-2"
+                     style="font-family: system-ui, -apple-system, sans-serif; font-size: .74rem; background:#f8fafc;">
+                    <div><strong>Remarks:</strong> <span id="msPvRemarks">—</span></div>
+                    <div class="text-muted text-nowrap ms-2">Scale: A+ (&ge;90), A (&ge;80), B+ (&ge;70), B (&ge;60), C (&ge;50), D (&ge;40)</div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-end mt-3 pt-2">
+                    <div class="ms-sig-line">Class Teacher</div>
+                    <div class="ms-seal">OFFICIAL<br>SCHOOL<br>SEAL</div>
+                    <div class="ms-sig-line">Principal / Controller of Exams</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved Register -->
+    <div class="ms-panel mt-4 overflow-hidden ms-no-print">
+        <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2"
+             style="background: var(--m-bg2);">
+            <h6 class="mb-0 fw-bold"><i class="bi bi-journal-bookmark-fill text-primary me-2"></i>Issued Marksheet Register</h6>
+            <input type="search" id="msRegSearch" class="form-control form-control-sm rounded-pill"
+                   style="max-width: 260px;" placeholder="Search Serial No, Student, Exam...">
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Marksheet No.</th>
+                    <th>Student</th>
+                    <th>Exam / Term</th>
+                    <th>Total</th>
+                    <th>Result / Grade</th>
+                    <th>Issue Date</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody id="msRegBody">
+                <tr th:if="${#lists.isEmpty(marksheets)}" id="msEmptyRow">
+                    <td colspan="7" class="text-center text-muted py-4">No official marksheets generated yet.</td>
+                </tr>
+                <tr th:each="m : ${marksheets}" class="ms-reg-row">
+                    <td class="font-monospace fw-bold text-primary" th:text="${m.marksheetNumber}">MS-2026-0001</td>
+                    <td>
+                        <div class="fw-semibold" th:text="${m.studentName}">Student</div>
+                        <div class="small text-muted font-monospace" th:text="${(m.studentCode ?: '') + ' · ' + (m.classSection ?: '')}">STU</div>
+                    </td>
+                    <td th:text="${m.examTitle}">Annual</td>
+                    <td class="fw-semibold" th:text="${m.totalObtainedMarks + ' / ' + m.totalMaxMarks + ' (' + m.overallPercentage + '%)'}">0/0</td>
+                    <td>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill me-1" th:text="${m.overallGrade}">A</span>
+                        <span class="small fw-semibold" th:text="${m.resultStatus}">PASSED</span>
+                    </td>
+                    <td th:text="${m.issueDate}">2026-12-13</td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill me-1 ms-load-btn"
+                                th:attr="data-ms-id=${m.id}">
+                            <i class="bi bi-eye me-1"></i>Load &amp; PDF
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill ms-del-btn"
+                                th:attr="data-ms-id=${m.id}">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="msToastBox" class="position-fixed bottom-0 end-0 p-3 ms-no-print" style="z-index: 1090;"></div>
+
+    <script th:inline="javascript">
+        (function () {
+            const root = document.getElementById('marksheetsRoot');
+            if (!root) return;
+
+            const studentsData = /*[[${studentsList}]]*/ [];
+            let savedSheets = /*[[${marksheets}]]*/ [];
+            let activeStudent = null;
+            let currentSerial = 'PREVIEW (Unsaved)';
+            let subjectRows = [];
+            let isSaving = false;
+
+            const studentMap = {};
+            studentsData.forEach(s => { studentMap[String(s.id)] = s; });
+
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const issueEl = document.getElementById('msIssueDate');
+            if (issueEl && !issueEl.value) issueEl.value = todayStr;
+
+            function csrfHeaders(extra) {
+                const headers = Object.assign({}, extra || {});
+                if (window.EduUI && typeof window.EduUI.getCsrfHeaders === 'function') {
+                    return window.EduUI.getCsrfHeaders(headers);
+                }
+                const token = document.querySelector('meta[name="_csrf"]')?.content || root.dataset.csrfToken;
+                const header = document.querySelector('meta[name="_csrf_header"]')?.content || root.dataset.csrfHeader || 'X-CSRF-TOKEN';
+                if (token && header) headers[header] = token;
+                return headers;
+            }
+
+            function toast(msg, kind) {
+                if (window.EduUI?.playToastSound) {
+                    window.EduUI.playToastSound(kind === 'danger' ? 'error' : 'success');
+                }
+                const box = document.getElementById('msToastBox');
+                if (!box) return;
+                const el = document.createElement('div');
+                el.className = 'alert shadow-sm mb-2 py-2 px-3 rounded-pill ' +
+                    (kind === 'danger' ? 'alert-danger' : 'alert-success');
+                el.textContent = msg;
+                box.appendChild(el);
+                setTimeout(() => el.remove(), 3500);
+            }
+
+            function esc(txt) {
+                return String(txt ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+            }
+
+            function val(id, fallback) {
+                const v = (document.getElementById(id)?.value || '').trim();
+                return v || fallback;
+            }
+
+            function calcGrade(pct) {
+                if (pct >= 90) return 'A+';
+                if (pct >= 80) return 'A';
+                if (pct >= 70) return 'B+';
+                if (pct >= 60) return 'B';
+                if (pct >= 50) return 'C';
+                if (pct >= 40) return 'D';
+                return 'F';
+            }
+
+            function calcResult(overallPct, anyFail) {
+                if (anyFail || overallPct < 33) return 'NEEDS IMPROVEMENT';
+                if (overallPct >= 75) return 'PASSED WITH DISTINCTION';
+                if (overallPct >= 60) return 'FIRST DIVISION';
+                if (overallPct >= 50) return 'SECOND DIVISION';
+                return 'PASSED';
+            }
+
+            // Searchable Student Picker: show matching students ONLY when user types in search
+            function renderStudentPicker(forceHide = false) {
+                const q = (document.getElementById('msStudentSearch')?.value || '').trim().toLowerCase();
+                const listEl = document.getElementById('msStudentPickList');
+                const badgeEl = document.getElementById('msStudentMatchBadge');
+                const selectedId = document.getElementById('msStudentId')?.value || '';
+                if (!listEl) return;
+
+                if (forceHide || !q) {
+                    listEl.classList.add('d-none');
+                    listEl.innerHTML = '';
+                    if (badgeEl) badgeEl.textContent = 'Type to search (' + studentsData.length + ' total)';
+                    return;
+                }
+
+                const matches = studentsData.filter(s => {
+                    return `${s.fullName || ''} ${s.studentId || ''} ${s.classSection || ''}`.toLowerCase().includes(q);
+                });
+                listEl.classList.remove('d-none');
+                if (badgeEl) badgeEl.textContent = matches.length + ' matching';
+
+                if (!matches.length) {
+                    listEl.innerHTML = `<div class="p-3 text-center small text-muted">No matching students found</div>`;
+                    return;
+                }
+                listEl.innerHTML = matches.slice(0, 60).map(s => {
+                    const active = String(s.id) === String(selectedId);
+                    return `<div class="ms-pick-item ${active ? 'is-selected' : ''}" data-pick-sid="${s.id}">
+                        <div>
+                            <div>${esc(s.fullName)}</div>
+                            <div class="text-muted font-monospace" style="font-size:.74rem;">${esc(s.studentId)}</div>
+                        </div>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill">${esc(s.classSection || 'Unassigned')}</span>
+                    </div>`;
+                }).join('');
+            }
+
+            async function pickStudent(sid) {
+                document.getElementById('msStudentId').value = String(sid || '');
+                currentSerial = 'PREVIEW (Unsaved)';
+                const searchEl = document.getElementById('msStudentSearch');
+                if (searchEl) searchEl.value = '';
+                renderStudentPicker(true);
+
+                try {
+                    const res = await fetch('/marksheets/prefill/' + encodeURIComponent(sid), { credentials: 'same-origin' });
+                    if (!res.ok) throw new Error('Could not load student subjects');
+                    const data = await res.json();
+                    activeStudent = data;
+                    const chip = document.getElementById('msSelectedChip');
+                    if (chip) {
+                        chip.textContent = `Selected: ${data.fullName} · ${data.studentId} · ${data.classSection}`;
+                        chip.classList.remove('d-none');
+                    }
+                    document.getElementById('msClassSec').value = data.classSection || '';
+                    document.getElementById('msFatherName').value = data.fatherName || '';
+                    document.getElementById('msMotherName').value = data.motherName || '';
+                    document.getElementById('msAttPct').value = data.attendancePercentage ?? 0;
+                    subjectRows = (data.subjects || []).map(r => ({
+                        subjectName: r.subjectName || '',
+                        maxMarks: r.maxMarks ?? 100,
+                        obtainedMarks: r.obtainedMarks === '' || r.obtainedMarks == null ? '' : r.obtainedMarks,
+                        remarks: r.remarks || ''
+                    }));
+                    renderSubjectEditor();
+                    renderPreview();
+                } catch (err) {
+                    toast(err.message || 'Prefill failed', 'danger');
+                }
+            }
+
+            document.getElementById('msStudentSearch')?.addEventListener('input', () => renderStudentPicker(false));
+            document.getElementById('msStudentPickList')?.addEventListener('click', (e) => {
+                const row = e.target.closest('.ms-pick-item');
+                if (row) pickStudent(row.dataset.pickSid);
+            });
+
+            // Logo uploader
+            function syncLogoVisuals(logoStr) {
+                const clean = (logoStr || '').trim();
+                const thumb = document.getElementById('msLogoThumb');
+                const pvImg = document.getElementById('msPvLogoImg');
+                const pvCrest = document.getElementById('msPvDefaultCrest');
+                if (clean) {
+                    if (thumb) { thumb.src = clean; thumb.classList.remove('d-none'); }
+                    if (pvImg) { pvImg.src = clean; pvImg.classList.remove('d-none'); }
+                    if (pvCrest) pvCrest.classList.add('d-none');
+                } else {
+                    if (thumb) thumb.classList.add('d-none');
+                    if (pvImg) pvImg.classList.add('d-none');
+                    if (pvCrest) pvCrest.classList.remove('d-none');
+                }
+            }
+
+            document.getElementById('msLogoFile')?.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxSide = 220;
+                        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(img.width * scale));
+                        canvas.height = Math.max(1, Math.round(img.height * scale));
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const dataUrl = canvas.toDataURL('image/png');
+                        document.getElementById('msLogoUrl').value = dataUrl;
+                        syncLogoVisuals(dataUrl);
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            document.getElementById('msLogoUrl')?.addEventListener('input', (e) => syncLogoVisuals(e.target.value));
+            document.getElementById('msClearLogoBtn')?.addEventListener('click', () => {
+                document.getElementById('msLogoUrl').value = '';
+                document.getElementById('msLogoFile').value = '';
+                syncLogoVisuals('');
+            });
+
+            document.getElementById('msSaveBrandBtn')?.addEventListener('click', async () => {
+                try {
+                    const res = await fetch('/api/institution/profile', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                        body: JSON.stringify({
+                            schoolName: val('msSchoolName', ''),
+                            schoolAffiliation: val('msSchoolAff', ''),
+                            schoolAddress: val('msSchoolAddr', ''),
+                            logoUrl: (document.getElementById('msLogoUrl')?.value || '').trim()
+                        })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Save failed');
+                    toast(data.message || 'Logo saved as school default!', 'success');
+                } catch (err) {
+                    toast(err.message || 'Could not save branding', 'danger');
+                }
+            });
+
+            // Subject rows editor
+            function renderSubjectEditor() {
+                const body = document.getElementById('msSubjectEditorBody');
+                if (!body) return;
+                body.innerHTML = subjectRows.map((row, idx) => `
+                    <tr data-row-idx="${idx}">
+                        <td><input type="text" class="form-control form-control-sm ms-sub-name" value="${esc(row.subjectName)}" placeholder="Subject"></td>
+                        <td><input type="number" step="0.5" min="1" class="form-control form-control-sm ms-sub-max" value="${esc(row.maxMarks)}"></td>
+                        <td><input type="number" step="0.5" min="0" class="form-control form-control-sm ms-sub-obt" value="${esc(row.obtainedMarks)}" placeholder="Marks"></td>
+                        <td><input type="text" class="form-control form-control-sm ms-sub-rem" value="${esc(row.remarks)}" placeholder="Pass / Note"></td>
+                        <td><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 ms-sub-del"><i class="bi bi-x"></i></button></td>
+                    </tr>
+                `).join('');
+            }
+
+            document.getElementById('msAddSubjectBtn')?.addEventListener('click', () => {
+                subjectRows.push({ subjectName: '', maxMarks: 100, obtainedMarks: '', remarks: '' });
+                renderSubjectEditor();
+                renderPreview();
+            });
+
+            document.getElementById('msSubjectEditorBody')?.addEventListener('input', (e) => {
+                const tr = e.target.closest('tr');
+                if (!tr) return;
+                const idx = Number(tr.dataset.rowIdx);
+                const r = subjectRows[idx];
+                if (!r) return;
+                r.subjectName = tr.querySelector('.ms-sub-name')?.value || '';
+                r.maxMarks = tr.querySelector('.ms-sub-max')?.value || 100;
+                r.obtainedMarks = tr.querySelector('.ms-sub-obt')?.value ?? '';
+                r.remarks = tr.querySelector('.ms-sub-rem')?.value || '';
+                renderPreview();
+            });
+
+            document.getElementById('msSubjectEditorBody')?.addEventListener('click', (e) => {
+                const delBtn = e.target.closest('.ms-sub-del');
+                if (!delBtn) return;
+                const tr = delBtn.closest('tr');
+                const idx = Number(tr?.dataset.rowIdx);
+                subjectRows.splice(idx, 1);
+                renderSubjectEditor();
+                renderPreview();
+            });
+
+            function renderPreview() {
+                document.getElementById('msPvSchoolName').textContent = val('msSchoolName', 'EduManage Senior Secondary Academy');
+                document.getElementById('msPvSchoolAff').textContent = val('msSchoolAff', '');
+                document.getElementById('msPvSchoolAddr').textContent = val('msSchoolAddr', '');
+                syncLogoVisuals(document.getElementById('msLogoUrl')?.value || '');
+
+                const exam = val('msExamTitle', 'Annual Examination');
+                document.getElementById('msPvExamBanner').textContent = 'STATEMENT OF MARKS · ' + exam.toUpperCase();
+                document.getElementById('msPvSerial').textContent = currentSerial;
+                document.getElementById('msPvSession').textContent = val('msSession', '2025-2026');
+                document.getElementById('msPvIssueDate').textContent = val('msIssueDate', todayStr);
+
+                document.getElementById('msPvName').textContent = activeStudent ? activeStudent.fullName : 'Select a student';
+                document.getElementById('msPvCode').textContent = activeStudent ? activeStudent.studentId : '—';
+                document.getElementById('msPvClassSec').textContent = val('msClassSec', activeStudent?.classSection || '—');
+                document.getElementById('msPvDob').textContent = activeStudent?.dateOfBirth || '—';
+                document.getElementById('msPvFather').textContent = val('msFatherName', activeStudent?.fatherName || 'Not Recorded');
+                document.getElementById('msPvMother').textContent = val('msMotherName', activeStudent?.motherName || 'Not Recorded');
+
+                let totMax = 0, totObt = 0, anyFail = false;
+                const pvBody = document.getElementById('msPvTableBody');
+                const validRows = subjectRows.filter(r => (r.subjectName || '').trim() !== '');
+                if (!validRows.length) {
+                    pvBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Select a student or add subject marks</td></tr>';
+                } else {
+                    pvBody.innerHTML = validRows.map((r, i) => {
+                        const maxM = Number(r.maxMarks) > 0 ? Number(r.maxMarks) : 100;
+                        const hasObt = r.obtainedMarks !== '' && r.obtainedMarks != null && !isNaN(Number(r.obtainedMarks));
+                        const obtM = hasObt ? Number(r.obtainedMarks) : 0;
+                        const pct = hasObt ? Math.round((obtM * 1000) / maxM) / 10 : 0;
+                        const grade = hasObt ? calcGrade(pct) : '—';
+                        const rem = r.remarks || (hasObt ? (pct >= 33 ? 'Pass' : 'Fail') : '—');
+                        totMax += maxM;
+                        if (hasObt) {
+                            totObt += obtM;
+                            if (pct < 33) anyFail = true;
+                        }
+                        return `
+                            <tr>
+                                <td class="text-center">${i + 1}</td>
+                                <td class="fw-bold">${esc(r.subjectName)}</td>
+                                <td class="text-center">${maxM}</td>
+                                <td class="text-center fw-bold">${hasObt ? obtM : '—'}</td>
+                                <td class="text-center">${hasObt ? (pct + '%') : '—'}</td>
+                                <td class="text-center fw-bold">${esc(grade)}</td>
+                                <td>${esc(rem)}</td>
+                            </tr>`;
+                    }).join('');
+                }
+
+                const overallPct = totMax > 0 ? Math.round((totObt * 1000) / totMax) / 10 : 0;
+                const overallGrade = totMax > 0 ? calcGrade(overallPct) : '—';
+                const result = totMax > 0 ? calcResult(overallPct, anyFail) : '—';
+                const att = document.getElementById('msAttPct')?.value || 0;
+
+                document.getElementById('msPvTotalMax').textContent = Math.round(totMax * 10) / 10;
+                document.getElementById('msPvTotalObt').textContent = Math.round(totObt * 10) / 10;
+                document.getElementById('msPvTotalPct').textContent = overallPct + '%';
+                document.getElementById('msPvTotalGrade').textContent = overallGrade;
+                document.getElementById('msPvResultCell').textContent = result;
+
+                document.getElementById('msPvSumPct').textContent = overallPct + '%';
+                document.getElementById('msPvSumGrade').textContent = overallGrade;
+                document.getElementById('msPvSumAtt').textContent = att + '%';
+                document.getElementById('msPvSumResult').textContent = result;
+                document.getElementById('msPvRemarks').textContent = val('msRemarks', 'Consistent academic progress.');
+            }
+
+            ['msSchoolName','msSchoolAff','msSchoolAddr','msExamTitle','msSession','msClassSec','msAttPct','msIssueDate','msFatherName','msMotherName','msRemarks']
+                .forEach(id => document.getElementById(id)?.addEventListener('input', renderPreview));
+
+            function loadSavedIntoPreview(m) {
+                if (!m) return;
+                activeStudent = {
+                    id: m.studentId,
+                    studentId: m.studentCode,
+                    fullName: m.studentName,
+                    dateOfBirth: m.dateOfBirth,
+                    fatherName: m.fatherName,
+                    motherName: m.motherName,
+                    classSection: m.classSection
+                };
+                if (m.studentId) document.getElementById('msStudentId').value = String(m.studentId);
+                document.getElementById('msSchoolName').value = m.schoolName || '';
+                document.getElementById('msSchoolAff').value = m.schoolAffiliation || '';
+                document.getElementById('msSchoolAddr').value = m.schoolAddress || '';
+                if (m.schoolLogoUrl) document.getElementById('msLogoUrl').value = m.schoolLogoUrl;
+                document.getElementById('msExamTitle').value = m.examTitle || '';
+                document.getElementById('msSession').value = m.academicSession || '';
+                document.getElementById('msClassSec').value = m.classSection || '';
+                document.getElementById('msAttPct').value = m.attendancePercentage ?? 0;
+                document.getElementById('msIssueDate').value = m.issueDate || todayStr;
+                document.getElementById('msFatherName').value = m.fatherName || '';
+                document.getElementById('msMotherName').value = m.motherName || '';
+                document.getElementById('msRemarks').value = m.teacherRemarks || '';
+                subjectRows = (m.subjects || []).map(s => ({
+                    subjectName: s.subjectName,
+                    maxMarks: s.maxMarks,
+                    obtainedMarks: s.obtainedMarks,
+                    remarks: s.remarks || ''
+                }));
+                currentSerial = m.marksheetNumber || 'ISSUED';
+                renderSubjectEditor();
+                renderPreview();
+                document.getElementById('msPrintSheet').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            function prependRegisterRow(m) {
+                savedSheets.unshift(m);
+                document.getElementById('msEmptyRow')?.remove();
+                const tbody = document.getElementById('msRegBody');
+                if (!tbody) return;
+                const tr = document.createElement('tr');
+                tr.className = 'ms-reg-row';
+                tr.innerHTML = `
+                    <td class="font-monospace fw-bold text-primary">${esc(m.marksheetNumber)}</td>
+                    <td><div class="fw-semibold">${esc(m.studentName)}</div><div class="small text-muted font-monospace">${esc(m.studentCode)} · ${esc(m.classSection)}</div></td>
+                    <td>${esc(m.examTitle)}</td>
+                    <td class="fw-semibold">${m.totalObtainedMarks} / ${m.totalMaxMarks} (${m.overallPercentage}%)</td>
+                    <td><span class="badge bg-primary-subtle text-primary rounded-pill me-1">${esc(m.overallGrade)}</span><span class="small fw-semibold">${esc(m.resultStatus)}</span></td>
+                    <td>${esc(m.issueDate)}</td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill me-1 ms-load-btn" data-ms-id="${m.id}"><i class="bi bi-eye me-1"></i>Load &amp; PDF</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill ms-del-btn" data-ms-id="${m.id}"><i class="bi bi-trash"></i></button>
+                    </td>`;
+                tbody.prepend(tr);
+            }
+
+            async function submitMarksheet(e) {
+                if (e) e.preventDefault();
+                if (isSaving) return;
+                const sid = document.getElementById('msStudentId')?.value;
+                if (!sid) {
+                    toast('Please search and select a student first.', 'danger');
+                    return;
+                }
+                const preparedSubjects = subjectRows
+                    .filter(r => (r.subjectName || '').trim() !== '')
+                    .map(r => ({
+                        subjectName: r.subjectName.trim(),
+                        maxMarks: Number(r.maxMarks) > 0 ? Number(r.maxMarks) : 100,
+                        obtainedMarks: r.obtainedMarks === '' || r.obtainedMarks == null ? 0 : Number(r.obtainedMarks),
+                        remarks: (r.remarks || '').trim()
+                    }));
+
+                if (!preparedSubjects.length) {
+                    toast('Please include at least one subject with marks.', 'danger');
+                    return;
+                }
+
+                isSaving = true;
+                try {
+                    const res = await fetch('/marksheets/issue', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                        body: JSON.stringify({
+                            studentId: Number(sid),
+                            schoolName: val('msSchoolName', ''),
+                            schoolAffiliation: val('msSchoolAff', ''),
+                            schoolAddress: val('msSchoolAddr', ''),
+                            schoolLogoUrl: (document.getElementById('msLogoUrl')?.value || '').trim(),
+                            examTitle: val('msExamTitle', 'Annual Examination'),
+                            academicSession: val('msSession', '2025-2026'),
+                            classSection: val('msClassSec', ''),
+                            fatherName: val('msFatherName', ''),
+                            motherName: val('msMotherName', ''),
+                            issueDate: document.getElementById('msIssueDate')?.value || todayStr,
+                            attendancePercentage: Number(document.getElementById('msAttPct')?.value || 0),
+                            teacherRemarks: document.getElementById('msRemarks')?.value || '',
+                            subjects: preparedSubjects
+                        })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.status !== 'success') throw new Error(data.message || ('HTTP ' + res.status));
+                    currentSerial = data.marksheet.marksheetNumber;
+                    renderPreview();
+                    prependRegisterRow(data.marksheet);
+                    toast(data.message || 'Marksheet saved!', 'success');
+                } catch (err) {
+                    toast(err.message || 'Could not save marksheet', 'danger');
+                } finally {
+                    isSaving = false;
+                }
+            }
+
+            document.getElementById('msForm')?.addEventListener('submit', submitMarksheet);
+            document.getElementById('msIssueTopBtn')?.addEventListener('click', submitMarksheet);
+            document.getElementById('msPrintBtn')?.addEventListener('click', () => window.print());
+
+            document.getElementById('msRegSearch')?.addEventListener('input', (e) => {
+                const q = (e.target.value || '').trim().toLowerCase();
+                root.querySelectorAll('.ms-reg-row').forEach(tr => {
+                    tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none';
+                });
+            });
+
+            document.getElementById('msRegBody')?.addEventListener('click', async (e) => {
+                const loadBtn = e.target.closest('.ms-load-btn');
+                if (loadBtn) {
+                    const id = Number(loadBtn.dataset.msId);
+                    const found = savedSheets.find(x => Number(x.id) === id);
+                    if (found) loadSavedIntoPreview(found);
+                    return;
+                }
+                const delBtn = e.target.closest('.ms-del-btn');
+                if (delBtn) {
+                    const id = Number(delBtn.dataset.msId);
+                    if (!confirm('Remove this marksheet record from the register?')) return;
+                    try {
+                        const res = await fetch('/marksheets/' + id, {
+                            method: 'DELETE',
+                            credentials: 'same-origin',
+                            headers: csrfHeaders()
+                        });
+                        const data = await res.json();
+                        if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Delete failed');
+                        savedSheets = savedSheets.filter(x => Number(x.id) !== id);
+                        delBtn.closest('tr')?.remove();
+                        toast(data.message || 'Marksheet removed', 'success');
+                    } catch (err) {
+                        toast(err.message || 'Delete failed', 'danger');
+                    }
+                }
+            });
+
+            const preSid = root.dataset.selectedSid || document.getElementById('msStudentId')?.value || '';
+            if (preSid && studentMap[String(preSid)]) {
+                pickStudent(preSid);
+            } else {
+                renderStudentPicker();
+                renderPreview();
+            }
+        })();
+    </script>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

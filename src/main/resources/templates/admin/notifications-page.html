@@ -1,4 +1,46 @@
-<div>
+<div xmlns:th="http://www.thymeleaf.org">
     <div th:replace="~{admin/notification-widgets :: adminSender}"></div>
+    <div th:replace="~{admin/notification-widgets :: inbox}"></div>
+</div>
+
+<!-- ===== DEDICATED "POST NOTIFICATION" VIEW ===== -->
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="postNoticeView" class="container-fluid px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-megaphone-fill me-2 text-primary"></i>Post Notification</h4>
+            <p class="text-muted small mb-0">Broadcast notices to Everyone, All Teachers, All Students, or a specific Class &amp; Section.</p>
+        </div>
+        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3"
+                onclick="loadPage('/admin/notifications/inbox', document.querySelector('[data-tooltip=Notifications]'))">
+            <i class="bi bi-bell me-1"></i> View Inbox
+        </button>
+    </div>
+
+    <div th:replace="~{admin/notification-widgets :: adminSender}"></div>
+
+    <script>
+        (function () {
+            if (typeof window.rebindNotificationComposers === 'function') {
+                window.rebindNotificationComposers();
+            }
+            if (typeof window.loadAdminSentHistory === 'function') {
+                window.loadAdminSentHistory();
+            }
+        })();
+    </script>
+</div>
+
+<!-- ===== DEDICATED "NOTIFICATIONS INBOX" VIEW ===== -->
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="notificationsInboxView" class="container-fluid px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-bell-fill me-2 text-primary"></i>Notifications</h4>
+            <p class="text-muted small mb-0">Stay updated with school announcements, alerts, and notices.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm rounded-pill px-3"
+                onclick="loadPage('/admin/notifications/post', document.querySelector('[data-tooltip=&quot;Post Notice&quot;]'))">
+            <i class="bi bi-megaphone me-1"></i> Post Notification
+        </button>
+    </div>
     <div th:replace="~{admin/notification-widgets :: inbox}"></div>
 </div>

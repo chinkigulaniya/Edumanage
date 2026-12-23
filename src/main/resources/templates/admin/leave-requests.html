@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:if="${standalone}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leave Applications — Edumanage</title>
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+</head>
+<body th:class="${standalone} ? 'bg-light' : ''">
+<div th:fragment="leaveRequestsRoot"
+     id="leaveRequestsRoot"
+     th:attr="data-role=${userRole},data-is-student=${isStudent},data-can-review=${canReview},data-back-url=${backUrl}">
+
+    <style>
+        #leaveRequestsRoot {
+            --lr-bg: #ffffff;
+            --lr-bg2: #f8fafc;
+            --lr-text: #0f172a;
+            --lr-muted: #64748b;
+            --lr-border: #e2e8f0;
+            --lr-accent: #0f766e;
+            --lr-accent2: #0ea5e9;
+            color: var(--lr-text);
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        }
+        body.dark-mode #leaveRequestsRoot,
+        [data-theme="dark"] #leaveRequestsRoot {
+            --lr-bg: #1e293b;
+            --lr-bg2: #0f172a;
+            --lr-text: #f1f5f9;
+            --lr-muted: #94a3b8;
+            --lr-border: rgba(255,255,255,.11);
+        }
+        .lr-hero {
+            background: linear-gradient(135deg, #0f172a 0%, #0f766e 55%, #0284c7 100%);
+            border-radius: 20px;
+            padding: 22px 24px;
+            color: #fff;
+            margin-bottom: 18px;
+            box-shadow: 0 14px 30px rgba(15, 118, 110, .2);
+        }
+        .lr-card {
+            background: var(--lr-bg);
+            border: 1px solid var(--lr-border);
+            border-radius: 18px;
+            padding: 18px 20px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+        }
+        .lr-kpi {
+            background: var(--lr-bg);
+            border: 1px solid var(--lr-border);
+            border-radius: 14px;
+            padding: 12px 15px;
+            cursor: pointer;
+            transition: .16s ease;
+        }
+        .lr-kpi:hover { border-color: var(--lr-accent2); transform: translateY(-1px); }
+        .lr-kpi.active { border-color: var(--lr-accent); box-shadow: 0 0 0 2px rgba(15,118,110,.16); }
+        .lr-kpi small { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--lr-muted); font-weight: 700; display: block; }
+        .lr-kpi strong { font-size: 1.45rem; font-weight: 800; }
+
+        .lr-letter-preview {
+            background: var(--lr-bg2);
+            border: 1px dashed var(--lr-border);
+            border-left: 4px solid var(--lr-accent);
+            border-radius: 14px;
+            padding: 16px 18px;
+            font-size: .86rem;
+            line-height: 1.55;
+        }
+        .lr-req-item {
+            background: var(--lr-bg);
+            border: 1px solid var(--lr-border);
+            border-radius: 16px;
+            padding: 16px 18px;
+            margin-bottom: 12px;
+            transition: border-color .15s;
+        }
+        .lr-req-item:hover { border-color: var(--lr-accent2); }
+        .lr-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 11px;
+            border-radius: 99px;
+            font-size: .73rem;
+            font-weight: 700;
+        }
+        .lr-pill-PENDING { background: rgba(245,158,11,.16); color: #b45309; }
+        .lr-pill-APPROVED { background: rgba(16,185,129,.16); color: #047857; }
+        .lr-pill-DISAPPROVED { background: rgba(239,68,68,.16); color: #b91c1c; }
+        body.dark-mode .lr-pill-PENDING, [data-theme="dark"] .lr-pill-PENDING { color: #fcd34d; }
+        body.dark-mode .lr-pill-APPROVED, [data-theme="dark"] .lr-pill-APPROVED { color: #6ee7b7; }
+        body.dark-mode .lr-pill-DISAPPROVED, [data-theme="dark"] .lr-pill-DISAPPROVED { color: #fca5a5; }
+        .lr-card .form-control, .lr-card .form-select {
+            background: var(--lr-bg2);
+            border-color: var(--lr-border);
+            color: var(--lr-text);
+        }
+        #lrModalBodyBackdropLockFix { display: none; }
+    </style>
+
+    <div class="container-fluid px-0 px-md-1">
+        <!-- HERO -->
+        <div class="lr-hero">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2"
+                         style="background:rgba(255,255,255,.15);font-size:.76rem;font-weight:700;">
+                        <i class="bi bi-envelope-paper-fill"></i>
+                        <span th:text="${isStudent ? 'Formal Student Leave Desk' : (userRole == 'TEACHER' ? 'Class Teacher Leave Approvals' : 'School Leave Administration')}">Leave Desk</span>
+                    </div>
+                    <h3 class="mb-1 fw-bold">
+                        <span th:if="${isStudent}">Leave Application &amp; Approval Status</span>
+                        <span th:if="${userRole == 'TEACHER'}">Student Leave Requests for Approval</span>
+                        <span th:if="${userRole == 'ADMIN'}">School-Wide Student Leave Register</span>
+                    </h3>
+                    <p class="mb-0 opacity-75 small">
+                        <span th:if="${isStudent}">Submit a formal leave request directly to your Class Teacher (also visible to School Admin).</span>
+                        <span th:if="${userRole == 'TEACHER'}">Review formal leave applications from students in your assigned class &amp; approve or disapprove with remarks.</span>
+                        <span th:if="${userRole == 'ADMIN'}">Monitor all student leave requests across classes, review decisions, or take direct action.</span>
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-light btn-sm rounded-pill fw-semibold px-3" onclick="lrRefreshList()">
+                        <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                    </button>
+                    <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3" onclick="lrGoBack()">
+                        <i class="bi bi-arrow-left me-1"></i> Dashboard
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI STRIP -->
+        <div class="row g-2 mb-3" id="lrKpiBar">
+            <div class="col-6 col-md-3">
+                <div class="lr-kpi active" data-filter="ALL" onclick="lrFilterStatus('ALL', this)">
+                    <small>Total Requests</small>
+                    <strong id="lrCountTotal">0</strong>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="lr-kpi" data-filter="PENDING" onclick="lrFilterStatus('PENDING', this)">
+                    <small class="text-warning">Pending Review</small>
+                    <strong class="text-warning" id="lrCountPending">0</strong>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="lr-kpi" data-filter="APPROVED" onclick="lrFilterStatus('APPROVED', this)">
+                    <small class="text-success">Approved</small>
+                    <strong class="text-success" id="lrCountApproved">0</strong>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="lr-kpi" data-filter="DISAPPROVED" onclick="lrFilterStatus('DISAPPROVED', this)">
+                    <small class="text-danger">Disapproved</small>
+                    <strong class="text-danger" id="lrCountDisapproved">0</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <!-- STUDENT FORMAL APPLICATION FORM -->
+            <div class="col-lg-5" th:if="${isStudent}">
+                <div class="lr-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="bi bi-pencil-square text-primary me-2"></i>Write Formal Application</h5>
+                        <span class="badge bg-info-subtle text-info-emphasis" th:text="${studentContext['classSection']}">Class</span>
+                    </div>
+
+                    <div class="p-2 px-3 rounded-3 mb-3 small" style="background:rgba(15,118,110,.09);border:1px solid rgba(15,118,110,.22);">
+                        <div><strong>To:</strong> <span th:text="${studentContext['classTeacherName']}">Class Teacher</span></div>
+                        <div class="text-muted" style="font-size:.76rem;">CC: School Administration (visible on Admin Portal)</div>
+                    </div>
+
+                    <form id="leaveApplyForm" onsubmit="return lrSubmitApplication(event)">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Leave Type *</label>
+                                <select id="lrType" class="form-select form-select-sm" onchange="lrUpdatePreview()">
+                                    <option value="Sick Leave">Sick Leave</option>
+                                    <option value="Medical Appointment">Medical Appointment</option>
+                                    <option value="Family Function">Family Function</option>
+                                    <option value="Urgent Personal Work">Urgent Personal Work</option>
+                                    <option value="Outstation Travel">Outstation Travel</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Parent / Guardian Contact</label>
+                                <input id="lrContact" type="text" class="form-control form-control-sm"
+                                       th:value="${studentContext['phone']}" placeholder="10-digit parent mobile">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-5">
+                                <label class="form-label small fw-semibold mb-1">From Date *</label>
+                                <input id="lrFromDate" type="date" class="form-control form-control-sm"
+                                       th:value="${studentContext['todayIso']}" required onchange="lrUpdatePreview()">
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label small fw-semibold mb-1">To Date *</label>
+                                <input id="lrToDate" type="date" class="form-control form-control-sm"
+                                       th:value="${studentContext['todayIso']}" required onchange="lrUpdatePreview()">
+                            </div>
+                            <div class="col-2 d-flex flex-column justify-content-end">
+                                <div class="text-center border rounded-2 py-1 small fw-bold" id="lrDaysChip">1d</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label class="form-label small fw-semibold mb-1">Formal Subject Line *</label>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:.74rem;" onclick="lrAutoSubject()">
+                                    Auto-fill Subject
+                                </button>
+                            </div>
+                            <input id="lrSubject" type="text" class="form-control form-control-sm"
+                                   placeholder="Application for 2 days Sick Leave" required oninput="lrUpdatePreview()">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold mb-1">Formal Reason / Letter Body *</label>
+                            <textarea id="lrReason" rows="4" class="form-control form-control-sm"
+                                      placeholder="Respectfully state why you need leave and assure that you will complete missed classwork..."
+                                      required oninput="lrUpdatePreview()"></textarea>
+                        </div>
+
+                        <!-- Live Formal Letter Preview -->
+                        <div class="lr-letter-preview mb-3">
+                            <div class="text-uppercase fw-bold mb-1" style="font-size:.69rem;letter-spacing:.06em;opacity:.7;">Formal Application Preview</div>
+                            <div>To,<br>The Class Teacher (<span th:text="${studentContext['classTeacherName']}">Class Teacher</span>),<br>School Administration</div>
+                            <div class="mt-2"><strong>Subject:</strong> <span id="lrPvSub">Application for Leave</span></div>
+                            <div class="mt-2">Respected Sir/Madam,</div>
+                            <div class="mt-1">
+                                I, <strong th:text="${studentContext['studentName']}">Student</strong>
+                                (ID: <span th:text="${studentContext['studentIdCode']}">STU</span>, Class <span th:text="${studentContext['classSection']}">Class</span>),
+                                humbly request <span id="lrPvType">Sick Leave</span> from <strong id="lrPvDates">—</strong> (<strong id="lrPvDays">1 day</strong>).
+                                <span id="lrPvBody">...</span>
+                            </div>
+                            <div class="mt-2">Yours obediently,<br><strong th:text="${studentContext['studentName']}">Student</strong></div>
+                        </div>
+
+                        <div id="lrFormFeedback" class="small mb-2 d-none"></div>
+
+                        <button type="submit" id="lrSubmitBtn" class="btn btn-primary w-100 rounded-pill fw-semibold">
+                            <i class="bi bi-send-check me-1"></i> Submit Formal Leave Request
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- LEAVE LIST (TEACHER / ADMIN FULL WIDTH, STUDENT RIGHT COL) -->
+            <div th:class="${isStudent} ? 'col-lg-7' : 'col-12'">
+                <div class="lr-card h-100">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-inboxes me-2 text-info"></i>
+                            <span th:text="${isStudent ? 'Submitted Applications' : 'Leave Applications Queue'}">Leave Applications</span>
+                        </h5>
+                        <div class="input-group input-group-sm" style="max-width:260px;">
+                            <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+                            <input type="text" id="lrSearchInput" class="form-control" placeholder="Search name, ID, class, subject..." oninput="lrRenderList()">
+                        </div>
+                    </div>
+
+                    <div id="lrListContainer">
+                        <div class="text-center text-muted py-5">
+                            <div class="spinner-border spinner-border-sm text-primary mb-2"></div>
+                            <div class="small">Loading leave applications...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TEACHER / ADMIN DECISION MODAL -->
+    <div class="modal fade" id="leaveDecisionModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="lrModalTitle">Review Leave Application</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="p-3 rounded-3 bg-body-secondary mb-3 small" id="lrModalSummary"></div>
+                    <label class="form-label small fw-semibold">Remarks / Note to Student (Optional)</label>
+                    <textarea id="lrDecisionRemarks" rows="3" class="form-control"
+                              placeholder="e.g. Approved. Take rest and submit missed notes on return."></textarea>
+                    <div id="lrDecisionErr" class="text-danger small mt-2 d-none"></div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn rounded-pill fw-semibold px-4" id="lrDecisionConfirmBtn" onclick="lrSubmitDecision()">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const root = document.getElementById('leaveRequestsRoot');
+            if (!root) return;
+
+            const isStudent = root.dataset.isStudent === 'true';
+            const canReview = root.dataset.canReview === 'true';
+            const backUrl = root.dataset.backUrl || '/dashboard';
+
+            let allLeaves = [];
+            let statusFilter = 'ALL';
+            let pendingDecision = { id: null, decision: null };
+
+            // Relocate modal to body so embedded panels never clip backdrop
+            document.querySelectorAll('body > #leaveDecisionModal').forEach(m => m.remove());
+            const decModalEl = document.getElementById('leaveDecisionModal');
+            if (decModalEl) document.body.appendChild(decModalEl);
+
+            const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+
+            function csrfHeaders(json) {
+                const h = {};
+                if (json) h['Content-Type'] = 'application/json';
+                const t = document.querySelector('meta[name="_csrf"]')?.content;
+                const n = document.querySelector('meta[name="_csrf_header"]')?.content;
+                if (t && n) h[n] = t;
+                return h;
+            }
+
+            window.lrGoBack = function () {
+                const role = root.dataset.role;
+                if (role === 'TEACHER' && typeof window.closeTeacherEmbeddedModule === 'function') {
+                    window.closeTeacherEmbeddedModule();
+                } else if (role === 'STUDENT' && typeof window.closeStudentEmbeddedModule === 'function') {
+                    window.closeStudentEmbeddedModule();
+                } else if (role === 'ADMIN' && typeof window.goDashboard === 'function') {
+                    window.goDashboard();
+                } else {
+                    window.location.href = backUrl;
+                }
+            };
+
+            function computeDays() {
+                const f = document.getElementById('lrFromDate')?.value;
+                const t = document.getElementById('lrToDate')?.value || f;
+                if (!f) return 1;
+                const fd = new Date(f + 'T00:00:00');
+                const td = new Date(t + 'T00:00:00');
+                if (isNaN(fd) || isNaN(td) || td < fd) return 1;
+                return Math.floor((td - fd) / 86400000) + 1;
+            }
+
+            window.lrAutoSubject = function () {
+                const type = document.getElementById('lrType')?.value || 'Leave';
+                const days = computeDays();
+                const sub = document.getElementById('lrSubject');
+                if (sub) {
+                    sub.value = `Application for ${days} ${days === 1 ? 'Day' : 'Days'} ${type}`;
+                    lrUpdatePreview();
+                }
+            };
+
+            window.lrUpdatePreview = function () {
+                if (!isStudent) return;
+                const type = document.getElementById('lrType')?.value || 'Leave';
+                const from = document.getElementById('lrFromDate')?.value || '';
+                const to = document.getElementById('lrToDate')?.value || from;
+                const days = computeDays();
+                const sub = document.getElementById('lrSubject')?.value?.trim();
+                const reason = document.getElementById('lrReason')?.value?.trim();
+
+                const daysChip = document.getElementById('lrDaysChip');
+                if (daysChip) daysChip.textContent = days + 'd';
+                const pvSub = document.getElementById('lrPvSub');
+                if (pvSub) pvSub.textContent = sub || `Application for ${days} ${days === 1 ? 'Day' : 'Days'} ${type}`;
+                const pvType = document.getElementById('lrPvType');
+                if (pvType) pvType.textContent = type;
+                const pvDates = document.getElementById('lrPvDates');
+                if (pvDates) pvDates.textContent = from ? (to && to !== from ? `${from} to ${to}` : from) : '—';
+                const pvDays = document.getElementById('lrPvDays');
+                if (pvDays) pvDays.textContent = `${days} ${days === 1 ? 'day' : 'days'}`;
+                const pvBody = document.getElementById('lrPvBody');
+                if (pvBody) pvBody.textContent = reason || 'Kindly grant me leave for the mentioned period.';
+            };
+
+            window.lrFilterStatus = function (st, el) {
+                statusFilter = st;
+                root.querySelectorAll('#lrKpiBar .lr-kpi').forEach(k => k.classList.remove('active'));
+                if (el) el.classList.add('active');
+                lrRenderList();
+            };
+
+            window.lrRefreshList = async function () {
+                const container = document.getElementById('lrListContainer');
+                if (!container) return;
+                try {
+                    const res = await fetch('/leaves/list', { headers: { Accept: 'application/json' } });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.message || 'Could not load leave requests');
+                    allLeaves = data.items || [];
+                    document.getElementById('lrCountTotal').textContent = data.total ?? allLeaves.length;
+                    document.getElementById('lrCountPending').textContent = data.pending ?? 0;
+                    document.getElementById('lrCountApproved').textContent = data.approved ?? 0;
+                    document.getElementById('lrCountDisapproved').textContent = data.disapproved ?? 0;
+                    lrRenderList();
+                } catch (err) {
+                    container.innerHTML = `<div class="alert alert-danger small mb-0">${esc(err.message)}</div>`;
+                }
+            };
+
+            window.lrRenderList = function () {
+                const container = document.getElementById('lrListContainer');
+                if (!container) return;
+                const q = (document.getElementById('lrSearchInput')?.value || '').trim().toLowerCase();
+                const items = allLeaves.filter(item => {
+                    if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
+                    if (!q) return true;
+                    return [item.studentName, item.studentId, item.classSection, item.subjectLine, item.leaveType, item.classTeacherName, item.reason]
+                        .some(f => String(f || '').toLowerCase().includes(q));
+                });
+
+                if (!items.length) {
+                    container.innerHTML = `
+                        <div class="text-center text-muted py-5">
+                            <i class="bi bi-envelope-open fs-2 d-block mb-2 opacity-50"></i>
+                            <div class="fw-semibold">No leave applications found</div>
+                            <div class="small">${isStudent ? 'Use the formal application form to submit a leave request.' : 'Try changing the status filter or search query.'}</div>
+                        </div>`;
+                    return;
+                }
+
+                container.innerHTML = items.map(item => {
+                    const icon = item.status === 'APPROVED' ? 'bi-check-circle-fill'
+                        : (item.status === 'DISAPPROVED' ? 'bi-x-circle-fill' : 'bi-hourglass-split');
+                    const statusText = item.status === 'DISAPPROVED' ? 'Disapproved' : (item.status === 'APPROVED' ? 'Approved' : 'Pending Review');
+                    const reviewBlock = item.reviewerName ? `
+                        <div class="mt-2 p-2 px-3 rounded-3 small" style="background:var(--lr-bg2);border:1px solid var(--lr-border);">
+                            <i class="bi bi-person-badge me-1 text-primary"></i>
+                            <strong>${esc(statusText)}</strong> by <b>${esc(item.reviewerName)}</b> (${esc(item.reviewerRole)})
+                            ${item.reviewedAt ? `<span class="text-muted"> · ${esc(item.reviewedAt)}</span>` : ''}
+                            ${item.reviewRemarks ? `<div class="text-muted mt-1"><em>Remarks:</em> ${esc(item.reviewRemarks)}</div>` : ''}
+                        </div>` : '';
+
+                    const actionButtons = canReview ? `
+                        <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top" style="border-color:var(--lr-border)!important;">
+                            <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold"
+                                    ${item.status === 'APPROVED' ? 'disabled' : ''}
+                                    onclick="lrOpenDecision(${item.id}, 'APPROVED')">
+                                <i class="bi bi-check2-circle me-1"></i> Approve
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold"
+                                    ${item.status === 'DISAPPROVED' ? 'disabled' : ''}
+                                    onclick="lrOpenDecision(${item.id}, 'DISAPPROVED')">
+                                <i class="bi bi-x-circle me-1"></i> Disapprove
+                            </button>
+                        </div>` : '';
+
+                    return `
+                        <div class="lr-req-item">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                <div>
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <span class="fw-bold">${esc(item.studentName)}</span>
+                                        <span class="badge bg-secondary-subtle text-secondary-emphasis">${esc(item.studentId)}</span>
+                                        <span class="badge bg-info-subtle text-info-emphasis">${esc(item.classSection || 'Class')}</span>
+                                        <span class="badge bg-primary-subtle text-primary-emphasis">${esc(item.leaveType)}</span>
+                                    </div>
+                                    <div class="text-muted mt-1" style="font-size:.77rem;">
+                                        Addressed To: <b>${esc(item.classTeacherName)}</b> · Submitted ${esc(item.createdAt)}
+                                    </div>
+                                </div>
+                                <span class="lr-pill lr-pill-${esc(item.status)}">
+                                    <i class="bi ${icon}"></i> ${esc(statusText)}
+                                </span>
+                            </div>
+
+                            <div class="p-2 px-3 rounded-3 mb-2" style="background:var(--lr-bg2);border-left:3px solid var(--lr-accent);">
+                                <div class="d-flex flex-wrap justify-content-between gap-2 small mb-1">
+                                    <strong>Subject: ${esc(item.subjectLine)}</strong>
+                                    <span class="fw-semibold text-primary">${esc(item.dateRangeLabel)} (${esc(item.totalDays)} ${item.totalDays === 1 ? 'day' : 'days'})</span>
+                                </div>
+                                <div class="small" style="white-space:pre-wrap;">${esc(item.reason)}</div>
+                                ${item.parentContact ? `<div class="text-muted mt-1" style="font-size:.76rem;"><i class="bi bi-telephone me-1"></i>Parent Contact: ${esc(item.parentContact)}</div>` : ''}
+                            </div>
+
+                            ${reviewBlock}
+                            ${actionButtons}
+                        </div>`;
+                }).join('');
+            };
+
+            window.lrSubmitApplication = async function (e) {
+                e.preventDefault();
+                const btn = document.getElementById('lrSubmitBtn');
+                const fb = document.getElementById('lrFormFeedback');
+                fb.classList.add('d-none');
+
+                const payload = {
+                    leaveType: document.getElementById('lrType').value,
+                    fromDate: document.getElementById('lrFromDate').value,
+                    toDate: document.getElementById('lrToDate').value,
+                    subjectLine: document.getElementById('lrSubject').value.trim(),
+                    reason: document.getElementById('lrReason').value.trim(),
+                    parentContact: document.getElementById('lrContact').value.trim()
+                };
+                btn.disabled = true;
+                try {
+                    const res = await fetch('/leaves/apply', {
+                        method: 'POST',
+                        headers: csrfHeaders(true),
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Could not submit leave request');
+                    document.getElementById('lrSubject').value = '';
+                    document.getElementById('lrReason').value = '';
+                    lrUpdatePreview();
+                    fb.className = 'small mb-2 text-success fw-semibold';
+                    fb.textContent = data.message || 'Leave request submitted!';
+                    fb.classList.remove('d-none');
+                    await lrRefreshList();
+                } catch (err) {
+                    fb.className = 'small mb-2 text-danger fw-semibold';
+                    fb.textContent = err.message || 'Submission failed';
+                    fb.classList.remove('d-none');
+                } finally {
+                    btn.disabled = false;
+                }
+                return false;
+            };
+
+            window.lrOpenDecision = function (id, decision) {
+                const item = allLeaves.find(x => Number(x.id) === Number(id));
+                if (!item || !decModalEl) return;
+                pendingDecision = { id, decision };
+                const isApprove = decision === 'APPROVED';
+                document.getElementById('lrModalTitle').textContent = isApprove ? 'Approve Leave Application' : 'Disapprove Leave Application';
+                document.getElementById('lrModalSummary').innerHTML = `
+                    <div><strong>${esc(item.studentName)}</strong> (${esc(item.studentId)}) · ${esc(item.classSection)}</div>
+                    <div class="text-muted mt-1">${esc(item.subjectLine)} — <strong>${esc(item.dateRangeLabel)}</strong> (${esc(item.totalDays)} day(s))</div>`;
+                document.getElementById('lrDecisionRemarks').value = '';
+                document.getElementById('lrDecisionErr').classList.add('d-none');
+                const btn = document.getElementById('lrDecisionConfirmBtn');
+                btn.className = 'btn rounded-pill fw-semibold px-4 ' + (isApprove ? 'btn-success' : 'btn-danger');
+                btn.textContent = isApprove ? 'Approve Leave' : 'Disapprove Leave';
+                bootstrap.Modal.getOrCreateInstance(decModalEl).show();
+            };
+
+            window.lrSubmitDecision = async function () {
+                const { id, decision } = pendingDecision;
+                if (!id || !decision) return;
+                const btn = document.getElementById('lrDecisionConfirmBtn');
+                const errEl = document.getElementById('lrDecisionErr');
+                const remarks = document.getElementById('lrDecisionRemarks').value.trim();
+                btn.disabled = true;
+                errEl.classList.add('d-none');
+                try {
+                    const res = await fetch('/leaves/' + id + '/decision', {
+                        method: 'POST',
+                        headers: csrfHeaders(true),
+                        body: JSON.stringify({ decision, remarks })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Could not save decision');
+                    bootstrap.Modal.getInstance(decModalEl)?.hide();
+                    await lrRefreshList();
+                } catch (err) {
+                    errEl.textContent = err.message || 'Failed to save decision';
+                    errEl.classList.remove('d-none');
+                } finally {
+                    btn.disabled = false;
+                }
+            };
+
+            if (isStudent) lrUpdatePreview();
+            lrRefreshList();
+        })();
+    </script>
+</div>
+
+<script th:if="${standalone}" src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

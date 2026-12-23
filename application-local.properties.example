@@ -1,0 +1,18 @@
+# Copy this file to "application-local.properties" in the project root (next to pom.xml).
+# "application-local.properties" is ignored by .gitignore so your secrets NEVER go to GitHub.
+
+# PostgreSQL password (leave commented if DB_PASSWORD is already set in system env vars)
+# spring.datasource.password=replace_with_postgres_password
+
+# Gmail SMTP for Real-Time Email OTP (use your 16-letter Google App Password without spaces)
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=@gmail.com
+spring.mail.password=
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+
+# Optional custom Admin initial setup overrides (recommended for production)
+# ADMIN_EMAIL=admin@edumanage.edu
+# ADMIN_PHONE=+919999999999
+# ADMIN_INITIAL_PASSWORD=replace_with_strong_admin_password

@@ -1,195 +1,135 @@
 package com.example.College_Management.security;
 
+import com.example.College_Management.entity.AdminAccount;
+import com.example.College_Management.entity.Status;
 import com.example.College_Management.entity.Student;
 import com.example.College_Management.entity.Teacher;
+import com.example.College_Management.repository.AdminAccountRepository;
 import com.example.College_Management.repository.StudentRepository;
 import com.example.College_Management.repository.TeacherRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class UserIdAuthenticationProviderTest {
+
     private final StudentRepository studentRepository = mock(StudentRepository.class);
     private final TeacherRepository teacherRepository = mock(TeacherRepository.class);
-    private final UserIdAuthenticationProvider provider =
-            new UserIdAuthenticationProvider(studentRepository, teacherRepository);
+    private final AdminAccountRepository adminAccountRepository = mock(AdminAccountRepository.class);
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final UserIdAuthenticationProvider provider = new UserIdAuthenticationProvider(
+            studentRepository, teacherRepository, adminAccountRepository, passwordEncoder);
 
     @Test
-    void adminUserIdADM001WithUsernameAdminAuthenticates() {
-        Authentication authentication = provider.authenticate(
-                UserIdAuthenticationToken.unauthenticated("ADM001", "admin"));
-        assertEquals("ADM001", authentication.getName());
-        assertTrue(authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN")));
+    void adminAuthenticatesWithEmailAndInitialOrChangedPassword() {
+        AdminAccount admin = new AdminAccount();
+        admin.setId(1L);
+        admin.setAdminId("ADM001");
+        admin.setEmail("admin@edumanage.edu");
+        admin.setPasswordHash(passwordEncoder.encode("ADM001"));
+        admin.setStatus(Status.ACTIVE);
+        when(adminAccountRepository.findFirstByEmailIgnoreCase("Admin@EduManage.edu")).thenReturn(Optional.of(admin));
+        when(adminAccountRepository.findFirstByEmailIgnoreCase("admin@edumanage.edu")).thenReturn(Optional.of(admin));
+
+        Authentication auth = provider.authenticate(
+                UserIdAuthenticationToken.unauthenticated("Admin@EduManage.edu", "ADM001"));
+
+        assertEquals("ADM001", auth.getName());
+        assertTrue(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")));
+
+        // Custom changed password works cleanly
+        admin.setPasswordHash(passwordEncoder.encode("StrongAdmin#99"));
+        Authentication updatedAuth = provider.authenticate(
+                UserIdAuthenticationToken.unauthenticated("admin@edumanage.edu", "StrongAdmin#99"));
+        assertEquals("ADM001", updatedAuth.getName());
     }
 
     @Test
-    void adminUsernameIsCaseInsensitive() {
-        for (String userName : new String[]{"admin", "Admin", "ADMIN", "aDmIn"}) {
-            Authentication authentication = provider.authenticate(
-                    UserIdAuthenticationToken.unauthenticated("ADM001", userName));
-            assertEquals("ADM001", authentication.getName());
-            assertTrue(authentication.getAuthorities().stream()
-                    .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN")));
-        }
-    }
-
-    @Test
-    void teacherUserIdAndUsernameAuthentication() {
+    void teacherAuthenticatesWithEmailAndInitialIdPasswordAndBackfillsHash() {
         Teacher teacher = new Teacher();
+        teacher.setId(10L);
         teacher.setTeacherId("TCH001");
+        teacher.setEmail("sarah@school.edu");
         teacher.setFirstName("Sarah");
         teacher.setLastName("Connor");
-        when(teacherRepository.findByTeacherIdIgnoreCase("TCH001")).thenReturn(Optional.of(teacher));
+        teacher.setPasswordHash(null); // legacy account before password backfill
+        when(adminAccountRepository.findFirstByEmailIgnoreCase("sarah@school.edu")).thenReturn(Optional.empty());
+        when(teacherRepository.findByEmailIgnoreCase("sarah@school.edu")).thenReturn(List.of(teacher));
 
-        Authentication authentication = provider.authenticate(
-                UserIdAuthenticationToken.unauthenticated("TCH001", "Sarah Connor"));
+        Authentication auth = provider.authenticate(
+                UserIdAuthenticationToken.unauthenticated("sarah@school.edu", "TCH001"));
 
-        assertEquals("TCH001", authentication.getName());
-        assertTrue(authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_TEACHER")));
+        assertEquals("TCH001", auth.getName());
+        assertTrue(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_TEACHER")));
+        assertNotNull(teacher.getPasswordHash());
+        assertTrue(passwordEncoder.matches("TCH001", teacher.getPasswordHash()));
+        verify(teacherRepository).save(teacher);
     }
 
     @Test
-    void teacherUsernameIsCaseInsensitive() {
-        Teacher teacher = new Teacher();
-        teacher.setTeacherId("TCH001");
-        teacher.setFirstName("Sarah");
-        teacher.setLastName("Connor");
-        when(teacherRepository.findByTeacherIdIgnoreCase("tch001")).thenReturn(Optional.of(teacher));
-
-        for (String name : new String[]{"sarah connor", "Sarah Connor", "SARAH CONNOR", "sArAh"}) {
-            Authentication authentication = provider.authenticate(
-                    UserIdAuthenticationToken.unauthenticated("tch001", name));
-            assertEquals("TCH001", authentication.getName());
-            assertTrue(authentication.getAuthorities().stream()
-                    .anyMatch(authority -> authority.getAuthority().equals("ROLE_TEACHER")));
-        }
-    }
-
-    @Test
-    void studentUserIdAndUsernameAuthentication() {
+    void studentAuthenticatesWithEmailAndPasswordAndRejectsOldNameLogin() {
         Student student = new Student();
+        student.setId(20L);
         student.setStudentId("STU001");
+        student.setEmail("john@school.edu");
         student.setFirstName("John");
         student.setLastName("Doe");
-        when(studentRepository.findByStudentIdIgnoreCase("STU001")).thenReturn(Optional.of(student));
+        student.setPasswordHash(passwordEncoder.encode("SecretPass#1"));
+        when(adminAccountRepository.findFirstByEmailIgnoreCase("john@school.edu")).thenReturn(Optional.empty());
+        when(teacherRepository.findByEmailIgnoreCase("john@school.edu")).thenReturn(List.of());
+        when(studentRepository.findFirstByEmailIgnoreCase("john@school.edu")).thenReturn(Optional.of(student));
 
-        Authentication authentication = provider.authenticate(
-                UserIdAuthenticationToken.unauthenticated("STU001", "John Doe"));
+        // Name-only login must fail
+        assertThrows(BadCredentialsException.class, () ->
+                provider.authenticate(UserIdAuthenticationToken.unauthenticated("john@school.edu", "John Doe")));
 
-        assertEquals("STU001", authentication.getName());
-        assertTrue(authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_STUDENT")));
+        // Wrong password must fail
+        assertThrows(BadCredentialsException.class, () ->
+                provider.authenticate(UserIdAuthenticationToken.unauthenticated("john@school.edu", "STU001")));
+
+        // Exact email + password succeeds
+        Authentication auth = provider.authenticate(
+                UserIdAuthenticationToken.unauthenticated("john@school.edu", "SecretPass#1"));
+        assertEquals("STU001", auth.getName());
+        assertTrue(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_STUDENT")));
     }
 
     @Test
-    void studentUsernameIsCaseInsensitive() {
-        Student student = new Student();
-        student.setStudentId("STU001");
-        student.setFirstName("John");
-        student.setLastName("Doe");
-        when(studentRepository.findByStudentIdIgnoreCase("stu001")).thenReturn(Optional.of(student));
-
-        for (String name : new String[]{"john doe", "John Doe", "JOHN DOE", "jOhN"}) {
-            Authentication authentication = provider.authenticate(
-                    UserIdAuthenticationToken.unauthenticated("stu001", name));
-            assertEquals("STU001", authentication.getName());
-            assertTrue(authentication.getAuthorities().stream()
-                    .anyMatch(authority -> authority.getAuthority().equals("ROLE_STUDENT")));
-        }
-    }
-
-    @Test
-    void wrongUserIdWithCorrectNameIsRejected() {
-        when(teacherRepository.findByTeacherIdIgnoreCase("WRONG_ID")).thenReturn(Optional.empty());
-        when(studentRepository.findByStudentIdIgnoreCase("WRONG_ID")).thenReturn(Optional.empty());
-
+    void emptyEmailOrPasswordRejected() {
         assertThrows(BadCredentialsException.class, () ->
-                provider.authenticate(UserIdAuthenticationToken.unauthenticated("WRONG_ID", "admin")));
-    }
-
-    @Test
-    void correctUserIdWithWrongNameIsRejected() {
-        Teacher teacher = new Teacher();
-        teacher.setTeacherId("TCH001");
-        teacher.setFirstName("Sarah");
-        teacher.setLastName("Connor");
-        when(teacherRepository.findByTeacherIdIgnoreCase("TCH001")).thenReturn(Optional.of(teacher));
-
+                provider.authenticate(UserIdAuthenticationToken.unauthenticated("", "ADM001")));
         assertThrows(BadCredentialsException.class, () ->
-                provider.authenticate(UserIdAuthenticationToken.unauthenticated("ADM001", "wrong_admin")));
-
-        assertThrows(BadCredentialsException.class, () ->
-                provider.authenticate(UserIdAuthenticationToken.unauthenticated("TCH001", "Wrong Teacher")));
-    }
-
-    @Test
-    void passwordIsNotRequiredAnywhereInLogin() {
-        Teacher teacher = new Teacher();
-        teacher.setTeacherId("TCH002");
-        teacher.setFirstName("Alice");
-        when(teacherRepository.findByTeacherIdIgnoreCase("TCH002")).thenReturn(Optional.of(teacher));
-
-        UserIdAuthenticationToken unauthToken = UserIdAuthenticationToken.unauthenticated("TCH002", "Alice");
-        assertNull(unauthToken.getCredentials());
-
-        Authentication authToken = provider.authenticate(unauthToken);
-        assertEquals("TCH002", authToken.getName());
-        assertNull(authToken.getCredentials());
-    }
-
-    @Test
-    void emptyOrBlankFieldsAreRejected() {
-        assertThrows(BadCredentialsException.class, () ->
-                provider.authenticate(UserIdAuthenticationToken.unauthenticated("", "admin")));
-        assertThrows(BadCredentialsException.class, () ->
-                provider.authenticate(UserIdAuthenticationToken.unauthenticated("ADM001", "")));
+                provider.authenticate(UserIdAuthenticationToken.unauthenticated("admin@edumanage.edu", "")));
         assertThrows(BadCredentialsException.class, () ->
                 provider.authenticate(UserIdAuthenticationToken.unauthenticated("   ", "   ")));
     }
 
     @Test
-    void duplicateNamesDoNotCauseConflictWhenAuthenticatingByUniqueUserId() {
-        Teacher teacher1 = new Teacher();
-        teacher1.setTeacherId("TCH101");
-        teacher1.setFirstName("Alex");
-        teacher1.setLastName("Morgan");
+    void inactiveTeacherAndStudentBlockedEvenWithValidPassword() {
+        Teacher inactiveTeacher = new Teacher();
+        inactiveTeacher.setTeacherId("TCH300");
+        inactiveTeacher.setEmail("meera@school.edu");
+        inactiveTeacher.setStatus(Status.INACTIVE);
+        when(teacherRepository.findByEmailIgnoreCase("meera@school.edu")).thenReturn(List.of(inactiveTeacher));
 
-        Teacher teacher2 = new Teacher();
-        teacher2.setTeacherId("TCH102");
-        teacher2.setFirstName("Alex");
-        teacher2.setLastName("Morgan");
+        Student inactiveStudent = new Student();
+        inactiveStudent.setStudentId("STU300");
+        inactiveStudent.setEmail("rohan@school.edu");
+        inactiveStudent.setStatus(Status.INACTIVE);
+        when(studentRepository.findFirstByEmailIgnoreCase("rohan@school.edu")).thenReturn(Optional.of(inactiveStudent));
 
-        when(teacherRepository.findByTeacherIdIgnoreCase("TCH101")).thenReturn(Optional.of(teacher1));
-        when(teacherRepository.findByTeacherIdIgnoreCase("TCH102")).thenReturn(Optional.of(teacher2));
-
-        Authentication auth1 = provider.authenticate(
-                UserIdAuthenticationToken.unauthenticated("TCH101", "Alex Morgan"));
-        assertEquals("TCH101", auth1.getName());
-
-        Authentication auth2 = provider.authenticate(
-                UserIdAuthenticationToken.unauthenticated("TCH102", "Alex Morgan"));
-        assertEquals("TCH102", auth2.getName());
-    }
-
-    @Test
-    void wrongUserIdWithAnotherPersonsNameIsRejected() {
-        Teacher teacher1 = new Teacher();
-        teacher1.setTeacherId("TCH201");
-        teacher1.setFirstName("Alice");
-        teacher1.setLastName("Smith");
-
-        when(teacherRepository.findByTeacherIdIgnoreCase("TCH201")).thenReturn(Optional.of(teacher1));
-        when(teacherRepository.findByTeacherIdIgnoreCase("TCH999")).thenReturn(Optional.empty());
-
-        assertThrows(BadCredentialsException.class, () ->
-                provider.authenticate(UserIdAuthenticationToken.unauthenticated("TCH999", "Alice Smith")));
+        assertThrows(DisabledException.class, () ->
+                provider.authenticate(UserIdAuthenticationToken.unauthenticated("meera@school.edu", "TCH300")));
+        assertThrows(DisabledException.class, () ->
+                provider.authenticate(UserIdAuthenticationToken.unauthenticated("rohan@school.edu", "STU300")));
     }
 }

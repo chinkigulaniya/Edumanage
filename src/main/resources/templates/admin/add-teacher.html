@@ -1,16 +1,4 @@
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Add Teacher</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-</head>
-
-<body class="bg-light">
-
-<div id="sxRoot" class="sx">
+<div xmlns:th="http://www.thymeleaf.org" id="sxRoot" class="sx">
 
     <style>
         .sx {
@@ -78,7 +66,7 @@
         /* aside */
         .sx-aside { position:sticky; top:16px; display:flex; flex-direction:column; gap:16px; }
         .sx-prev { text-align:center; padding:22px 18px; }
-        .sx-ava { width:72px; height:72px; border-radius:50%; margin:0 auto 12px; display:grid; place-items:center; font-size:24px; font-weight:700; color:#fff; background:#94a3b8; transition:background .2s; }
+        .sx-ava { width:72px; height:72px; border-radius:50%; margin:0 auto 12px; display:grid; place-items:center; font-size:24px; font-weight:700; color:#fff; background:#94a3b8; transition:background .2s; overflow:hidden; }
         .sx-prev h5 { margin:0; font-size:18px; font-weight:700; word-break:break-word; }
         .sx-prev .role { color:var(--muted); font-size:14px; min-height:20px; }
         .sx-prev dl { text-align:left; margin:16px 0 0; display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13px; }
@@ -188,6 +176,17 @@
                                 <input type="date" id="dateOfBirth" th:field="*{dateOfBirth}" class="form-control">
                                 <div class="sx-fb" data-fb="dateOfBirth"></div>
                                 <div class="sx-srv" th:if="${#fields.hasErrors('dateOfBirth')}" th:errors="*{dateOfBirth}"></div>
+                            </div>
+                            <div class="col-12">
+                                <label class="sx-l" for="photoUrl">Faculty photo URL or Upload<span class="opt">Optional</span></label>
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-8">
+                                        <input id="photoUrl" type="text" th:field="*{photoUrl}" class="form-control" placeholder="https://... or upload a portrait photo">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input id="photoFileInput" type="file" accept="image/*" class="form-control form-control-sm">
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -395,6 +394,7 @@
             /* ===== toast ===== */
             const ICONS = { success:'bi-check-lg', error:'bi-exclamation-lg', info:'bi-info-lg' };
             function toast(type, title, msg) {
+                if (window.EduUI) window.EduUI.playMessageSound(type === 'error' ? 'error' : (type === 'success' ? 'success' : 'message'));
                 const t = document.createElement('div');
                 t.className = 'sx-toast ' + type; t.setAttribute('role', type === 'error' ? 'alert' : 'status');
                 const ic = document.createElement('span'); ic.className = 'ic'; ic.innerHTML = `<i class="bi ${ICONS[type] || ICONS.info}"></i>`;
@@ -475,8 +475,13 @@
                 const fn = val('firstName'), ln = val('lastName'), full = (fn + ' ' + ln).trim();
                 const ini = initials(fn, ln).toUpperCase();
                 const ava = $('#pvAva');
-                ava.textContent = ini || '?';
-                ava.style.background = full ? `hsl(${hue(full)} 55% 42%)` : '#94a3b8';
+                const pUrl = (el('photoUrl')?.value || '').trim();
+                if (pUrl) {
+                    ava.innerHTML = `<img src="${pUrl.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`;
+                } else {
+                    ava.textContent = ini || '?';
+                    ava.style.background = full ? `hsl(${hue(full)} 55% 42%)` : '#94a3b8';
+                }
                 $('#pvName').textContent = full || 'New teacher';
                 const role = [val('designation'), val('department')].filter(Boolean).join(', ');
                 $('#pvRole').textContent = role || 'Role not set yet';
@@ -560,6 +565,34 @@
             form.addEventListener('change', e => { if (e.target.name) touched.add(e.target.name); update(); saveDraft(); });
             form.addEventListener('focusout', e => { if (e.target.name) { touched.add(e.target.name); update(); } });
 
+            const photoInput = document.getElementById('photoUrl');
+            const photoFile = document.getElementById('photoFileInput');
+            if (photoInput) {
+                photoInput.addEventListener('input', () => update());
+            }
+            if (photoFile && photoInput) {
+                photoFile.addEventListener('change', e => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = ev => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const max = 220;
+                            const scale = Math.min(1, max / Math.max(img.width, img.height));
+                            const c = document.createElement('canvas');
+                            c.width = Math.round(img.width * scale);
+                            c.height = Math.round(img.height * scale);
+                            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                            photoInput.value = c.toDataURL('image/jpeg', 0.8);
+                            update();
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
             /* ===== steps / scrollspy ===== */
             const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             $$('#sxSteps button').forEach(b => b.addEventListener('click', () => {
@@ -578,12 +611,14 @@
 
             /* ===== submit ===== */
             let allowLeave = false;
-            form.addEventListener('submit', e => {
+            if (window.__sxTSubmit) document.removeEventListener('submit', window.__sxTSubmit, true);
+            window.__sxTSubmit = e => {
+                if (e.target !== form) return;
                 submitted = true;
                 const errs = update();
                 const bad = Object.keys(errs).filter(k => errs[k].t === 'error');
                 if (bad.length) {
-                    e.preventDefault();
+                    e.preventDefault(); e.stopImmediatePropagation();
                     toast('error', `Please fix ${bad.length} field${bad.length === 1 ? '' : 's'}`, errs[bad[0]].m);
                     const first = el(bad[0]);
                     if (first) { first.scrollIntoView({ behavior:reduce ? 'auto' : 'smooth', block:'center' }); first.focus({ preventScroll:true }); }
@@ -593,7 +628,8 @@
                 store.del(DRAFT_KEY);
                 $('#sxSave').disabled = true;
                 $('#sxSpin').classList.remove('d-none'); $('#sxSaveIco').classList.add('d-none'); $('#sxSaveLbl').textContent = 'Saving…';
-            });
+            };
+            document.addEventListener('submit', window.__sxTSubmit, true);
             window.addEventListener('pageshow', () => {
                 $('#sxSave').disabled = false; $('#sxSpin').classList.add('d-none'); $('#sxSaveIco').classList.remove('d-none'); $('#sxSaveLbl').textContent = 'Save teacher';
             });
@@ -624,6 +660,3 @@
         })();
     </script>
 </div>
-
-</body>
-</html>

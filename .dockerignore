@@ -1,0 +1,14 @@
+.git
+.idea
+.vscode
+target
+uploads
+attendance
+cookies.txt
+.env
+.env.*
+application-local.properties
+application-secret.properties
+src/main/resources/application-local.properties
+src/main/resources/application-secret.properties
+*.log

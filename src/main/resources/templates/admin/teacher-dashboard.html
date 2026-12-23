@@ -13,6 +13,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/css/edumanage-ui.css" rel="stylesheet">
+    <script src="/js/edumanage-ui.js"></script>
 
     <script>
         /* Apply saved theme before paint (no flash) */
@@ -115,6 +117,34 @@
             .sidebar.open{ transform:none; box-shadow:20px 0 60px rgba(0,0,0,.4); }
             .sidebar.collapsed .label,.sidebar.collapsed .brand-text{ display:inline; }
             .sidebar.collapsed .nav-item-link{ justify-content:flex-start; }
+        }
+        @media(max-width:767.98px){
+            .page{ padding:12px 10px 44px; }
+            .topbar{ height:60px; padding:0 10px; }
+            .tb-sub{ display:none; }
+            .hero{ padding:16px; gap:14px; }
+            .avatar-xl{ width:56px; height:56px; font-size:1.25rem; border-radius:16px; }
+            .hero-name{ font-size:1.25rem; }
+            .hero-actions,.hero-actions .btn{ width:100%; }
+            .stat{ padding:14px; gap:12px; }
+            .stat-icon{ width:44px; height:44px; font-size:1.25rem; border-radius:12px; }
+            .stat .num{ font-size:1.55rem; }
+            .insight{ padding:16px; }
+            .ring{ width:76px; height:76px; }
+            .tbl-head{ padding:14px 16px; flex-wrap:wrap; gap:10px; }
+            .toolbar{ padding:12px 16px; gap:10px; }
+            #studentTable thead{ display:none; }
+            #studentTable tbody,#studentTable tbody tr,#studentTable tbody td{ display:block; width:100%; }
+            #studentTable tbody tr{ margin:0 0 12px; padding:12px; border:1px solid var(--border); border-radius:16px; background:var(--surface); box-shadow:0 4px 12px rgba(15,23,42,.05); }
+            #studentTable tbody td{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:7px 0!important; border-bottom:1px dashed var(--border)!important; text-align:right; font-size:.85rem; }
+            #studentTable tbody td:last-child{ border-bottom:0!important; padding-top:10px!important; justify-content:flex-end; }
+            #studentTable tbody td::before{ content:attr(data-label); font-weight:700; font-size:.73rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); text-align:left; flex:none; padding-top:2px; }
+            #studentTable tbody td:first-child{ justify-content:flex-start; text-align:left; }
+            #studentTable tbody td:first-child::before{ display:none; }
+            .student-cell{ min-width:0; }
+            .side-panel{ width:100vw; }
+            .side-panel-head{ padding:14px 16px; }
+            .side-panel-body{ padding:14px 14px 32px; }
         }
 
         /* ---------- Alert banner ---------- */
@@ -351,11 +381,20 @@
         .notification-widget-container{ margin-bottom:20px; }
 
         @media (prefers-reduced-motion:reduce){ *{ animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+        @media print{
+          .sidebar,.topbar,#panelBackdrop,#rightPanel,.sx-menu,.dropdown-menu,#toastStack,#notificationToastContainer,.modal,.modal-backdrop{ display:none!important; }
+          body{ background:#fff!important; color:#0f172a!important; }
+          .main{ margin-left:0!important; padding:0!important; max-width:100%!important; }
+        }
     </style>
 </head>
 
 <body>
 <input type="hidden" id="teacherId" th:value="${teacher.id}">
+<input type="hidden" id="permCanMarkAttendance" th:value="${canMarkAttendance}">
+<input type="hidden" id="permCanGradeAssignments" th:value="${canGradeAssignments}">
+<input type="hidden" id="permCanPostNotices" th:value="${canPostNotices}">
+<input type="hidden" id="permCanManageCourseStudents" th:value="${canManageCourseStudents}">
 
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
 
@@ -376,27 +415,56 @@
         </a>
 
         <div class="nav-section label">Main</div>
-        <a href="#dashboard" class="nav-item-link active" data-nav="dashboard" data-bs-toggle="tooltip" data-bs-placement="right" title="Dashboard">
+        <a href="#dashboard" class="nav-item-link active" data-nav="dashboard" onclick="closeTeacherEmbeddedModule()" data-bs-toggle="tooltip" data-bs-placement="right" title="Dashboard">
             <i class="bi bi-speedometer2"></i><span class="label">Dashboard</span>
         </a>
-        <a href="#studentSection" class="nav-item-link" data-nav="students" data-bs-toggle="tooltip" data-bs-placement="right" title="Students">
+        <a href="#studentSection" class="nav-item-link" data-nav="students" onclick="closeTeacherEmbeddedModule()" data-bs-toggle="tooltip" data-bs-placement="right" title="Students">
             <i class="bi bi-people"></i><span class="label">Students</span>
         </a>
-        <a href="javascript:void(0)" class="nav-item-link" data-nav="attendance" onclick="filterAttendance()"
-           data-bs-toggle="tooltip" data-bs-placement="right" title="Attendance">
-            <i class="bi bi-calendar-check"></i><span class="label">Attendance</span>
+        <a th:if="${canMarkAttendance}" href="javascript:void(0)" class="nav-item-link" data-nav="attendance" onclick="openAttendanceGrid()"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Photo-Grid Attendance">
+            <i class="bi bi-grid-3x3-gap"></i><span class="label">Photo-Grid Attendance</span>
+        </a>
+        <a th:if="${canManageCourseStudents}" href="javascript:void(0)" class="nav-item-link" data-nav="courses" onclick="openTeacherCourses()"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Classes, Subjects &amp; Students">
+            <i class="bi bi-diagram-3"></i><span class="label">Classes &amp; Subjects</span>
         </a>
         <a href="javascript:void(0)" class="nav-item-link" data-nav="assignments" onclick="openAssignmentAssistant()"
            data-bs-toggle="tooltip" data-bs-placement="right" title="Assignments">
-            <i class="bi bi-journal-text"></i><span class="label">Assignments</span>
+            <i class="bi bi-journal-text"></i><span class="label">Assignments &amp; Grading</span>
         </a>
-        <a href="javascript:void(0)" class="nav-item-link" data-nav="performance" onclick="sortByPerformance()"
+        <a href="javascript:void(0)" class="nav-item-link" data-nav="marksheet"
+           onclick="openTeacherModule('/marksheets/fragment', 'marksheet')"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Marksheet Generator">
+            <i class="bi bi-file-earmark-spreadsheet"></i><span class="label">Marksheet Generator</span>
+        </a>
+        <a href="javascript:void(0)" class="nav-item-link" data-nav="talent"
+           onclick="openTeacherModule('/talent/fragment', 'talent')"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Talent Showcase">
+            <i class="bi bi-stars"></i><span class="label">Talent Showcase</span>
+        </a>
+        <a href="javascript:void(0)" class="nav-item-link" data-nav="library"
+           onclick="openTeacherModule('/library/fragment', 'library')"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Digital Library">
+            <i class="bi bi-journal-richtext"></i><span class="label">Digital Library</span>
+        </a>
+        <a href="javascript:void(0)" class="nav-item-link" data-nav="leaves"
+           onclick="openTeacherModule('/leaves/fragment', 'leaves')"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="Leave Requests">
+            <i class="bi bi-envelope-paper"></i><span class="label">Leave Requests</span>
+        </a>
+        <a href="javascript:void(0)" class="nav-item-link" data-nav="performance" onclick="closeTeacherEmbeddedModule();sortByPerformance()"
            data-bs-toggle="tooltip" data-bs-placement="right" title="Performance">
             <i class="bi bi-graph-up"></i><span class="label">Performance</span>
         </a>
 
         <div class="nav-section label">Tools</div>
-        <a href="javascript:void(0)" class="nav-item-link" data-nav="notify" onclick="openNotifyComposer()"
+        <a href="javascript:void(0)" class="nav-item-link" data-nav="profile"
+           onclick="openTeacherModule('/teacher/profile/fragment', 'profile')"
+           data-bs-toggle="tooltip" data-bs-placement="right" title="My Full Profile">
+            <i class="bi bi-person-vcard"></i><span class="label">My Full Profile</span>
+        </a>
+        <a th:if="${canPostNotices}" href="javascript:void(0)" class="nav-item-link" data-nav="notify" onclick="openNotifyComposer()"
            data-bs-toggle="tooltip" data-bs-placement="right" title="Send notification">
             <i class="bi bi-megaphone"></i><span class="label">Send Notice</span>
         </a>
@@ -413,9 +481,11 @@
     </nav>
 
     <div class="sidebar-foot">
-        <a href="/logout" class="nav-item-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Logout">
-            <i class="bi bi-box-arrow-right"></i><span class="label">Logout</span>
-        </a>
+        <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="nav-item-link w-100 border-0 bg-transparent text-start" data-bs-toggle="tooltip" data-bs-placement="right" title="Logout">
+                <i class="bi bi-box-arrow-right"></i><span class="label">Logout</span>
+            </button>
+        </form>
     </div>
 </aside>
 
@@ -435,6 +505,9 @@
         <div class="d-flex align-items-center gap-2">
             <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="Dark / Light" aria-label="Toggle theme">
                 <i class="bi bi-moon-stars"></i>
+            </button>
+            <button class="icon-btn" id="changePasswordTriggerBtn" onclick="window.EduSecurity && window.EduSecurity.openChangePasswordModal()" title="Account Security &amp; Change Password" aria-label="Change Password">
+                <i class="bi bi-shield-lock"></i>
             </button>
             <button class="icon-btn" onclick="toggleSound()" id="soundToggleBtn" title="Sound on / off" aria-label="Toggle sound">
                 <i class="bi bi-volume-up" id="soundIcon"></i>
@@ -456,11 +529,14 @@
     <main class="page">
 
         <!-- NOTIFICATION WIDGETS -->
-        <div id="notificationWidget" class="notification-widget-container d-none">
-            <!-- Sending now happens in the "Send Notification" drawer (openNotifyComposer) -->
+        <div id="teacherNotificationContainer" class="notification-widget-container d-none">
             <div th:replace="~{admin/notification-widgets :: inbox}"></div>
         </div>
 
+        <!-- EMBEDDED RIGHT-PANE MODULE (Talent Showcase, Digital Library, Student 360 Dossier) -->
+        <div id="teacherEmbeddedModule" class="d-none"></div>
+
+        <div id="teacherDashboardHome">
         <!-- Low attendance alert (shown by JS) -->
         <div class="banner d-none" id="attendanceAlert" role="alert">
             <div class="b-ic"><i class="bi bi-exclamation-triangle-fill"></i></div>
@@ -484,9 +560,11 @@
                 </div>
             </div>
             <div class="hero-actions">
-                <button type="button" class="btn btn-primary-grad" onclick="loadAddStudent()"><i class="bi bi-person-plus me-1"></i> Add student</button>
+                <button th:if="${canMarkAttendance}" type="button" class="btn btn-primary-grad" onclick="openAttendanceGrid()"><i class="bi bi-grid-3x3-gap me-1"></i> Mark Attendance</button>
+                <button th:if="${canManageCourseStudents}" type="button" class="btn btn-ghost" onclick="openTeacherCourses()"><i class="bi bi-diagram-3 me-1"></i> Classes &amp; Subjects</button>
                 <button type="button" class="btn btn-ghost" onclick="openAssignmentAssistant()"><i class="bi bi-journal-plus me-1"></i> Assignments</button>
-                <button type="button" class="btn btn-ghost" onclick="openNotifyComposer()"><i class="bi bi-megaphone me-1"></i> Send notice</button>
+                <button th:if="${canPostNotices}" type="button" class="btn btn-ghost" onclick="openNotifyComposer()"><i class="bi bi-megaphone me-1"></i> Send notice</button>
+                <button type="button" class="btn btn-ghost" onclick="loadAddStudent()"><i class="bi bi-person-plus me-1"></i> Add student</button>
             </div>
         </section>
 
@@ -599,47 +677,72 @@
                     </tr>
                     </thead>
                     <tbody>
-                    <tr th:each="s : ${students}">
-                        <td>
+                    <tr th:each="s : ${students}"
+                        th:with="stAssign=${studentAssignStats != null ? studentAssignStats[s.id] : null},
+                                 subCnt=${stAssign != null ? stAssign['submitted'] : (s.submitAssignment != null ? s.submitAssignment : 0)},
+                                 pendCnt=${stAssign != null ? stAssign['pending'] : (s.pendingAssignments != null ? s.pendingAssignments : 0)},
+                                 gradCnt=${stAssign != null ? stAssign['graded'] : 0},
+                                 totCnt=${stAssign != null ? stAssign['total'] : (s.totalAssignment != null ? s.totalAssignment : 0)}"
+                        th:attr="data-submitted=${subCnt},data-pending=${pendCnt},data-graded=${gradCnt},data-total=${totCnt}">
+                        <td data-label="Student">
                             <b class="student-name" th:text="${s.firstName+' '+s.lastName}"></b><br>
-                            <small th:text="${s.course+' | '+s.semester}"></small>
+                            <small th:text="${s.classSectionLabel}"></small>
                         </td>
 
-                        <td th:text="${s.studentId}"></td>
-                        <td>
+                        <td data-label="Roll" th:text="${s.studentId}"></td>
+                        <td data-label="Contact">
                             <i class="bi bi-envelope"></i> <span th:text="${s.email}"></span><br>
                             <i class="bi bi-telephone"></i> <span th:text="${s.phone}"></span>
                         </td>
 
-                        <td th:text="${s.address}"></td>
+                        <td data-label="Address" th:text="${s.address}"></td>
 
-                        <td>
+                        <td data-label="Attendance">
                             <span th:text="${s.attendancePercentage+'%'}"
                                   th:classappend="${s.attendancePercentage < 75} ? 'text-danger fw-bold':'text-success fw-bold'">
                             </span>
                         </td>
 
-                        <td th:text="${s.performanceGrade}"></td>
+                        <td data-label="Performance" th:text="${s.performanceGrade}"></td>
 
-                        <td>
-                            <span class="badge bg-success" th:if="${s.submitAssignment == true}">Submitted</span>
-                            <span class="badge bg-warning text-dark" th:if="${s.submitAssignment != true}">Pending</span>
+                        <td data-label="Assignment">
+                            <div th:if="${totCnt == 0}" class="assign-summary">
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">No tasks</span>
+                            </div>
+                            <div th:if="${totCnt > 0}" class="assign-summary">
+                                <div class="d-flex flex-wrap align-items-center gap-1">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle"
+                                          th:text="${subCnt + ' Submitted'}">0 Submitted</span>
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle"
+                                          th:if="${pendCnt > 0}"
+                                          th:text="${pendCnt + ' Pending'}">0 Pending</span>
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle"
+                                          th:if="${gradCnt > 0}"
+                                          th:text="${gradCnt + ' Graded'}">0 Graded</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mt-1">
+                                    <div class="mini-bar flex-grow-1" style="min-width:56px">
+                                        <span th:style="'width:' + (${totCnt} > 0 ? ${T(java.lang.Math).round(subCnt * 100.0 / totCnt)} : 0) + '%'"></span>
+                                    </div>
+                                    <small class="text-muted fw-semibold" th:text="${subCnt + '/' + totCnt}">0/0</small>
+                                </div>
+                            </div>
                         </td>
 
-                        <td>
+                        <td data-label="Status">
                             <span class="badge bg-success" th:if="${s.status.name()=='ACTIVE'}">ACTIVE</span>
                             <span class="badge bg-danger" th:if="${s.status.name()!='ACTIVE'}">INACTIVE</span>
                         </td>
 
                         <!-- ACTIONS -->
-                        <td>
+                        <td data-label="Actions">
                             <div class="dropdown">
                                 <button class="btn-dots" data-bs-toggle="dropdown" aria-label="Actions">
                                     <i class="bi bi-three-dots-vertical"></i>
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><a class="dropdown-item"
-                                           th:href="@{/teacher/{tid}/students/view/{sid}(tid=${teacherId},sid=${s.id})}"><i class="bi bi-eye"></i> View</a></li>
+                                    <li><button type="button" class="dropdown-item"
+                                                th:onclick="|openTeacherModule('/teacher/' + ${teacherId} + '/students/view/' + ${s.id} + '?fragment=true', 'students')|"><i class="bi bi-eye text-primary"></i> View</button></li>
                                     <li><button type="button" class="dropdown-item"
                                                 th:onclick="|loadEditStudent(${teacherId}, ${s.id})|"><i class="bi bi-pencil-square"></i> Edit</button></li>
                                 </ul>
@@ -670,6 +773,7 @@
                 <div class="pager" id="pager"></div>
             </div>
         </section>
+        </div>
     </main>
 </div>
 
@@ -760,6 +864,7 @@
         try {
             res = await fetch(url, Object.assign({ credentials: "same-origin" }, opts, { headers: csrfHeaders(opts.headers) }));
         } catch (e) {
+            if (e && e.name === "AbortError") throw e;
             const err = new Error("Can't reach the server. Check your internet connection.");
             err.offline = true;
             throw err;
@@ -786,6 +891,10 @@
     };
 
     function playSound(type) {
+        if (window.EduUI) {
+            window.EduUI.playMessageSound(type === "error" ? "error" : (type === "success" ? "success" : "message"));
+            return;
+        }
         if (!soundOn) return;
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -883,12 +992,13 @@
         const dark = !document.body.classList.contains("dark-mode");
         applyTheme(dark);
         store.set("theme", dark ? "dark" : "light");
+        if (window.EduUI) window.EduUI.playToggleSound(dark);
     }
     function applySound() {
-        const i = $("#soundIcon"); if (i) i.className = soundOn ? "bi bi-volume-up" : "bi bi-volume-mute";
+        const i = $("#soundIcon"); if (i) i.className = soundOn ? "bi bi-volume-up-fill" : "bi bi-volume-mute";
     }
     function toggleSound() {
-        soundOn = !soundOn;
+        soundOn = window.EduUI ? window.EduUI.toggleSound() : !soundOn;
         store.set("sound", soundOn ? "on" : "off");
         applySound();
     }
@@ -931,8 +1041,88 @@
         $$(".nav-item-link[data-nav]").forEach(a => a.classList.toggle("active", a.dataset.nav === name));
     }
     function scrollToStudents() {
+        closeTeacherEmbeddedModule();
         $("#studentSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+    const SAFE_TEACHER_ROUTES = ["/marksheets/", "/talent/", "/library/", "/leaves/", "/teacher/"];
+    let teacherModAbort = null;
+    let teacherModSeq = 0;
+
+    function isSafeTeacherRoute(u) {
+        return typeof u === "string" && SAFE_TEACHER_ROUTES.some(p => u.startsWith(p));
+    }
+    function setTeacherHash(h) {
+        try {
+            const next = h || "";
+            if (window.location.hash !== next) {
+                history.replaceState(null, "", window.location.pathname + window.location.search + next);
+            }
+        } catch (e) {}
+    }
+
+    async function openTeacherModule(url, navKey, opts) {
+        opts = opts || {};
+        document.querySelectorAll('body > .sx-menu').forEach(m => m.remove());
+        document.querySelectorAll('.dropdown-menu.show').forEach(m => m.classList.remove('show'));
+        const host = $("#teacherEmbeddedModule");
+        const home = $("#teacherDashboardHome");
+        const notif = $("#teacherNotificationContainer");
+        if (!host || !home) { window.location.href = url.replace('/fragment', '').replace('?fragment=true', ''); return; }
+        closePanel(true);
+        closeMobileSidebar();
+        if (notif) notif.classList.add("d-none");
+        if (navKey) setActiveNav(navKey);
+        home.classList.add("d-none");
+        host.classList.remove("d-none");
+        host.innerHTML = panelSkeleton();
+
+        if (teacherModAbort) { try { teacherModAbort.abort(); } catch (e) {} }
+        teacherModAbort = new AbortController();
+        const seq = ++teacherModSeq;
+        if (!opts.skipHash && isSafeTeacherRoute(url)) {
+            setTeacherHash("#mod=" + encodeURIComponent(navKey || "") + "&url=" + encodeURIComponent(url));
+        }
+
+        try {
+            const res = await api(url, { signal: teacherModAbort.signal });
+            const html = await res.text();
+            if (seq !== teacherModSeq) return;
+            host.innerHTML = html;
+            host.querySelectorAll("script").forEach(old => {
+                const s = document.createElement("script");
+                s.textContent = old.textContent;
+                document.body.appendChild(s);
+                s.remove();
+            });
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+            if (err && err.name === "AbortError") return;
+            if (seq !== teacherModSeq) return;
+            host.innerHTML = '<div class="card-surface p-4 text-center my-3">' +
+                '<div class="e-ic mb-2"><i class="bi bi-wifi-off fs-2 text-danger"></i></div>' +
+                '<h5 class="fw-bold">Couldn\'t load module</h5>' +
+                '<p class="muted small mb-3">' + esc(err.message) + '</p>' +
+                '<div class="d-flex justify-content-center gap-2 flex-wrap">' +
+                '<button type="button" class="btn btn-primary-grad" id="tModRetry"><i class="bi bi-arrow-repeat me-1"></i>Retry</button>' +
+                '<button type="button" class="btn btn-ghost" onclick="closeTeacherEmbeddedModule()">Back to Dashboard</button>' +
+                '</div></div>';
+            const rb = $("#tModRetry");
+            if (rb) rb.onclick = () => openTeacherModule(url, navKey, opts);
+        }
+    }
+    function closeTeacherEmbeddedModule() {
+        if (teacherModAbort) { try { teacherModAbort.abort(); } catch (e) {} teacherModAbort = null; }
+        if ((window.location.hash || "").startsWith("#mod=")) setTeacherHash("");
+        const host = $("#teacherEmbeddedModule");
+        const home = $("#teacherDashboardHome");
+        if (host && !host.classList.contains("d-none")) {
+            host.classList.add("d-none");
+            host.innerHTML = "";
+        }
+        if (home) home.classList.remove("d-none");
+    }
+    window.openTeacherModule = openTeacherModule;
+    window.closeTeacherEmbeddedModule = closeTeacherEmbeddedModule;
 
     /* ================= PANEL (drawer) ================= */
     function openPanel(title) {
@@ -958,6 +1148,7 @@
         }
         panelDirty = false;
         panelReq++;
+        if ((window.location.hash || "").startsWith("#panel=")) setTeacherHash("");
         panel.classList.remove("open");
         panel.setAttribute("aria-hidden", "true");
         $("#panelBackdrop").classList.remove("show");
@@ -984,6 +1175,9 @@
             if (req !== panelReq) return false;
             body.innerHTML = html;
             prepForms(body);
+            if ($("#classNameSelect", body) && $("#sectionSelect", body) && $("#classNameSelect", body).value && $("#sectionSelect", body).value) {
+                teacherLoadClassSubjects(body);
+            }
             const first = $("form input:not([type=hidden]):not([type=checkbox]):not([type=radio])", body);
             if (first) first.focus({ preventScroll: true });
             if (after) after();
@@ -1000,13 +1194,7 @@
     }
 
     /* ================= REAL-TIME VALIDATION ================= */
-    const courseSubjects = {
-        BCA: { subjects: ["C", "DSA", "Java", "DBMS"], min: 3 },
-        BTECH: { subjects: ["Maths", "OS", "CN"], min: 2 },
-        MBA: { subjects: ["HR", "Finance", "Marketing"], min: 2 },
-        MCA: { subjects: ["AI", "Cloud", "ML"], min: 2 }
-    };
-    const IMPLIED_REQUIRED = /^(firstname|email|title|subject|issuedate|duedate)$/i;
+    const IMPLIED_REQUIRED = /^(firstname|email|title|subject|issuedate|duedate|classname|section)$/i;
 
     function fieldLabel(el) {
         let l = el.id ? $('label[for="' + el.id + '"]') : null;
@@ -1078,26 +1266,12 @@
         $$("input,select,textarea", form).forEach(el => {
             if (!validateField(el)) { bad++; if (!first) first = el; }
         });
-        // subjects (student forms)
-        const course = $("#courseSelect", form);
-        const list = $("#subjectList", form);
-        if (course && list && courseSubjects[course.value]) {
-            const min = courseSubjects[course.value].min;
-            const picked = $$('input[name="subjects"]:checked', form).length;
-            if (picked < min) {
-                setGroupMsg(list, "Select at least " + min + " subjects for " + course.value);
-                bad++; if (!first) first = list.querySelector("input");
-            } else setGroupMsg(list, "");
-        }
-        // assignment form
+        // assignment form (questions optional for standard class assignments)
         if (form.id === "assignmentForm") {
             const cards = $$(".question-card", form);
             const qbox = $("#questionsBox", form);
-            if (!cards.length) {
-                setGroupMsg(qbox, "Add at least one question");
-                bad++;
-            } else {
-                setGroupMsg(qbox, "");
+            setGroupMsg(qbox, "");
+            if (cards.length > 0) {
                 cards.forEach(card => {
                     const type = $('input[name$=".type"]', card)?.value;
                     if (type === "MCQ") {
@@ -1144,26 +1318,85 @@
         }
     });
 
-    /* Course -> subjects */
+    /* Class & Section -> auto-inherited subjects lookup inside Teacher drawer */
+    async function teacherLoadClassSubjects(scope) {
+        const root = scope || document.getElementById("rightPanelBody") || document;
+        const classEl = root.querySelector("#classNameSelect") || root.querySelector("#editClassName");
+        const secEl = root.querySelector("#sectionSelect") || root.querySelector("#editSection");
+        if (!classEl || !secEl) return;
+        const c = (classEl.value || "").trim();
+        const s = (secEl.value || "").trim();
+
+        const isEdit = classEl.id === "editClassName";
+        const hiddenId = root.querySelector(isEdit ? "#editSchoolClassId" : "#schoolClassId");
+        const teacherPrev = root.querySelector(isEdit ? "#editClassTeacher" : "#classTeacherPreview");
+        const notice = root.querySelector("#classLookupNotice");
+        const list = root.querySelector("#subjectList");
+        const section = root.querySelector("#subjectSection");
+        const previewEl = root.querySelector("#editSubjectPreview");
+        const metaEl = root.querySelector("#editSubjectMeta");
+
+        if (!c || !s) {
+            if (hiddenId) hiddenId.value = "";
+            if (teacherPrev) teacherPrev.value = "Auto-assigned";
+            if (notice) notice.classList.add("d-none");
+            if (list) list.innerHTML = "";
+            if (section) section.style.display = "none";
+            if (previewEl) previewEl.innerHTML = '<span class="text-muted small">Select both Class and Section to load subjects.</span>';
+            return;
+        }
+        try {
+            const res = await fetch(`/api/school-classes/lookup?className=${encodeURIComponent(c)}&section=${encodeURIComponent(s)}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.found) {
+                if (hiddenId) hiddenId.value = data.schoolClassId || "";
+                if (teacherPrev) teacherPrev.value = data.teacherName || "Admin / Unassigned";
+                const subs = Array.isArray(data.subjects) ? data.subjects : [];
+                if (metaEl) metaEl.textContent = subs.length + " subject" + (subs.length === 1 ? "" : "s") + " mapped";
+                if (previewEl) {
+                    previewEl.innerHTML = subs.length
+                        ? subs.map(sub => '<span class="badge bg-primary-subtle text-primary border">' + esc(sub.subjectName) + '</span>').join("")
+                        : '<span class="text-muted small">No subjects mapped to this Class & Section yet.</span>';
+                }
+                if (list && section) {
+                    if (subs.length) {
+                        if (notice) notice.classList.add("d-none");
+                        list.innerHTML = subs.map((sub, idx) =>
+                            '<div class="col-md-6"><label class="sx-opt w-100 justify-content-start">' +
+                            '<input type="checkbox" name="subjects" value="' + esc(sub.subjectName) + '" id="tsub_' + idx + '" checked> ' +
+                            '<span><b>' + esc(sub.subjectName) + '</b> <small class="muted">(' + esc(sub.subjectCode || '') + ')</small></span></label></div>').join("");
+                        section.style.display = "block";
+                    } else {
+                        list.innerHTML = "";
+                        section.style.display = "none";
+                        if (notice) {
+                            notice.innerHTML = '<i class="bi bi-info-circle me-1"></i><b>' + esc(data.displayLabel) + '</b> exists, but has no subjects mapped yet.';
+                            notice.classList.remove("d-none");
+                        }
+                    }
+                }
+            } else {
+                if (hiddenId) hiddenId.value = "";
+                if (teacherPrev) teacherPrev.value = "Not configured yet";
+                if (metaEl) metaEl.textContent = "Not yet configured";
+                if (previewEl) previewEl.innerHTML = '<span class="text-warning-emphasis small">No Class & Section record configured yet. Subjects will inherit once created.</span>';
+                if (list) list.innerHTML = "";
+                if (section) section.style.display = "none";
+                if (notice) {
+                    notice.innerHTML = '<i class="bi bi-exclamation-circle me-1"></i>No Class setup found for <b>' + esc(c) + ' (' + esc(s) + ')</b> yet.';
+                    notice.classList.remove("d-none");
+                }
+            }
+        } catch (err) {
+            console.warn("Teacher class subject lookup failed", err);
+        }
+    }
+
     document.addEventListener("change", e => {
-        if (e.target.id !== "courseSelect") return;
-        const list = document.getElementById("subjectList");
-        const section = document.getElementById("subjectSection");
-        const cfg = courseSubjects[e.target.value];
-        if (!list || !section) return;
-        list.innerHTML = "";
-        setGroupMsg(list, "");
-        if (!cfg) { section.style.display = "none"; return; }
-        section.style.display = "block";
-        cfg.subjects.forEach(sub => {
-            list.insertAdjacentHTML("beforeend",
-                '<div class="col-md-4 mb-2"><div class="form-check">' +
-                '<input type="checkbox" class="form-check-input" name="subjects" value="' + esc(sub) + '" id="sub_' + esc(sub) + '">' +
-                '<label class="form-check-label" for="sub_' + esc(sub) + '">' + esc(sub) + '</label></div></div>');
-        });
-        let hint = section.querySelector(".subject-hint");
-        if (!hint) { hint = document.createElement("div"); hint.className = "subject-hint"; section.appendChild(hint); }
-        hint.textContent = "Pick at least " + cfg.min + " subjects.";
+        if (e.target && /^(classNameSelect|sectionSelect|editClassName|editSection)$/.test(e.target.id)) {
+            teacherLoadClassSubjects(e.target.closest("#rightPanelBody") || document);
+        }
     });
 
     /* ================= FORM SUBMISSION ================= */
@@ -1242,8 +1475,8 @@
         active: i => /^active$/i.test(i.status),
         inactive: i => !/^active$/i.test(i.status),
         low: i => i.attendance !== null && i.attendance < 75,
-        submitted: i => /submitted/i.test(i.assignment),
-        pending: i => !/submitted/i.test(i.assignment)
+        submitted: i => i.submittedCount > 0,
+        pending: i => i.pendingCount > 0
     };
 
     function studentRows() { return $$("#studentTable tbody > tr").filter(tr => tr.cells.length >= 8); }
@@ -1256,12 +1489,20 @@
         const small = td[0] ? td[0].querySelector("small") : null;
         const spans = td[2] ? td[2].querySelectorAll("span") : [];
         const att = parseFloat(txt(4));
+        const subCnt = Number(tr.dataset.submitted || 0);
+        const pendCnt = Number(tr.dataset.pending || 0);
+        const gradCnt = Number(tr.dataset.graded || 0);
+        const totCnt = Number(tr.dataset.total || (subCnt + pendCnt));
+        const assignPct = totCnt > 0 ? Math.round((subCnt * 100) / totCnt) : -1;
         const info = {
             idx: idx, name: name, course: small ? small.textContent.trim() : "", roll: txt(1),
             email: spans[0] ? spans[0].textContent.trim() : "", phone: spans[1] ? spans[1].textContent.trim() : "",
-            address: txt(3), attendance: isNaN(att) ? null : att, performance: txt(5), assignment: txt(6), status: txt(7)
+            address: txt(3), attendance: isNaN(att) ? null : att, performance: txt(5),
+            assignment: txt(6), assignmentRate: assignPct,
+            submittedCount: subCnt, pendingCount: pendCnt, gradedCount: gradCnt, totalCount: totCnt,
+            status: txt(7)
         };
-        info.search = [info.name, info.course, info.roll, info.email, info.phone, info.address].join(" ").toLowerCase();
+        info.search = [info.name, info.course, info.roll, info.email, info.phone, info.address, info.assignment].join(" ").toLowerCase();
         return info;
     }
     function hue(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
@@ -1296,7 +1537,7 @@
                 c5.innerHTML = '<span class="grade-pill">' + esc(info.performance) + "</span>";
             }
             const menu = tr.querySelector(".dropdown-menu");
-            if (menu && !menu.querySelector("[data-notify]")) {
+            if (menu && !menu.querySelector("[data-notify]") && $("#permCanPostNotices")?.value !== "false") {
                 const eb = menu.querySelector("button.dropdown-item");
                 const m = eb && (eb.getAttribute("onclick") || "").match(/loadEditStudent\(\s*[^,]+,\s*(\d+)\s*\)/);
                 if (m) {
@@ -1343,7 +1584,8 @@
 
         const matched = rows.filter(r => FILTERS[state.filter](r.__info) && (!q || r.__info.search.includes(q)));
         const k = state.sort.key, d = state.sort.dir;
-        matched.sort((a, b) => k ? (cmp(a.__info[k], b.__info[k]) * d || a.__info.idx - b.__info.idx) : a.__info.idx - b.__info.idx);
+        const sortProp = k === "assignment" ? "assignmentRate" : k;
+        matched.sort((a, b) => sortProp ? (cmp(a.__info[sortProp], b.__info[sortProp]) * d || a.__info.idx - b.__info.idx) : a.__info.idx - b.__info.idx);
         state.matched = matched;
 
         const size = state.pageSize === "all" ? Math.max(matched.length, 1) : Number(state.pageSize);
@@ -1454,8 +1696,10 @@
         const infos = studentRows().map(r => r.__info);
         setStat("statTotal", infos.length);
         setStat("statLow", infos.filter(FILTERS.low).length);
-        setStat("statSubmitted", infos.filter(FILTERS.submitted).length);
-        setStat("statPending", infos.filter(FILTERS.pending).length);
+        const totalSub = infos.reduce((acc, i) => acc + (i.submittedCount || 0), 0);
+        const totalPend = infos.reduce((acc, i) => acc + (i.pendingCount || 0), 0);
+        setStat("statSubmitted", totalSub);
+        setStat("statPending", totalPend);
     }
     function renderInsights() {
         const total = numOf("statTotal"), low = numOf("statLow"), sub = numOf("statSubmitted"), pend = numOf("statPending");
@@ -1515,7 +1759,7 @@
     function exportCSV() {
         const list = state.matched.length ? state.matched : studentRows();
         if (!list.length) { showToast("warning", "There are no students to export.", { title: "Nothing to export" }); return; }
-        const head = ["Name", "Course | Semester", "Roll", "Email", "Phone", "Address", "Attendance %", "Performance", "Assignment", "Status"];
+        const head = ["Name", "Class (Section)", "Roll", "Email", "Phone", "Address", "Attendance %", "Performance", "Assignment", "Status"];
         const cell = v => {
             let s = String(v == null ? "" : v);
             if (/^(=|@|[+-]\D)/.test(s)) s = "'" + s;
@@ -1583,13 +1827,14 @@
             $$(".field-msg", form).forEach(m => { m.style.display = "none"; });
             const iss = form.querySelector('[name="issueDate"]');
             if (iss && !iss.value) iss.value = todayISO();
+            const mm = form.querySelector('[name="maxMarks"]');
+            if (mm && !mm.value) mm.value = "100";
         }
         const qb = document.getElementById("questionsBox");
         if (qb) qb.innerHTML = "";
         const idEl = document.getElementById("assignmentId");
         if (idEl) idEl.value = "";
         questionIndex = 0;
-        addQuestion();
         panelDirty = false;
         scrollPanelTop();
     }
@@ -1618,9 +1863,13 @@
         card.id = "question_card_" + i;
         card.dataset.index = i;
         card.innerHTML =
-            '<div class="d-flex justify-content-between align-items-center mb-2 gap-2">' +
+            '<div class="d-flex justify-content-between align-items-center flex-wrap mb-2 gap-2">' +
             '<span class="q-num">Question ' + (i + 1) + '</span>' +
-            '<div class="d-flex gap-2 align-items-center">' +
+            '<div class="d-flex gap-2 align-items-center flex-wrap">' +
+            '<div class="input-group input-group-sm" style="width:124px" title="Marks for this question (optional)">' +
+            '<span class="input-group-text">Marks</span>' +
+            '<input type="number" step="0.5" min="0" class="form-control" name="questions[' + i + '].maxMarks" placeholder="10" oninput="updateQuestionMarksHint()">' +
+            '</div>' +
             '<select class="form-select form-select-sm" style="width:auto" onchange="changeType(this)">' +
             '<option value="MCQ">MCQ</option><option value="ONE_WORD">One word</option><option value="LONG">Long answer</option></select>' +
             '<button type="button" class="btn btn-sm btn-ghost" onclick="removeQuestion(this)" aria-label="Remove question"><i class="bi bi-trash3"></i></button></div></div>' +
@@ -1631,6 +1880,8 @@
         card.querySelector("select").value = type;
         if (data) {
             card.querySelector('[name$=".question"]').value = data.question || "";
+            const qmEl = card.querySelector('[name$=".maxMarks"]');
+            if (qmEl && data.maxMarks != null) qmEl.value = data.maxMarks;
             if (type === "MCQ") {
                 ["A", "B", "C", "D"].forEach(L => {
                     const f = card.querySelector('[name$=".option' + L + '"]');
@@ -1646,8 +1897,23 @@
         }
         questionIndex = qb.querySelectorAll(".question-card").length;
         setGroupMsg(qb, "");
+        updateQuestionMarksHint();
     }
     window.addQuestion = addQuestion;
+
+    function updateQuestionMarksHint() {
+        const hint = document.getElementById("questionMarksSumHint");
+        if (!hint) return;
+        let sum = 0, any = false;
+        $$('#questionsBox input[name$=".maxMarks"]').forEach(el => {
+            const v = parseFloat(el.value);
+            if (!isNaN(v) && v >= 0) { sum += v; any = true; }
+        });
+        if (!any) { hint.classList.add("d-none"); return; }
+        hint.textContent = "Question Total: " + (Math.round(sum * 100) / 100) + " marks";
+        hint.classList.remove("d-none");
+    }
+    window.updateQuestionMarksHint = updateQuestionMarksHint;
 
     function changeType(select) {
         const card = select.closest(".question-card");
@@ -1672,6 +1938,7 @@
         const card = btn.closest(".question-card");
         if (card) card.remove();
         reindexQuestions();
+        updateQuestionMarksHint();
         panelDirty = true;
     }
 
@@ -1694,15 +1961,21 @@
                 const due = dueInfo(a.dueDate);
                 const col = document.createElement("div");
                 col.className = "col-md-6 col-xl-4 mb-3";
+                const clsName = a.className || a.courseName;
+                const courseLabel = clsName && clsName !== "Assigned Students"
+                    ? clsName + (a.subject && a.subject !== "N/A" ? " · " + a.subject : "")
+                    : (a.subject || "General");
                 col.innerHTML =
                     '<div class="as-card"><div class="as-top"><div class="as-ic"><i class="bi bi-journal-text"></i></div>' +
                     '<span class="due-pill ' + due.cls + '">' + esc(due.text) + '</span></div>' +
                     '<h6 class="as-title">' + esc(a.title) + '</h6>' +
-                    '<div class="as-sub"><i class="bi bi-book"></i> ' + esc(a.subject) + '</div>' +
+                    '<div class="as-sub"><i class="bi bi-diagram-3"></i> ' + esc(courseLabel) + '</div>' +
+                    '<div class="small muted mb-2"><i class="bi bi-award me-1"></i>Max Marks: <b>' + esc(a.maxMarks ?? 100) + '</b> · ' +
+                    esc(a.submitted ?? 0) + '/' + esc(a.total ?? 0) + ' submitted · ' + esc(a.graded ?? 0) + ' graded</div>' +
                     '<div class="as-dates"><span><i class="bi bi-calendar-event"></i> ' + esc(fmtDate(a.issueDate)) + '</span><i class="bi bi-arrow-right"></i>' +
                     '<span><i class="bi bi-calendar-check"></i> ' + esc(fmtDate(a.dueDate)) + '</span></div>' +
                     '<div class="as-actions">' +
-                    '<button class="btn btn-primary-grad" onclick="viewAssignmentDetails(' + id + ')"><i class="bi bi-eye"></i> View</button>' +
+                    '<button class="btn btn-primary-grad" onclick="viewAssignmentDetails(' + id + ')"><i class="bi bi-eye"></i> Submissions &amp; Grade</button>' +
                     '<button class="btn btn-ghost" onclick="editAssignment(' + id + ')"><i class="bi bi-pencil"></i> Edit</button>' +
                     '<button class="btn btn-ghost text-danger" onclick="deleteAssignment(' + id + ')" aria-label="Delete"><i class="bi bi-trash3"></i></button></div></div>';
                 c.appendChild(col);
@@ -1715,6 +1988,220 @@
         }
     }
 
+    function openGradeEditor(subId) {
+        const ctx = window.__assignmentGradeCtx;
+        const row = ctx && ctx.map ? ctx.map[Number(subId)] : null;
+        const card = document.getElementById("gradeEditorCard");
+        if (!row || !card) return;
+        card.classList.remove("d-none");
+        document.getElementById("geSubmissionId").value = row.submissionId;
+        document.getElementById("geStudentTitle").textContent = row.studentName + (row.studentUniqueId ? " (" + row.studentUniqueId + ")" : "");
+        document.getElementById("geMaxHint").textContent = "Max Marks: " + ctx.maxMarks;
+
+        const subBox = document.getElementById("geSubmissionPreview");
+        if (subBox) {
+            let preview = "";
+            if (row.submissionText) preview += '<div class="small mb-1"><b>Student Response:</b> ' + esc(row.submissionText) + '</div>';
+            if (row.fileDownloadUrl) preview += '<div class="small mb-1"><b>Uploaded File:</b> <a href="' + esc(row.fileDownloadUrl) + '" target="_blank" rel="noopener noreferrer"><i class="bi bi-download me-1"></i>' + esc(row.fileName || "Download File") + '</a></div>';
+            if (row.submissionUrl) preview += '<div class="small mb-1"><b>Submission Link:</b> <a href="' + esc(row.submissionUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(row.submissionUrl) + '</a></div>';
+            if (!row.submissionText && !row.submissionUrl && !row.fileDownloadUrl) {
+                const answeredCount = Array.isArray(row.questionReviews) ? row.questionReviews.filter(r => r.studentAnswer).length : 0;
+                preview = answeredCount > 0
+                    ? '<div class="small text-primary"><i class="bi bi-ui-checks me-1"></i>Student submitted <b>' + answeredCount + '</b> question answer(s) below.</div>'
+                    : '<div class="small muted">No file, text, or URL attached for this record yet (status: ' + esc(row.status) + ').</div>';
+            }
+            subBox.innerHTML = preview;
+        }
+
+        const qWrap = document.getElementById("geQuestionReviewWrap");
+        const qBox = document.getElementById("geQuestionReviewBox");
+        const autoBtn = document.getElementById("geAutoScoreBtn");
+        const reviews = Array.isArray(row.questionReviews) ? row.questionReviews : [];
+        if (qWrap && qBox) {
+            if (reviews.length > 0) {
+                qWrap.classList.remove("d-none");
+                const hasMcq = reviews.some(r => String(r.type || "").toUpperCase() === "MCQ" && r.correctAnswer);
+                if (autoBtn) autoBtn.classList.toggle("d-none", !hasMcq);
+                let qHtml = "";
+                reviews.forEach((r, idx) => {
+                    const qKey = r.questionId != null ? ("q" + r.questionId) : ("idx" + (idx + 1));
+                    const qMax = r.maxMarks != null ? Number(r.maxMarks) : 10;
+                    const typeUp = String(r.type || "MCQ").toUpperCase();
+                    let statusBadge = "";
+                    if (!r.studentAnswer) {
+                        statusBadge = '<span class="badge bg-secondary-subtle text-secondary-emphasis">Not Answered</span>';
+                    } else if (typeUp === "MCQ" && r.autoMatch === true) {
+                        statusBadge = '<span class="badge bg-success-subtle text-success-emphasis"><i class="bi bi-check-lg me-1"></i>Correct MCQ</span>';
+                    } else if (typeUp === "MCQ" && r.autoMatch === false) {
+                        statusBadge = '<span class="badge bg-danger-subtle text-danger-emphasis"><i class="bi bi-x-lg me-1"></i>Wrong MCQ</span>';
+                    } else {
+                        statusBadge = '<span class="badge bg-primary-subtle text-primary-emphasis">Answered</span>';
+                    }
+                    const awardVal = r.awardedMarks !== null && r.awardedMarks !== undefined ? r.awardedMarks : "";
+                    qHtml +=
+                        '<div class="p-2 p-md-3 rounded border mb-2 ge-q-item" style="background:var(--surface)">' +
+                        '<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">' +
+                        '<div class="fw-semibold small">Q' + esc(r.order || (idx + 1)) + '. ' + esc(r.question) + '</div>' +
+                        '<div class="d-flex align-items-center gap-1 flex-wrap">' +
+                        '<span class="badge bg-secondary-subtle text-secondary-emphasis">' + esc(typeUp) + ' · Max ' + esc(qMax) + '</span>' +
+                        statusBadge +
+                        '</div></div>' +
+                        '<div class="p-2 rounded mb-2 small" style="background:var(--surface-2);border-left:3px solid var(--primary)">' +
+                        '<div><b>Student Answer:</b> ' + (r.studentAnswer ? '<span>' + esc(r.studentAnswerLabel || r.studentAnswer) + '</span>' : '<span class="muted fst-italic">No answer submitted</span>') + '</div>' +
+                        (r.correctAnswer ? '<div class="mt-1" style="color:var(--success)"><b>Expected Answer:</b> ' + esc(r.correctAnswerLabel || r.correctAnswer) + '</div>' : '') +
+                        '</div>' +
+                        '<div class="row g-2 align-items-center">' +
+                        '<div class="col-12 col-sm-4 col-md-3">' +
+                        '<div class="input-group input-group-sm">' +
+                        '<span class="input-group-text">Marks</span>' +
+                        '<input type="number" step="0.5" min="0" max="' + esc(qMax) + '" class="form-control ge-q-mark" ' +
+                        'data-qkey="' + esc(qKey) + '" data-qmax="' + esc(qMax) + '" data-qtype="' + esc(typeUp) + '" data-automatch="' + (r.autoMatch === true ? '1' : '0') + '" ' +
+                        'value="' + esc(awardVal) + '" placeholder="0 - ' + esc(qMax) + '" oninput="recalcMarksFromQuestions()">' +
+                        '</div></div>' +
+                        '<div class="col-12 col-sm-8 col-md-9">' +
+                        '<input type="text" maxlength="300" class="form-control form-control-sm ge-q-remark" ' +
+                        'data-qkey="' + esc(qKey) + '" value="' + esc(r.comment || "") + '" placeholder="Optional remark for Q' + esc(r.order || (idx + 1)) + '...">' +
+                        '</div></div></div>';
+                });
+                qBox.innerHTML = qHtml;
+            } else {
+                qWrap.classList.add("d-none");
+                qBox.innerHTML = "";
+            }
+        }
+
+        const marksEl = document.getElementById("geMarks");
+        marksEl.max = ctx.maxMarks;
+        marksEl.value = row.marksObtained !== null && row.marksObtained !== undefined ? row.marksObtained : "";
+        document.getElementById("geGrade").value = row.grade || "";
+        document.getElementById("geFeedback").value = row.feedback || "";
+        updateQuestionTotalBadge();
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        const firstQMark = document.querySelector("#geQuestionReviewBox .ge-q-mark");
+        if (firstQMark) firstQMark.focus();
+        else marksEl.focus();
+    }
+
+    function updateQuestionTotalBadge() {
+        const badge = document.getElementById("geQuestionTotalBadge");
+        if (!badge) return;
+        const inputs = $$("#geQuestionReviewBox .ge-q-mark");
+        if (!inputs.length) { badge.classList.add("d-none"); return; }
+        let sum = 0, any = false, qMaxTotal = 0;
+        inputs.forEach(inp => {
+            qMaxTotal += Number(inp.dataset.qmax || 0);
+            const v = parseFloat(inp.value);
+            if (!isNaN(v) && v >= 0) { sum += v; any = true; }
+        });
+        const roundedSum = Math.round(sum * 100) / 100;
+        const roundedMax = Math.round(qMaxTotal * 100) / 100;
+        badge.textContent = "Question Total: " + (any ? roundedSum : 0) + " / " + roundedMax;
+        badge.classList.remove("d-none");
+    }
+
+    function recalcMarksFromQuestions() {
+        const inputs = $$("#geQuestionReviewBox .ge-q-mark");
+        let sum = 0, any = false;
+        inputs.forEach(inp => {
+            const v = parseFloat(inp.value);
+            if (!isNaN(v) && v >= 0) { sum += v; any = true; }
+        });
+        updateQuestionTotalBadge();
+        if (any) {
+            const marksEl = document.getElementById("geMarks");
+            if (marksEl) {
+                marksEl.value = Math.round(sum * 100) / 100;
+                suggestLetterGrade();
+            }
+        }
+    }
+
+    function autoScoreMcqQuestions() {
+        let updated = 0;
+        $$("#geQuestionReviewBox .ge-q-mark").forEach(inp => {
+            if (inp.dataset.qtype === "MCQ") {
+                inp.value = inp.dataset.automatch === "1" ? (inp.dataset.qmax || 10) : 0;
+                updated++;
+            }
+        });
+        if (updated > 0) {
+            recalcMarksFromQuestions();
+            showToast("success", "Auto-scored " + updated + " MCQ question(s). Review short/long answers if needed.", { title: "MCQs Scored" });
+        }
+    }
+
+    function suggestLetterGrade() {
+        const ctx = window.__assignmentGradeCtx;
+        const max = ctx && ctx.maxMarks ? Number(ctx.maxMarks) : 100;
+        const val = parseFloat(document.getElementById("geMarks")?.value || "");
+        const gEl = document.getElementById("geGrade");
+        if (!gEl || isNaN(val) || max <= 0) return;
+        const pct = (val / max) * 100;
+        gEl.value = pct >= 90 ? "A+" : pct >= 80 ? "A" : pct >= 70 ? "B+" : pct >= 60 ? "B" : pct >= 50 ? "C" : pct >= 40 ? "D" : "F";
+    }
+
+    async function submitGradeEvaluation(e) {
+        e.preventDefault();
+        const ctx = window.__assignmentGradeCtx;
+        if (!ctx) return;
+        const subId = Number(document.getElementById("geSubmissionId")?.value);
+
+        const questionMarks = {};
+        let hasQMarkError = false;
+        $$("#geQuestionReviewBox .ge-q-mark").forEach(inp => {
+            if (inp.value !== "") {
+                const v = Number(inp.value);
+                if (isNaN(v) || v < 0) hasQMarkError = true;
+                else questionMarks[inp.dataset.qkey] = v;
+            }
+        });
+        if (hasQMarkError) {
+            showToast("warning", "Per-question marks cannot be negative.", { title: "Invalid question mark" });
+            return;
+        }
+        const questionRemarks = {};
+        $$("#geQuestionReviewBox .ge-q-remark").forEach(inp => {
+            const t = (inp.value || "").trim();
+            if (t) questionRemarks[inp.dataset.qkey] = t;
+        });
+
+        const marksRaw = document.getElementById("geMarks")?.value;
+        const marksObtained = marksRaw !== "" ? Number(marksRaw) : null;
+        const grade = (document.getElementById("geGrade")?.value || "").trim();
+        const feedback = (document.getElementById("geFeedback")?.value || "").trim();
+
+        if ((marksObtained === null || isNaN(marksObtained)) && Object.keys(questionMarks).length === 0) {
+            showToast("warning", "Please enter total marks or score individual questions.", { title: "Invalid marks" });
+            return;
+        }
+        if (marksObtained !== null && (isNaN(marksObtained) || marksObtained < 0 || marksObtained > Number(ctx.maxMarks))) {
+            showToast("warning", "Total marks must be between 0 and " + ctx.maxMarks + ".", { title: "Invalid marks" });
+            return;
+        }
+
+        const btn = document.getElementById("geSaveBtn");
+        setBusy(btn, true);
+        try {
+            const payload = { marksObtained, grade, feedback };
+            if (Object.keys(questionMarks).length > 0) payload.questionMarks = questionMarks;
+            if (Object.keys(questionRemarks).length > 0) payload.questionRemarks = questionRemarks;
+            const res = await api("/teacher/" + teacherId + "/assignments/submission/" + subId + "/grade", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            await readJson(res);
+            showToast("success", "Submission graded and recorded.", { title: "Grade saved" });
+            await viewAssignmentDetails(ctx.assignmentId);
+            loadAssignments();
+            reloadStudentList(teacherId, { silent: true });
+        } catch (err) {
+            showToast("error", err.message, { title: "Grading failed" });
+        } finally {
+            setBusy(btn, false);
+        }
+    }
+
     async function viewAssignmentDetails(id) {
         if (!id) return;
         try {
@@ -1724,40 +2211,121 @@
             setBox("assignmentFormBox", false);
             setBox("assignmentDetailsBox", true);
 
+            const canGrade = $("#permCanGradeAssignments")?.value !== "false";
             const subs = Array.isArray(data.submitted) ? data.submitted : [];
             const pend = Array.isArray(data.pending) ? data.pending : [];
-            const totalS = subs.length + pend.length;
-            const pct = totalS ? Math.round(subs.length * 100 / totalS) : 0;
+            const matrix = Array.isArray(data.submissions) ? data.submissions : [];
+            const maxMarks = data.maxMarks != null ? Number(data.maxMarks) : 100;
+            const totalS = matrix.length || (subs.length + pend.length);
+            const submittedCount = matrix.length ? matrix.filter(r => r.status === "SUBMITTED" || r.status === "GRADED").length : subs.length;
+            const gradedCount = matrix.filter(r => r.status === "GRADED").length;
+            const pct = totalS ? Math.round(submittedCount * 100 / totalS) : 0;
             const due = dueInfo(data.dueDate);
+
+            const subMap = {};
+            matrix.forEach(r => { subMap[Number(r.submissionId)] = r; });
+            window.__assignmentGradeCtx = { assignmentId: Number(id), maxMarks, map: subMap };
 
             let html =
                 '<div class="card-surface overflow-hidden"><div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3" style="background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff">' +
-                '<div><div class="small opacity-75">' + esc(data.subject) + '</div><h5 class="mb-0 fw-bold">' + esc(data.title) + '</h5></div>' +
+                '<div><div class="small opacity-75">' + esc(data.className || data.courseName || "Assigned Students") + (data.subject && data.subject !== "N/A" ? " · " + esc(data.subject) : "") + '</div><h5 class="mb-0 fw-bold">' + esc(data.title) + '</h5></div>' +
                 '<button class="btn btn-sm btn-light" onclick="openAssignmentList()"><i class="bi bi-arrow-left me-1"></i> Back</button></div>' +
                 '<div class="p-3 p-md-4">' +
-                '<div class="d-flex flex-wrap gap-3 mb-3 small">' +
+                (data.description ? '<div class="alert alert-light border small mb-3">' + esc(data.description) + '</div>' : '') +
+                '<div class="d-flex flex-wrap gap-3 mb-3 small align-items-center">' +
+                '<span><i class="bi bi-award"></i> <b>Max Marks</b> ' + esc(maxMarks) + '</span>' +
                 '<span><i class="bi bi-calendar-event"></i> <b>Issued</b> ' + esc(fmtDate(data.issueDate)) + '</span>' +
                 '<span><i class="bi bi-alarm"></i> <b>Due</b> ' + esc(fmtDate(data.dueDate)) + '</span>' +
-                '<span class="due-pill ' + due.cls + '">' + esc(due.text) + '</span></div>' +
+                '<span class="due-pill ' + due.cls + '">' + esc(due.text) + '</span>' +
+                '<span class="badge bg-info-subtle text-info-emphasis">' + submittedCount + '/' + totalS + ' Submitted</span>' +
+                '<span class="badge bg-success-subtle text-success-emphasis">' + gradedCount + ' Graded</span></div>' +
                 '<div class="mb-4"><div class="d-flex justify-content-between small mb-1"><span class="muted">Submission progress</span><b>' + pct + '%</b></div>' +
-                '<div class="stack-bar"><i style="width:' + pct + '%;background:var(--success)"></i></div></div>' +
-                '<h6 class="fw-bold mb-3"><i class="bi bi-lightbulb me-1"></i> Questions &amp; answers</h6>';
+                '<div class="stack-bar"><i style="width:' + pct + '%;background:var(--success)"></i></div></div>';
 
-            (data.questions || []).forEach((q, i) => {
-                html += '<div class="detail-q"><div class="d-flex justify-content-between gap-2"><b>Q' + (i + 1) + '. ' + esc(q.question) + '</b>' +
-                    '<span class="badge bg-secondary">' + esc(q.type) + '</span></div>';
-                if (q.type === "MCQ") {
-                    html += '<div class="small muted mt-2">A: ' + esc(q.optionA || "-") + ' &nbsp;|&nbsp; B: ' + esc(q.optionB || "-") +
-                        ' &nbsp;|&nbsp; C: ' + esc(q.optionC || "-") + ' &nbsp;|&nbsp; D: ' + esc(q.optionD || "-") + '</div>';
-                }
-                html += '<div class="mt-2 small" style="color:var(--success)"><b>Correct answer:</b> ' + esc(q.correctAnswer || q.answer || "N/A") + '</div></div>';
-            });
+            if (canGrade) {
+                html +=
+                    '<div id="gradeEditorCard" class="card p-3 mb-4 border-primary d-none" style="background:var(--surface-2)">' +
+                    '<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">' +
+                    '<div><span class="eyebrow">Evaluate Submission</span><h6 class="fw-bold mb-0" id="geStudentTitle"></h6></div>' +
+                    '<div class="d-flex align-items-center gap-2"><span class="badge bg-secondary" id="geMaxHint"></span>' +
+                    '<button type="button" class="btn-close" aria-label="Close" onclick="document.getElementById(\'gradeEditorCard\').classList.add(\'d-none\')"></button></div></div>' +
+                    '<div id="geSubmissionPreview" class="p-2 rounded border mb-3" style="background:var(--surface)"></div>' +
+                    '<div id="geQuestionReviewWrap" class="mb-3 d-none">' +
+                    '<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">' +
+                    '<span class="small fw-bold text-primary"><i class="bi bi-list-check me-1"></i>Questions &amp; Student Answers Review</span>' +
+                    '<div class="d-flex align-items-center gap-2 flex-wrap">' +
+                    '<span class="badge bg-primary-subtle text-primary-emphasis d-none" id="geQuestionTotalBadge"></span>' +
+                    '<button type="button" id="geAutoScoreBtn" class="btn btn-sm btn-outline-primary py-0 d-none" onclick="autoScoreMcqQuestions()"><i class="bi bi-magic me-1"></i>Auto-Score MCQs</button>' +
+                    '</div></div>' +
+                    '<div id="geQuestionReviewBox"></div>' +
+                    '</div>' +
+                    '<form onsubmit="submitGradeEvaluation(event)">' +
+                    '<input type="hidden" id="geSubmissionId">' +
+                    '<div class="row g-2 align-items-end">' +
+                    '<div class="col-12 col-sm-4 col-md-4"><label class="form-label small fw-semibold mb-1">Total Marks Obtained *</label>' +
+                    '<input type="number" step="0.5" min="0" id="geMarks" class="form-control form-control-sm" oninput="suggestLetterGrade()" required></div>' +
+                    '<div class="col-6 col-sm-3 col-md-3"><label class="form-label small fw-semibold mb-1">Grade (e.g. A+)</label>' +
+                    '<input type="text" id="geGrade" maxlength="10" class="form-control form-control-sm" placeholder="A+, A, B..."></div>' +
+                    '<div class="col-12 col-sm-5 col-md-5"><label class="form-label small fw-semibold mb-1">Overall Teacher Feedback</label>' +
+                    '<input type="text" id="geFeedback" class="form-control form-control-sm" placeholder="Constructive remarks..."></div>' +
+                    '</div><div class="d-flex justify-content-end gap-2 mt-3">' +
+                    '<button type="button" class="btn btn-sm btn-light" onclick="document.getElementById(\'gradeEditorCard\').classList.add(\'d-none\')">Cancel</button>' +
+                    '<button type="submit" id="geSaveBtn" class="btn btn-sm btn-success px-3"><i class="bi bi-check2-circle me-1"></i> Save Grade</button>' +
+                    '</div></form></div>';
+            }
 
-            html += '<div class="row g-3 mt-2"><div class="col-md-6"><h6 class="text-center fw-bold" style="color:var(--success)">Completed (' + subs.length + ')</h6><ul class="sub-list">' +
-                (subs.length ? subs.map(s => '<li>' + esc(s.name) + (s.late ? ' <span class="badge bg-danger ms-1">Late</span>' : '') + '</li>').join("") : '<li class="muted">No submissions yet</li>') +
-                '</ul></div><div class="col-md-6"><h6 class="text-center fw-bold" style="color:var(--warning)">Pending (' + pend.length + ')</h6><ul class="sub-list">' +
-                (pend.length ? pend.map(p => '<li>' + esc(typeof p === "object" ? (p.name || "") : p) + '</li>').join("") : '<li class="muted">Everyone has submitted 🎉</li>') +
-                '</ul></div></div></div></div>';
+            html += '<h6 class="fw-bold mb-2"><i class="bi bi-table me-1"></i> Class Submission &amp; Grading Matrix</h6>';
+            html += '<div class="table-responsive mb-4"><table class="table table-hover align-middle small mb-0">' +
+                '<thead><tr><th>Student</th><th>Status</th><th>Submission</th><th>Marks</th><th>Grade</th><th>Feedback</th>' +
+                (canGrade ? '<th class="text-end">Action</th>' : '') + '</tr></thead><tbody>';
+
+            if (!matrix.length) {
+                html += '<tr><td colspan="' + (canGrade ? 7 : 6) + '" class="text-center muted py-3">No enrolled/assigned students linked to this assignment yet.</td></tr>';
+            } else {
+                matrix.forEach(row => {
+                    const st = row.status || "PENDING";
+                    const stCls = st === "GRADED" ? "bg-success" : st === "SUBMITTED" ? "bg-primary" : "bg-warning text-dark";
+                    let subContent = '<span class="muted">Not submitted</span>';
+                    const ansCnt = Array.isArray(row.questionReviews) ? row.questionReviews.filter(r => r.studentAnswer).length : 0;
+                    if (row.submissionText || row.submissionUrl || row.fileDownloadUrl || row.submittedAt || ansCnt > 0) {
+                        const snippet = row.submissionText ? (row.submissionText.length > 70 ? row.submissionText.slice(0, 70) + "…" : row.submissionText) : "";
+                        subContent = (ansCnt > 0 ? '<div><span class="badge bg-primary-subtle text-primary-emphasis mb-1">' + ansCnt + ' answer(s) submitted</span></div>' : '') +
+                            (snippet ? '<div class="text-wrap">' + esc(snippet) + '</div>' : '') +
+                            (row.fileDownloadUrl ? '<div><a href="' + esc(row.fileDownloadUrl) + '" target="_blank" rel="noopener noreferrer"><i class="bi bi-file-earmark-arrow-down"></i> ' + esc(row.fileName || "Download File") + '</a></div>' : '') +
+                            (row.submissionUrl ? '<div><a href="' + esc(row.submissionUrl) + '" target="_blank" rel="noopener noreferrer"><i class="bi bi-link-45deg"></i> Open link</a></div>' : '') +
+                            (row.submittedAt ? '<div class="muted" style="font-size:11px">' + esc(String(row.submittedAt).replace("T", " ").slice(0, 16)) + '</div>' : '');
+                    }
+                    const marksCell = row.marksObtained !== null && row.marksObtained !== undefined
+                        ? '<b>' + esc(row.marksObtained) + '</b> / ' + esc(maxMarks)
+                        : '<span class="muted">—</span>';
+                    html += '<tr>' +
+                        '<td><b>' + esc(row.studentName) + '</b><div class="muted" style="font-size:11px">' + esc(row.studentUniqueId || "") + '</div></td>' +
+                        '<td><span class="badge ' + stCls + '">' + esc(st) + '</span>' + (row.late ? ' <span class="badge bg-danger">Late</span>' : '') + '</td>' +
+                        '<td>' + subContent + '</td>' +
+                        '<td>' + marksCell + '</td>' +
+                        '<td>' + (row.grade ? '<span class="badge bg-success-subtle text-success-emphasis">' + esc(row.grade) + '</span>' : '<span class="muted">—</span>') + '</td>' +
+                        '<td class="text-wrap">' + (row.feedback ? esc(row.feedback) : '<span class="muted">—</span>') + '</td>' +
+                        (canGrade ? '<td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary" onclick="openGradeEditor(' + Number(row.submissionId) + ')"><i class="bi bi-pencil-square me-1"></i>' + (st === "GRADED" ? "Edit" : "Grade") + '</button></td>' : '') +
+                        '</tr>';
+                });
+            }
+            html += '</tbody></table></div>';
+
+            if ((data.questions || []).length > 0) {
+                html += '<h6 class="fw-bold mb-3"><i class="bi bi-lightbulb me-1"></i> Questions &amp; answers</h6>';
+                (data.questions || []).forEach((q, i) => {
+                    html += '<div class="detail-q"><div class="d-flex justify-content-between gap-2 flex-wrap"><b>Q' + (i + 1) + '. ' + esc(q.question) + '</b>' +
+                        '<div class="d-flex gap-1"><span class="badge bg-info-subtle text-info-emphasis">Max ' + esc(q.maxMarks ?? 10) + '</span>' +
+                        '<span class="badge bg-secondary">' + esc(q.type) + '</span></div></div>';
+                    if (q.type === "MCQ") {
+                        html += '<div class="small muted mt-2">A: ' + esc(q.optionA || "-") + ' &nbsp;|&nbsp; B: ' + esc(q.optionB || "-") +
+                            ' &nbsp;|&nbsp; C: ' + esc(q.optionC || "-") + ' &nbsp;|&nbsp; D: ' + esc(q.optionD || "-") + '</div>';
+                    }
+                    html += '<div class="mt-2 small" style="color:var(--success)"><b>Correct answer:</b> ' + esc(q.correctAnswer || q.answer || "N/A") + '</div></div>';
+                });
+            }
+
+            html += '</div></div>';
 
             document.getElementById("assignmentDetailsBox").innerHTML = html;
             scrollPanelTop();
@@ -1774,15 +2342,20 @@
             const form = document.getElementById("assignmentForm");
             if (!form) return;
             document.getElementById("assignmentId").value = data.id;
+            const courseSel = form.querySelector('[name="schoolClassId"]') || form.querySelector('[name="courseId"]');
+            if (courseSel) courseSel.value = (data.schoolClassId || data.courseId) ? String(data.schoolClassId || data.courseId) : "";
             form.querySelector('[name="title"]').value = data.title || "";
             form.querySelector('[name="subject"]').value = data.subject || "";
+            const descEl = form.querySelector('[name="description"]');
+            if (descEl) descEl.value = data.description || "";
+            const mmEl = form.querySelector('[name="maxMarks"]');
+            if (mmEl) mmEl.value = data.maxMarks != null ? data.maxMarks : 100;
             form.querySelector('[name="issueDate"]').value = String(data.issueDate || "").slice(0, 10);
             form.querySelector('[name="dueDate"]').value = String(data.dueDate || "").slice(0, 10);
             const qb = document.getElementById("questionsBox");
             qb.innerHTML = "";
             questionIndex = 0;
             (data.questions || []).forEach(q => addQuestion(q));
-            if (!(data.questions || []).length) addQuestion();
             panelDirty = false;
         } catch (err) {
             showToast("error", err.message, { title: "Couldn't open assignment" });
@@ -1815,13 +2388,415 @@
         if (!teacherId) { showToast("error", "Teacher ID is missing. Please reload the page.", { title: "Can't open" }); return; }
         setActiveNav("assignments");
         closeMobileSidebar();
+        setTeacherHash("#panel=assignments");
         loadPanel("/teacher/" + teacherId + "/assignment-assistant", "Assignment Assistant", () => {
             if (document.getElementById("assignmentListBox")) openAssignmentList();
         });
     }
 
+    /* ================= VISUAL PHOTO-GRID ATTENDANCE ================= */
+    const ATT = { courses: [], grid: null, courseId: null, date: "", periodNo: 1, submitting: false };
+
+    async function openAttendanceGrid() {
+        if (!teacherId) { showToast("error", "Teacher ID is missing.", { title: "Can't open" }); return; }
+        if ($("#permCanMarkAttendance")?.value === "false") {
+            showToast("error", "Attendance marking permission is disabled by Admin.", { title: "Permission required" });
+            return;
+        }
+        setActiveNav("attendance");
+        closeMobileSidebar();
+        setTeacherHash("#panel=attendance");
+        const req = ++panelReq;
+        openPanel("Photo-Grid Attendance");
+        panelDirty = false;
+        const body = $("#rightPanelBody");
+        body.innerHTML = panelSkeleton();
+
+        try {
+            const res = await api("/api/attendance/classes?teacherId=" + encodeURIComponent(teacherId));
+            const courses = await res.json();
+            if (req !== panelReq) return;
+            ATT.courses = Array.isArray(courses) ? courses : [];
+            ATT.date = ATT.date || todayISO();
+            ATT.periodNo = ATT.periodNo || 1;
+            if (!ATT.courseId && ATT.courses.length) ATT.courseId = ATT.courses[0].id;
+
+            body.innerHTML =
+                '<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">' +
+                '<div><h5 class="fw-bold mb-0"><i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Visual Photo-Grid Attendance</h5>' +
+                '<div class="small muted">Default status is <b>PRESENT</b> (Green). Tap a card to cycle: PRESENT → ABSENT → LATE.</div></div>' +
+                '<a class="btn btn-outline-secondary btn-sm" href="/teacher/' + encodeURIComponent(teacherId) + '/attendance"><i class="bi bi-arrows-fullscreen me-1"></i> Full Page View</a></div>' +
+                (!ATT.courses.length
+                    ? '<div class="empty" style="display:block"><div class="e-ic"><i class="bi bi-journal-x"></i></div><h5 class="fw-bold">No classes assigned yet</h5><p class="muted">Ask Admin to assign a Class &amp; Section to you or enroll students first.</p></div>'
+                    : '<div class="card p-3 mb-3"><div class="row g-2 align-items-end">' +
+                      '<div class="col-md-5"><label class="form-label small fw-semibold mb-1">Class &amp; Section</label>' +
+                      '<select id="attCourseSel" class="form-select form-select-sm">' +
+                      ATT.courses.map(c => '<option value="' + c.id + '"' + (String(c.id) === String(ATT.courseId) ? ' selected' : '') + '>' + esc(c.displayLabel || ((c.className || '') + ' (' + (c.section || 'A') + ')')) + ' (' + esc(c.enrolledCount ?? 0) + ')</option>').join("") +
+                      '</select></div>' +
+                      '<div class="col-md-3"><label class="form-label small fw-semibold mb-1">Date</label>' +
+                      '<input type="date" id="attDateInp" class="form-control form-control-sm" value="' + esc(ATT.date) + '"></div>' +
+                      '<div class="col-md-2"><label class="form-label small fw-semibold mb-1">Period</label>' +
+                      '<select id="attPeriodSel" class="form-select form-select-sm">' +
+                      [1,2,3,4,5,6].map(p => '<option value="' + p + '"' + (p === Number(ATT.periodNo) ? ' selected' : '') + '>Period ' + p + '</option>').join("") +
+                      '</select></div>' +
+                      '<div class="col-md-2"><button type="button" class="btn btn-primary-grad btn-sm w-100" onclick="loadAttendanceGridData()"><i class="bi bi-arrow-repeat me-1"></i> Load</button></div>' +
+                      '</div></div>' +
+                      '<div id="attBanner" class="mb-3"></div>' +
+                      '<div id="attCounters" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"></div>' +
+                      '<div id="attGridCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;"></div>' +
+                      '<div id="attFooterBar" class="d-flex justify-content-end gap-2 mt-4"></div>');
+
+            if (ATT.courses.length) {
+                $("#attCourseSel")?.addEventListener("change", () => { ATT.courseId = Number($("#attCourseSel").value); loadAttendanceGridData(); });
+                $("#attDateInp")?.addEventListener("change", () => { ATT.date = $("#attDateInp").value; loadAttendanceGridData(); });
+                $("#attPeriodSel")?.addEventListener("change", () => { ATT.periodNo = Number($("#attPeriodSel").value); loadAttendanceGridData(); });
+                await loadAttendanceGridData();
+            }
+        } catch (err) {
+            body.innerHTML = '<div class="empty" style="display:block"><div class="e-ic"><i class="bi bi-wifi-off"></i></div><h5 class="fw-bold">Couldn\'t load attendance</h5><p class="muted">' + esc(err.message) + '</p></div>';
+        }
+    }
+
+    async function loadAttendanceGridData() {
+        const courseId = $("#attCourseSel")?.value || ATT.courseId;
+        const date = $("#attDateInp")?.value || ATT.date || todayISO();
+        const periodNo = $("#attPeriodSel")?.value || ATT.periodNo || 1;
+        if (!courseId) return;
+        const cardsBox = $("#attGridCards");
+        if (cardsBox) cardsBox.innerHTML = '<div class="skeleton" style="height:140px;grid-column:1/-1"></div>';
+
+        try {
+            const res = await api("/api/attendance/grid?schoolClassId=" + encodeURIComponent(courseId) + "&date=" + encodeURIComponent(date) + "&periodNo=" + encodeURIComponent(periodNo));
+            const grid = await res.json();
+            ATT.grid = grid;
+            renderAttendanceGridCards();
+        } catch (err) {
+            showToast("error", err.message, { title: "Grid load failed" });
+        }
+    }
+
+    function renderAttendanceGridCards() {
+        const g = ATT.grid;
+        if (!g) return;
+        const students = Array.isArray(g.students) ? g.students : [];
+        const locked = !!g.locked && !g.canEdit;
+
+        const banner = $("#attBanner");
+        if (banner) {
+            if (g.alreadySubmitted && locked) {
+                banner.innerHTML = '<div class="alert alert-warning d-flex align-items-center gap-2 small mb-0"><i class="bi bi-lock-fill fs-5"></i><div><b>Attendance Submitted &amp; Locked</b>' +
+                    (g.markedByName ? ' by ' + esc(g.markedByName) : '') + '. Only Admin can unlock this date/period for editing.</div></div>';
+            } else {
+                banner.innerHTML = '<div class="alert alert-light border d-flex align-items-center gap-2 small mb-0"><i class="bi bi-hand-index-thumb text-primary fs-5"></i><div>Tap any student photo card to toggle: <span class="badge bg-success">PRESENT</span> → <span class="badge bg-danger">ABSENT</span> → <span class="badge bg-warning text-dark">LATE</span>.</div></div>';
+            }
+        }
+
+        let pCnt = 0, aCnt = 0, lCnt = 0;
+        students.forEach(s => { if (s.status === "ABSENT") aCnt++; else if (s.status === "LATE") lCnt++; else pCnt++; });
+
+        const cntEl = $("#attCounters");
+        if (cntEl) {
+            cntEl.innerHTML =
+                '<div class="d-flex flex-wrap gap-2 small">' +
+                '<span class="badge bg-secondary">Total: ' + students.length + '</span>' +
+                '<span class="badge bg-success">Present: ' + pCnt + '</span>' +
+                '<span class="badge bg-danger">Absent: ' + aCnt + '</span>' +
+                '<span class="badge bg-warning text-dark">Late: ' + lCnt + '</span></div>' +
+                (!locked && students.length ? '<button type="button" class="btn btn-sm btn-ghost" onclick="markAllPresentPanel()"><i class="bi bi-check-all me-1"></i> Reset All Present</button>' : '');
+        }
+
+        const box = $("#attGridCards");
+        if (box) {
+            if (!students.length) {
+                box.innerHTML = '<div class="card p-4 text-center muted" style="grid-column:1/-1">No students enrolled in this course yet.</div>';
+            } else {
+                box.innerHTML = students.map((s, idx) => {
+                    const st = s.status || "PRESENT";
+                    const cfg = st === "ABSENT"
+                        ? { border: "#dc3545", bg: "rgba(220,53,69,0.08)", badge: "bg-danger", text: "ABSENT" }
+                        : st === "LATE"
+                            ? { border: "#f59e0b", bg: "rgba(245,158,11,0.10)", badge: "bg-warning text-dark", text: "LATE" }
+                            : { border: "#198754", bg: "rgba(25,135,84,0.08)", badge: "bg-success", text: "PRESENT" };
+                    const avatar = s.photoUrl
+                        ? '<img src="' + esc(s.photoUrl) + '" alt="' + esc(s.fullName) + '" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid ' + cfg.border + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\'">' +
+                          '<div style="display:none;width:68px;height:68px;border-radius:50%;align-items:center;justify-content:center;font-weight:700;font-size:20px;color:#fff;background:hsl(' + hue(s.fullName) + ' 55% 42%);border:3px solid ' + cfg.border + '">' + esc(initials(s.fullName)) + '</div>'
+                        : '<div style="display:inline-flex;width:68px;height:68px;border-radius:50%;align-items:center;justify-content:center;font-weight:700;font-size:20px;color:#fff;background:hsl(' + hue(s.fullName) + ' 55% 42%);border:3px solid ' + cfg.border + '">' + esc(initials(s.fullName)) + '</div>';
+                    return '<div role="button" tabindex="0" onclick="toggleAttCard(' + idx + ')" ' +
+                        'style="border:2px solid ' + cfg.border + ';background:' + cfg.bg + ';border-radius:14px;padding:12px 10px;text-align:center;cursor:' + (locked ? 'not-allowed' : 'pointer') + ';user-select:none;transition:transform .12s">' +
+                        avatar +
+                        '<div class="fw-bold small mt-2 text-truncate">' + esc(s.fullName) + '</div>' +
+                        '<div class="muted mb-2" style="font-size:11px">' + esc(s.studentUniqueId || ("ID #" + s.studentId)) + '</div>' +
+                        '<span class="badge ' + cfg.badge + ' px-3 py-1">' + cfg.text + '</span></div>';
+                }).join("");
+            }
+        }
+
+        const foot = $("#attFooterBar");
+        if (foot) {
+            foot.innerHTML = (!locked && students.length)
+                ? '<button type="button" id="attSubmitPanelBtn" class="btn btn-success px-4 fw-semibold" onclick="submitPanelAttendance()"><i class="bi bi-lock-fill me-1"></i> Submit &amp; Lock Attendance</button>'
+                : '';
+        }
+    }
+
+    function toggleAttCard(idx) {
+        if (!ATT.grid || (ATT.grid.locked && !ATT.grid.canEdit)) return;
+        const s = ATT.grid.students[idx];
+        if (!s) return;
+        s.status = s.status === "PRESENT" ? "ABSENT" : s.status === "ABSENT" ? "LATE" : "PRESENT";
+        panelDirty = true;
+        renderAttendanceGridCards();
+    }
+
+    function markAllPresentPanel() {
+        if (!ATT.grid || (ATT.grid.locked && !ATT.grid.canEdit)) return;
+        ATT.grid.students.forEach(s => { s.status = "PRESENT"; });
+        panelDirty = true;
+        renderAttendanceGridCards();
+    }
+
+    async function submitPanelAttendance() {
+        if (!ATT.grid || ATT.submitting) return;
+        const btn = $("#attSubmitPanelBtn");
+        ATT.submitting = true;
+        setBusy(btn, true);
+        try {
+            const payload = {
+                schoolClassId: Number($("#attCourseSel").value),
+                courseId: Number($("#attCourseSel").value),
+                date: $("#attDateInp").value,
+                periodNo: Number($("#attPeriodSel").value),
+                records: ATT.grid.students.map(s => ({ studentId: Number(s.studentId), status: s.status || "PRESENT" }))
+            };
+            const res = await api("/api/attendance/submit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await readJson(res);
+            panelDirty = false;
+            showToast("success", (data && data.message) || "Attendance saved and locked.", { title: "Attendance submitted" });
+            await loadAttendanceGridData();
+            reloadStudentList(teacherId, { silent: true });
+        } catch (err) {
+            showToast("error", err.message, { title: "Submission failed" });
+        } finally {
+            ATT.submitting = false;
+            if (btn && btn.isConnected) setBusy(btn, false);
+        }
+    }
+
+    /* ================= TEACHER CLASSES, SUBJECTS & STUDENTS MANAGEMENT ================= */
+    const TC = { courses: [], subjects: [], courseId: null, enrolledIds: new Set(), allStudents: [], q: "" };
+    const TC_CLASS_OPTIONS = ["Nursery","LKG","UKG","1st","2nd","3rd","4th","5th","6th","7th","8th","9th","10th","11th","12th","Test Class"];
+    const TC_SEC_OPTIONS = ["A","B","C","D"];
+
+    async function openTeacherCourses() {
+        if (!teacherId) { showToast("error", "Teacher ID is missing.", { title: "Can't open" }); return; }
+        if ($("#permCanManageCourseStudents")?.value !== "true") {
+            showToast("error", "Class & student management permission is not granted by Admin.", { title: "Permission required" });
+            return;
+        }
+        setActiveNav("courses");
+        closeMobileSidebar();
+        const req = ++panelReq;
+        openPanel("Classes, Subjects & Students");
+        panelDirty = false;
+        const body = $("#rightPanelBody");
+        body.innerHTML = panelSkeleton();
+
+        try {
+            const [cRes, sRes] = await Promise.all([
+                api("/teacher/" + encodeURIComponent(teacherId) + "/classes/list-json"),
+                api("/teacher/" + encodeURIComponent(teacherId) + "/subjects/list-json")
+            ]);
+            const courses = await cRes.json();
+            const subjects = await sRes.json();
+            if (req !== panelReq) return;
+            TC.courses = Array.isArray(courses) ? courses : [];
+            TC.subjects = Array.isArray(subjects) ? subjects : [];
+            if (!TC.courseId && TC.courses.length) TC.courseId = TC.courses[0].id;
+            if (TC.courseId && !TC.courses.some(c => Number(c.id) === Number(TC.courseId))) {
+                TC.courseId = TC.courses.length ? TC.courses[0].id : null;
+            }
+
+            body.innerHTML =
+                '<div class="card p-3 mb-3">' +
+                '<div class="d-flex justify-content-between align-items-center mb-2">' +
+                '<h6 class="fw-bold mb-0"><i class="bi bi-journal-bookmark text-primary me-1"></i> Class &amp; Subject Allocation</h6>' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="populateTeacherClassForm(null)">+ New Class</button></div>' +
+                '<form id="tcClassForm">' +
+                '<input type="hidden" id="tcEditClassId">' +
+                '<div class="row g-2 mb-2">' +
+                '<div class="col-md-5"><label class="form-label small fw-semibold mb-1">Class *</label>' +
+                '<select id="tcFormClass" class="form-select form-select-sm" required>' +
+                '<option value="">Select Class</option>' +
+                TC_CLASS_OPTIONS.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join("") +
+                '</select></div>' +
+                '<div class="col-md-3"><label class="form-label small fw-semibold mb-1">Section *</label>' +
+                '<select id="tcFormSection" class="form-select form-select-sm" required>' +
+                TC_SEC_OPTIONS.map(sec => '<option value="' + esc(sec) + '">' + esc(sec) + '</option>').join("") +
+                '</select></div>' +
+                '<div class="col-md-4"><label class="form-label small fw-semibold mb-1">Note</label>' +
+                '<input type="text" id="tcFormDesc" class="form-control form-control-sm" placeholder="Room / Stream"></div>' +
+                '</div>' +
+                '<div class="mb-2"><label class="form-label small fw-semibold mb-1">Choose Subjects from Subject Master</label>' +
+                '<div id="tcSubjectChecks" class="d-flex flex-wrap gap-2 p-2 border rounded" style="max-height:140px;overflow:auto;"></div></div>' +
+                '<div class="d-flex justify-content-end"><button type="submit" id="tcClassSaveBtn" class="btn btn-sm btn-primary-grad px-3">' +
+                '<i class="bi bi-check2-circle me-1"></i> Save Class &amp; Subjects</button></div>' +
+                '</form></div>' +
+                (!TC.courses.length
+                    ? '<div class="empty" style="display:block"><div class="e-ic"><i class="bi bi-diagram-3"></i></div><h5 class="fw-bold">No classes assigned yet</h5><p class="muted">Use the form above to configure a Class &amp; Section and pick subjects, then add students below.</p></div>'
+                    : '<div class="card p-3"><h6 class="fw-bold mb-2"><i class="bi bi-people text-success me-1"></i> Class Student Roster</h6>' +
+                      '<div class="mb-3"><label class="form-label small fw-semibold">Select Class &amp; Section</label>' +
+                      '<select id="tcCourseSel" class="form-select">' +
+                      TC.courses.map(c => '<option value="' + c.id + '"' + (String(c.id) === String(TC.courseId) ? ' selected' : '') + '>' + esc(c.displayLabel || (c.className + " (" + c.section + ")")) + '</option>').join("") +
+                      '</select></div>' +
+                      '<div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">' +
+                      '<input id="tcSearch" class="form-control form-control-sm" style="max-width:280px" placeholder="Search student by name or roll...">' +
+                      '<div class="small muted" id="tcCount"></div></div>' +
+                      '<div id="tcStudentList" class="border rounded p-2 mb-3" style="max-height:320px;overflow:auto;"></div>' +
+                      '<div class="d-flex justify-content-end"><button type="button" id="tcSaveBtn" class="btn btn-primary-grad px-4" onclick="saveTeacherCourseEnrollments()"><i class="bi bi-check2-circle me-1"></i> Save Class Roster</button></div></div>');
+
+            const curClass = TC.courses.find(c => Number(c.id) === Number(TC.courseId)) || null;
+            populateTeacherClassForm(curClass);
+            $("#tcClassForm")?.addEventListener("submit", saveTeacherClassConfig);
+
+            if (TC.courses.length) {
+                $("#tcCourseSel").addEventListener("change", () => {
+                    TC.courseId = Number($("#tcCourseSel").value);
+                    const selC = TC.courses.find(c => Number(c.id) === Number(TC.courseId)) || null;
+                    populateTeacherClassForm(selC);
+                    loadTeacherCourseEnrollments();
+                });
+                $("#tcSearch").addEventListener("input", e => { TC.q = e.target.value; renderTeacherCourseStudents(); });
+                await loadTeacherCourseEnrollments();
+            }
+        } catch (err) {
+            body.innerHTML = '<div class="empty" style="display:block"><div class="e-ic"><i class="bi bi-wifi-off"></i></div><h5 class="fw-bold">Couldn\'t load classes</h5><p class="muted">' + esc(err.message) + '</p></div>';
+        }
+    }
+
+    function populateTeacherClassForm(cls) {
+        const idEl = $("#tcEditClassId");
+        const cEl = $("#tcFormClass");
+        const sEl = $("#tcFormSection");
+        const dEl = $("#tcFormDesc");
+        const box = $("#tcSubjectChecks");
+        if (!cEl || !box) return;
+        if (idEl) idEl.value = cls ? cls.id : "";
+        if (cls && cls.className && ![...cEl.options].some(o => o.value === cls.className)) {
+            cEl.add(new Option(cls.className, cls.className));
+        }
+        cEl.value = cls ? (cls.className || "") : "";
+        if (sEl) sEl.value = cls ? (cls.section || "A") : "A";
+        if (dEl) dEl.value = cls ? (cls.description || "") : "";
+        const checkedSet = new Set((cls && Array.isArray(cls.subjectIds) ? cls.subjectIds : []).map(Number));
+        if (!TC.subjects.length) {
+            box.innerHTML = '<span class="small muted">No subjects in Subject Master yet (Admin creates subjects).</span>';
+            return;
+        }
+        box.innerHTML = TC.subjects.filter(sub => sub.active !== false || checkedSet.has(Number(sub.id))).map(sub =>
+            '<label class="form-check form-check-inline border rounded px-2 py-1 m-0" style="cursor:pointer">' +
+            '<input class="form-check-input tc-subj-chk" type="checkbox" value="' + sub.id + '"' + (checkedSet.has(Number(sub.id)) ? ' checked' : '') + '> ' +
+            '<span class="small">' + esc(sub.subjectName) + '</span></label>').join("");
+    }
+
+    async function saveTeacherClassConfig(e) {
+        e.preventDefault();
+        const btn = $("#tcClassSaveBtn");
+        setBusy(btn, true);
+        try {
+            const subjectIds = $$("#tcSubjectChecks .tc-subj-chk:checked").map(c => Number(c.value));
+            const payload = {
+                id: $("#tcEditClassId").value ? Number($("#tcEditClassId").value) : null,
+                className: $("#tcFormClass").value,
+                section: $("#tcFormSection").value,
+                description: ($("#tcFormDesc").value || "").trim(),
+                subjectIds
+            };
+            const res = await api("/teacher/" + encodeURIComponent(teacherId) + "/classes/save", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await readJson(res);
+            if (data && data.schoolClass && data.schoolClass.id) TC.courseId = Number(data.schoolClass.id);
+            showToast("success", (data && data.message) || "Class & subjects saved.", { title: "Saved" });
+            await openTeacherCourses();
+            reloadStudentList(teacherId, { silent: true });
+        } catch (err) {
+            showToast("error", err.message, { title: "Could not save class" });
+        } finally {
+            setBusy(btn, false);
+        }
+    }
+
+    async function loadTeacherCourseEnrollments() {
+        const listEl = $("#tcStudentList");
+        if (listEl) listEl.innerHTML = '<div class="text-center p-3 muted">Loading students...</div>';
+        const res = await api("/teacher/" + encodeURIComponent(teacherId) + "/classes/" + encodeURIComponent(TC.courseId) + "/enrollments");
+        const data = await res.json();
+        TC.enrolledIds = new Set((data.enrolledIds || []).map(Number));
+        const combined = [...(data.enrolledStudents || []), ...(data.availableStudents || [])];
+        const byId = new Map();
+        combined.forEach(s => byId.set(Number(s.id), s));
+        TC.allStudents = Array.from(byId.values());
+        renderTeacherCourseStudents();
+    }
+
+    function renderTeacherCourseStudents() {
+        const listEl = $("#tcStudentList");
+        if (!listEl) return;
+        const q = (TC.q || "").trim().toLowerCase();
+        const filtered = TC.allStudents.filter(s =>
+            !q || String(s.fullName || "").toLowerCase().includes(q) || String(s.studentUniqueId || "").toLowerCase().includes(q)
+        );
+        $("#tcCount").textContent = TC.enrolledIds.size + " assigned";
+        listEl.innerHTML = filtered.length
+            ? filtered.map(s => {
+                const sid = Number(s.id);
+                const checked = TC.enrolledIds.has(sid);
+                const curCls = s.className ? (s.className + (s.section ? " (" + s.section + ")" : "")) : "Unassigned";
+                return '<label class="d-flex align-items-center gap-2 p-2 rounded border-bottom" style="cursor:pointer">' +
+                    '<input type="checkbox" class="form-check-input mt-0" data-tcsid="' + sid + '"' + (checked ? ' checked' : '') + '>' +
+                    '<span class="flex-grow-1"><b>' + esc(s.fullName) + '</b> <span class="muted small">' + esc(s.studentUniqueId || "") + ' · ' + esc(curCls) + '</span></span>' +
+                    '<span class="badge ' + (checked ? 'bg-success' : 'bg-secondary') + '">' + (checked ? 'In Class' : 'Available') + '</span></label>';
+            }).join("")
+            : '<div class="text-center p-3 muted">No matching students.</div>';
+        $$('[data-tcsid]', listEl).forEach(cb => {
+            cb.addEventListener("change", () => {
+                const id = Number(cb.dataset.tcsid);
+                cb.checked ? TC.enrolledIds.add(id) : TC.enrolledIds.delete(id);
+                panelDirty = true;
+                renderTeacherCourseStudents();
+            });
+        });
+    }
+
+    async function saveTeacherCourseEnrollments() {
+        const btn = $("#tcSaveBtn");
+        setBusy(btn, true);
+        try {
+            const res = await api("/teacher/" + encodeURIComponent(teacherId) + "/classes/" + encodeURIComponent(TC.courseId) + "/enrollments", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ studentIds: Array.from(TC.enrolledIds) })
+            });
+            const data = await readJson(res);
+            panelDirty = false;
+            showToast("success", (data && data.message) || "Class students updated.", { title: "Roster saved" });
+            await loadTeacherCourseEnrollments();
+            reloadStudentList(teacherId, { silent: true });
+        } catch (err) {
+            showToast("error", err.message, { title: "Update failed" });
+        } finally {
+            setBusy(btn, false);
+        }
+    }
+
     /* ================= SEND NOTIFICATION (teacher composer) ================= */
-    const NF = { students: null, selected: new Set(), scope: "MY_STUDENTS", canAll: false, canTeachers: false, q: "", sending: false, loadErr: null };
+    const NF = { students: null, courses: null, selected: new Set(), selectedCourseId: "", scope: "MY_STUDENTS", canAll: false, canTeachers: false, q: "", sending: false, loadErr: null };
     const NF_TITLE_MAX = 255, NF_MSG_MAX = 1000;
     const NF_TEMPLATES = [
         { label: "Assignment reminder", title: "Assignment reminder", msg: "Please submit your pending assignment before the due date." },
@@ -1834,12 +2809,13 @@
     const nfJson = k => { try { return JSON.parse(store.get(nfKey(k)) || "null"); } catch (e) { return null; } };
 
     async function loadNotifyData(force) {
-        if (NF.students && !force) return;
+        if (NF.students && NF.courses && !force) return;
         const tp = teacherId ? "?teacherId=" + encodeURIComponent(teacherId) : "";
         NF.loadErr = null;
         const r = await Promise.allSettled([
             api("/api/notifications/teacher/info" + tp).then(x => x.json()),
-            api("/api/notifications/teacher/recipients" + tp).then(x => x.json())
+            api("/api/notifications/teacher/recipients" + tp).then(x => x.json()),
+            api("/teacher/" + encodeURIComponent(teacherId) + "/classes/list-json").then(x => x.json())
         ]);
         if (r[0].status === "fulfilled" && r[0].value) {
             NF.canAll = !!(r[0].value.canBroadcastToAllStudents || r[0].value.canBroadcast);
@@ -1851,11 +2827,16 @@
             NF.students = null;
             NF.loadErr = r[1].reason ? r[1].reason.message : "Couldn't load your students.";
         }
+        NF.courses = (r[2].status === "fulfilled" && Array.isArray(r[2].value)) ? r[2].value : [];
     }
 
     async function openNotifyComposer(preId) {
         if (preId && typeof preId === "object") preId = null;
         if (!teacherId) { showToast("error", "Teacher ID is missing. Please reload the page.", { title: "Can't open" }); return; }
+        if ($("#permCanPostNotices")?.value === "false") {
+            showToast("error", "Permission to post notices is disabled by Admin.", { title: "Permission required" });
+            return;
+        }
         setActiveNav("notify");
         closeMobileSidebar();
         const req = ++panelReq;
@@ -1876,7 +2857,7 @@
             });
             return;
         }
-        NF.selected = new Set(); NF.q = ""; NF.scope = "MY_STUDENTS";
+        NF.selected = new Set(); NF.q = ""; NF.scope = "MY_STUDENTS"; NF.selectedCourseId = NF.courses && NF.courses.length ? String(NF.courses[0].id) : "";
         const ids = new Set(NF.students.map(s => s.id));
         let draft = null;
         if (preId && ids.has(Number(preId))) {
@@ -1884,9 +2865,11 @@
         } else {
             draft = nfJson("draft");
             if (draft && (draft.title || draft.message || (draft.selected || []).length)) {
-                const ok = draft.scope === "MY_STUDENTS" || (draft.scope === "ALL_STUDENTS" && NF.canAll) || (draft.scope === "ALL_TEACHERS" && NF.canTeachers) ||
+                const ok = draft.scope === "MY_STUDENTS" || (draft.scope === "COURSE" && (NF.courses || []).length) ||
+                    (draft.scope === "ALL_STUDENTS" && NF.canAll) || (draft.scope === "ALL_TEACHERS" && NF.canTeachers) ||
                     (draft.scope === "EVERYONE" && NF.canAll && NF.canTeachers);
                 if (ok) NF.scope = draft.scope;
+                if (draft.courseId) NF.selectedCourseId = String(draft.courseId);
                 (draft.selected || []).forEach(i => { if (ids.has(Number(i))) NF.selected.add(Number(i)); });
             } else draft = null;
         }
@@ -1897,6 +2880,7 @@
 
     function renderNotifyForm(draft) {
         const scopes = [{ v: "MY_STUDENTS", icon: "bi-people", label: "My students" }];
+        if ((NF.courses || []).length > 0) scopes.push({ v: "COURSE", icon: "bi-diagram-3", label: "Specific class" });
         if (NF.canAll) scopes.push({ v: "ALL_STUDENTS", icon: "bi-mortarboard", label: "All students" });
         if (NF.canTeachers) scopes.push({ v: "ALL_TEACHERS", icon: "bi-person-workspace", label: "All teachers" });
         if (NF.canAll && NF.canTeachers) scopes.push({ v: "EVERYONE", icon: "bi-broadcast", label: "Everyone" });
@@ -1908,6 +2892,12 @@
             '<div class="nf-card"><div class="nf-h"><span class="nf-step">1</span> Who should receive it?</div>' +
             '<div class="nf-seg" id="nfScope">' + scopes.map(s => '<button type="button" data-scope="' + s.v + '"><i class="bi ' + s.icon + '"></i> ' + s.label + '</button>').join("") + '</div>' +
             '<div id="nfBroadcast" class="nf-note d-none"><i class="bi bi-exclamation-triangle-fill"></i><span id="nfBroadcastText"></span></div>' +
+            '<div id="nfCoursePick" class="d-none mb-2">' +
+            '<label for="nfCourseSelect" class="form-label small fw-semibold">Class &amp; Section <span class="text-danger">*</span></label>' +
+            '<select id="nfCourseSelect" class="form-select">' +
+            '<option value="">-- Choose a class --</option>' +
+            (NF.courses || []).map(c => '<option value="' + c.id + '"' + (String(c.id) === String(NF.selectedCourseId) ? ' selected' : '') + '>' + esc(c.displayLabel || ((c.className || '') + ' (' + (c.section || 'A') + ')')) + ' (' + esc(c.enrolledCount ?? 0) + ' enrolled)</option>').join("") +
+            '</select><span class="field-msg" id="nfCourseMsg"></span></div>' +
             '<div id="nfPick">' +
             '<div class="nf-pickbar"><div class="search-box"><i class="bi bi-search"></i><input id="nfSearch" class="form-control" placeholder="Search by name or roll…" autocomplete="off"></div>' +
             '<button type="button" class="btn btn-ghost btn-sm" id="nfAll">Select all</button><button type="button" class="btn btn-ghost btn-sm" id="nfNone">Clear</button></div>' +
@@ -1940,7 +2930,7 @@
             const t = $("#nfTitle"), m = $("#nfMsg");
             if (!t || !m) return;
             const has = t.value.trim() || m.value.trim() || NF.selected.size;
-            store.set(nfKey("draft"), has ? JSON.stringify({ title: t.value, message: m.value, scope: NF.scope, selected: Array.from(NF.selected) }) : "");
+            store.set(nfKey("draft"), has ? JSON.stringify({ title: t.value, message: m.value, scope: NF.scope, courseId: NF.selectedCourseId, selected: Array.from(NF.selected) }) : "");
         }, 400);
 
         form.addEventListener("input", e => {
@@ -1953,6 +2943,12 @@
             }
         });
         form.addEventListener("change", e => {
+            if (e.target.id === "nfCourseSelect") {
+                NF.selectedCourseId = e.target.value;
+                nfFieldMsg("nfCourseMsg", e.target, "");
+                nfPreview(); saveDraft();
+                return;
+            }
             if (e.target.matches("#nfList input[type=checkbox]")) {
                 const id = Number(e.target.dataset.id);
                 e.target.checked ? NF.selected.add(id) : NF.selected.delete(id);
@@ -2010,6 +3006,10 @@
         mc.classList.toggle("over", m.value.length >= NF_MSG_MAX);
     }
     function nfRecipientText() {
+        if (NF.scope === "COURSE") {
+            const c = (NF.courses || []).find(x => String(x.id) === String(NF.selectedCourseId));
+            return c ? (c.displayLabel || ((c.className || "") + " (" + (c.section || "A") + ")")) + " (" + (c.enrolledCount ?? 0) + " students)" : "Select a class";
+        }
         if (NF.scope === "ALL_STUDENTS") return "Every student in the system";
         if (NF.scope === "ALL_TEACHERS") return "Every teacher in the system";
         if (NF.scope === "EVERYONE") return "Every student and every teacher";
@@ -2028,10 +3028,12 @@
     function nfRenderScope() {
         $$("#nfScope button").forEach(b => b.classList.toggle("active", b.dataset.scope === NF.scope));
         const specific = NF.scope === "MY_STUDENTS";
+        const isCourse = NF.scope === "COURSE";
         $("#nfPick").classList.toggle("d-none", !specific);
+        $("#nfCoursePick")?.classList.toggle("d-none", !isCourse);
         const note = $("#nfBroadcast");
-        note.classList.toggle("d-none", specific);
-        if (!specific) $("#nfBroadcastText").innerHTML = NF.scope === "ALL_STUDENTS"
+        note.classList.toggle("d-none", specific || isCourse);
+        if (!specific && !isCourse) $("#nfBroadcastText").innerHTML = NF.scope === "ALL_STUDENTS"
             ? "This will be sent to <b>every student</b>, not just your own. You'll be asked to confirm before it goes out."
             : NF.scope === "EVERYONE"
                 ? "This will be sent to <b>every student and every teacher</b>. Admin has approved you for both. You'll be asked to confirm before it goes out."
@@ -2085,6 +3087,11 @@
             const pm = $("#nfPickMsg"); pm.textContent = "Select at least one student"; pm.style.display = "flex";
             bad = $("#nfSearch");
         }
+        if (NF.scope === "COURSE" && !NF.selectedCourseId) {
+            const cSel = $("#nfCourseSelect");
+            nfFieldMsg("nfCourseMsg", cSel, "Please select a target class & section");
+            bad = bad || cSel;
+        }
         if (!message) { nfFieldMsg("nfMsgMsg", mEl, "Message is required"); bad = bad || mEl; }
         else if (message.length < 3) { nfFieldMsg("nfMsgMsg", mEl, "Write a little more so students understand it"); bad = bad || mEl; }
         if (title.length > NF_TITLE_MAX) { nfFieldMsg("nfTitleMsg", tEl, "Title is too long"); bad = bad || tEl; }
@@ -2093,7 +3100,7 @@
             bad.scrollIntoView({ block: "center", behavior: "smooth" }); try { bad.focus({ preventScroll: true }); } catch (x) {}
             return;
         }
-        const broadcast = NF.scope !== "MY_STUDENTS";
+        const broadcast = NF.scope !== "MY_STUDENTS" && NF.scope !== "COURSE";
         const toText = nfRecipientText();
         const ok = await confirmDialog({
             title: broadcast ? "Send to everyone?" : "Send notification?",
@@ -2107,6 +3114,8 @@
             title: title,
             message: message,
             studentIds: sc === "MY_STUDENTS" ? Array.from(NF.selected) : [],
+            schoolClassId: sc === "COURSE" && NF.selectedCourseId ? Number(NF.selectedCourseId) : null,
+            courseId: sc === "COURSE" && NF.selectedCourseId ? Number(NF.selectedCourseId) : null,
             sendToAllStudents: sc === "ALL_STUDENTS",
             sendToAllTeachers: sc === "ALL_TEACHERS"
         });
@@ -2252,18 +3261,36 @@
             closeMobileSidebar();
         }));
 
+        // Restore active module / panel across F5 page reloads
+        (function restoreTeacherHash() {
+            const h = window.location.hash || "";
+            if (h.startsWith("#mod=")) {
+                const params = new URLSearchParams(h.slice(1));
+                const url = params.get("url");
+                const navKey = params.get("mod") || "";
+                if (url && isSafeTeacherRoute(url)) {
+                    openTeacherModule(url, navKey, { skipHash: true });
+                }
+            } else if (h === "#panel=assignments") {
+                openAssignmentAssistant();
+            } else if (h === "#panel=attendance") {
+                openAttendanceGrid();
+            }
+        })();
+
         console.log("System ready. Teacher ID:", teacherId);
     });
 
     /* ================= NOTIFICATIONS ================= */
     document.addEventListener("DOMContentLoaded", function () {
         const sidebarNotificationBtn = document.getElementById("sidebarNotificationBtn");
-        const notificationWidget = document.getElementById("notificationWidget");
+        const notificationWidget = document.getElementById("teacherNotificationContainer") || document.getElementById("notificationWidget");
 
         if (sidebarNotificationBtn && notificationWidget) {
             sidebarNotificationBtn.addEventListener("click", function (event) {
                 event.preventDefault();
                 closeMobileSidebar();
+                if (typeof closeTeacherEmbeddedModule === "function") closeTeacherEmbeddedModule();
                 notificationWidget.classList.toggle("d-none");
 
                 if (!notificationWidget.classList.contains("d-none")) {
@@ -2305,7 +3332,6 @@
         }
     });
 </script>
+<div th:replace="~{admin/security-modal :: changePasswordModal}"></div>
 </body>
 </html>
-
-Claude finished the response

@@ -10,6 +10,8 @@ import java.util.List;
 @Repository
 public interface GradeRepository extends JpaRepository<Grade, Long> {
 
+    void deleteByStudent_Id(Long studentId);
+
     @Query("""
         SELECT g.subject.subjectName, g.marks
         FROM Grade g

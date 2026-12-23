@@ -1,0 +1,583 @@
+<div xmlns:th="http://www.thymeleaf.org" id="adminGbRoot" class="gb">
+    <style>
+        .gb {
+            --s: var(--surface, #fff);
+            --s2: var(--surface-2, var(--bg, #f8fafc));
+            --b: var(--line, #e4e7ee);
+            --t: var(--text, #18212f);
+            --m: var(--muted, #64748b);
+            color: var(--t);
+        }
+        [data-bs-theme="dark"] .gb, body.dark-mode .gb {
+            --s: var(--surface, #121a2b);
+            --s2: var(--surface-2, #18223c);
+            --b: var(--line, #223050);
+            --t: var(--text, #e7ebf7);
+            --m: var(--muted, #93a0bd);
+        }
+        .gb-card {
+            background: var(--s);
+            border: 1px solid var(--b);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, .04);
+        }
+        .gb-class-card {
+            background: var(--s);
+            border: 1px solid var(--b);
+            border-radius: 18px;
+            padding: 18px;
+            height: 100%;
+            cursor: pointer;
+            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .gb-class-card:hover {
+            transform: translateY(-3px);
+            border-color: #4f46e5;
+            box-shadow: 0 14px 28px rgba(79, 70, 229, .14);
+        }
+        .gb-avg-ring {
+            min-width: 64px;
+            height: 46px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 1rem;
+            padding: 0 10px;
+        }
+        .gb-prog {
+            height: 8px;
+            border-radius: 99px;
+            background: var(--s2);
+            overflow: hidden;
+            border: 1px solid var(--b);
+        }
+        .gb-prog > span {
+            display: block;
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #4f46e5, #06b6d4);
+        }
+    </style>
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-journal-check me-2 text-primary"></i>Master Gradebook — Class Progress &amp; Averages</h4>
+            <p class="text-muted small mb-0">Sorted by Class &amp; Section showing overall averages outside; click any class to inspect per-student progress &amp; assignment scores.</p>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="loadGradebook()">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh Data
+        </button>
+    </div>
+
+    <!-- Hidden Class Metadata Store from Model -->
+    <div id="gbClassCatalogMeta" class="d-none">
+        <span th:each="c : ${schoolClasses}"
+              class="gb-class-meta-item"
+              th:attr="data-cid=${c['id']},data-cname=${c['className']},data-sec=${c['section']},data-label=${c['displayLabel']},data-teacher=${c['teacherName'] != null && c['teacherName'] != 'Unassigned' ? c['teacherName'] : 'Not Assigned'}"></span>
+    </div>
+
+    <!-- STAGE 1: CLASS-SORTED OVERVIEW -->
+    <div id="gbOverviewStage">
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-md-3">
+                <div class="gb-card mb-0">
+                    <small class="text-muted fw-semibold text-uppercase" style="font-size:.72rem;">Classes Tracked</small>
+                    <h3 class="fw-bold mb-0 text-primary" id="gbOverClasses">0</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="gb-card mb-0">
+                    <small class="text-muted fw-semibold text-uppercase" style="font-size:.72rem;">School Overall Average</small>
+                    <h3 class="fw-bold mb-0 text-success" id="gbOverSchoolAvg">—</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="gb-card mb-0">
+                    <small class="text-muted fw-semibold text-uppercase" style="font-size:.72rem;">Graded Submissions</small>
+                    <h3 class="fw-bold mb-0" id="gbOverGraded">0</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="gb-card mb-0">
+                    <small class="text-muted fw-semibold text-uppercase" style="font-size:.72rem;">Needs Review / Pending</small>
+                    <h3 class="fw-bold mb-0 text-warning" id="gbOverPending">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="gb-card py-3">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-7">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="search" id="gbClassSearch" class="form-control"
+                               placeholder="Search class name, section, or class teacher...">
+                    </div>
+                </div>
+                <div class="col-md-5 d-flex justify-content-md-end gap-2 align-items-center">
+                    <label class="small text-muted fw-semibold text-nowrap mb-0">Sort Classes:</label>
+                    <select id="gbClassSort" class="form-select form-select-sm" style="max-width: 220px;">
+                        <option value="NAME_ASC">Class Name (A → Z)</option>
+                        <option value="AVG_DESC">Overall Average (High → Low)</option>
+                        <option value="AVG_ASC">Overall Average (Low → High)</option>
+                        <option value="STUDENTS_DESC">Most Students / Entries</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3" id="gbClassGrid">
+            <div class="col-12 text-center text-muted py-5">Loading class gradebook overview...</div>
+        </div>
+    </div>
+
+    <!-- STAGE 2: INSIDE CLASS PROGRESS & SUBMISSIONS -->
+    <div id="gbDetailStage" class="d-none">
+        <div class="gb-card py-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" id="gbBackOverviewBtn">
+                        <i class="bi bi-arrow-left me-1"></i>All Classes Overview
+                    </button>
+                    <h5 class="mb-0 fw-bold" id="gbDetailClassTitle">Class Progress</h5>
+                    <span class="badge bg-info-subtle text-info rounded-pill px-3 py-2" id="gbDetailTeacherBadge">Class Teacher</span>
+                </div>
+                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2 fs-6" id="gbDetailAvgBadge">
+                    Class Avg: —
+                </span>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-md-3"><div class="gb-card mb-0"><small class="text-muted">Total Entries</small><h4 class="fw-bold mb-0" id="gbTotal">0</h4></div></div>
+            <div class="col-6 col-md-3"><div class="gb-card mb-0"><small class="text-muted">Graded</small><h4 class="fw-bold text-success mb-0" id="gbGraded">0</h4></div></div>
+            <div class="col-6 col-md-3"><div class="gb-card mb-0"><small class="text-muted">Submitted (Awaiting)</small><h4 class="fw-bold text-primary mb-0" id="gbSubmitted">0</h4></div></div>
+            <div class="col-6 col-md-3"><div class="gb-card mb-0"><small class="text-muted">Pending</small><h4 class="fw-bold text-warning mb-0" id="gbPending">0</h4></div></div>
+        </div>
+
+        <!-- Per-Student Progress Summary inside Class -->
+        <div class="gb-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-steps text-primary me-2"></i>Student Progress inside this Class</h6>
+                <small class="text-muted">Click "Marksheet" on any student to generate their single-page PDF report card</small>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Student</th>
+                        <th>Completed / Total</th>
+                        <th style="min-width:150px;">Completion</th>
+                        <th>Overall Average</th>
+                        <th class="text-end">Marksheet</th>
+                    </tr>
+                    </thead>
+                    <tbody id="gbStudentSummaryBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Detailed Entries Filter & Table -->
+        <div class="gb-card">
+            <div class="row g-2 align-items-end mb-3">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Filter Student</label>
+                    <select id="gbStudentFilter" class="form-select form-select-sm" onchange="renderClassDetail()">
+                        <option value="">All Students in Class</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Submission Status</label>
+                    <select id="gbStatusFilter" class="form-select form-select-sm" onchange="renderClassDetail()">
+                        <option value="ALL">All Statuses</option>
+                        <option value="GRADED">Graded</option>
+                        <option value="SUBMITTED">Submitted (Awaiting Grade)</option>
+                        <option value="PENDING">Pending</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Quick Search</label>
+                    <input type="search" id="gbSearch" class="form-control form-control-sm"
+                           placeholder="Assignment, grade, feedback…" oninput="renderClassDetail()">
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-0" id="gradebookTable">
+                    <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Subject / Assignment</th>
+                        <th>Teacher</th>
+                        <th>Status</th>
+                        <th>Marks</th>
+                        <th>Grade</th>
+                        <th>Feedback</th>
+                    </tr>
+                    </thead>
+                    <tbody id="gbBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const root = document.getElementById('adminGbRoot');
+            if (!root) return;
+
+            let allRows = [];
+            let classGroups = [];
+            let activeClassKey = null;
+
+            const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+            function readClassCatalog() {
+                const catalog = {};
+                root.querySelectorAll('.gb-class-meta-item').forEach(el => {
+                    const cid = el.dataset.cid;
+                    if (!cid) return;
+                    catalog['CLASS_' + cid] = {
+                        key: 'CLASS_' + cid,
+                        schoolClassId: Number(cid),
+                        label: el.dataset.label || (el.dataset.cname + ' - Section ' + el.dataset.sec),
+                        className: el.dataset.cname || '',
+                        section: el.dataset.sec || '',
+                        classTeacher: el.dataset.teacher || 'Not Assigned',
+                        rows: []
+                    };
+                });
+                return catalog;
+            }
+
+            function naturalClassSortVal(label) {
+                const lower = String(label || '').toLowerCase();
+                if (lower.startsWith('nursery')) return '000_' + lower;
+                if (lower.startsWith('lkg')) return '001_' + lower;
+                if (lower.startsWith('ukg')) return '002_' + lower;
+                const m = lower.match(/^(\d+)/);
+                if (m) return '010_' + m[1].padStart(3, '0') + '_' + lower;
+                return '090_' + lower;
+            }
+
+            function buildClassGroups() {
+                const map = readClassCatalog();
+                allRows.forEach(r => {
+                    const key = r.schoolClassId != null
+                        ? ('CLASS_' + r.schoolClassId)
+                        : ('LABEL_' + (r.className || 'General'));
+                    if (!map[key]) {
+                        map[key] = {
+                            key,
+                            schoolClassId: r.schoolClassId,
+                            label: r.className || 'General',
+                            className: r.className || 'General',
+                            section: '',
+                            classTeacher: r.classTeacherName || 'Not Assigned',
+                            rows: []
+                        };
+                    }
+                    map[key].rows.push(r);
+                });
+
+                classGroups = Object.values(map).map(g => {
+                    const studentSet = new Set();
+                    let graded = 0, submitted = 0, pending = 0;
+                    let pctSum = 0, pctCount = 0;
+                    g.rows.forEach(r => {
+                        if (r.studentId != null) studentSet.add(r.studentId);
+                        if (r.status === 'GRADED') {
+                            graded++;
+                            if (r.marksObtained != null && Number(r.maxMarks) > 0) {
+                                pctSum += (Number(r.marksObtained) * 100.0) / Number(r.maxMarks);
+                                pctCount++;
+                            }
+                        } else if (r.status === 'SUBMITTED' || r.status === 'LATE') {
+                            submitted++;
+                        } else {
+                            pending++;
+                        }
+                    });
+                    const avgPct = pctCount > 0 ? Math.round((pctSum / pctCount) * 10) / 10 : null;
+                    const completionPct = g.rows.length > 0 ? Math.round(((graded + submitted) * 100) / g.rows.length) : 0;
+                    return Object.assign(g, {
+                        studentCount: studentSet.size,
+                        totalEntries: g.rows.length,
+                        graded,
+                        submitted,
+                        pending,
+                        avgPct,
+                        completionPct
+                    });
+                });
+            }
+
+            function renderOverview() {
+                const q = (document.getElementById('gbClassSearch')?.value || '').trim().toLowerCase();
+                const sortMode = document.getElementById('gbClassSort')?.value || 'NAME_ASC';
+
+                let list = classGroups.filter(g => !q || `${g.label} ${g.classTeacher}`.toLowerCase().includes(q));
+
+                list.sort((a, b) => {
+                    if (sortMode === 'AVG_DESC') return (b.avgPct ?? -1) - (a.avgPct ?? -1);
+                    if (sortMode === 'AVG_ASC') return (a.avgPct ?? 999) - (b.avgPct ?? 999);
+                    if (sortMode === 'STUDENTS_DESC') return (b.totalEntries - a.totalEntries) || (b.studentCount - a.studentCount);
+                    return naturalClassSortVal(a.label).localeCompare(naturalClassSortVal(b.label));
+                });
+
+                // Overall School Stats
+                let schoolGraded = 0, schoolPendingReview = 0, schoolPctSum = 0, schoolPctCount = 0;
+                allRows.forEach(r => {
+                    if (r.status === 'GRADED') {
+                        schoolGraded++;
+                        if (r.marksObtained != null && Number(r.maxMarks) > 0) {
+                            schoolPctSum += (Number(r.marksObtained) * 100.0) / Number(r.maxMarks);
+                            schoolPctCount++;
+                        }
+                    } else {
+                        schoolPendingReview++;
+                    }
+                });
+                const schoolAvg = schoolPctCount > 0 ? (Math.round((schoolPctSum / schoolPctCount) * 10) / 10) + '%' : '—';
+                document.getElementById('gbOverClasses').textContent = classGroups.length;
+                document.getElementById('gbOverSchoolAvg').textContent = schoolAvg;
+                document.getElementById('gbOverGraded').textContent = schoolGraded;
+                document.getElementById('gbOverPending').textContent = schoolPendingReview;
+
+                const grid = document.getElementById('gbClassGrid');
+                if (!list.length) {
+                    grid.innerHTML = '<div class="col-12 text-center text-muted py-5">No classes match your search.</div>';
+                    return;
+                }
+
+                grid.innerHTML = list.map(g => {
+                    const avgTone = g.avgPct == null
+                        ? 'bg-secondary-subtle text-secondary'
+                        : (g.avgPct >= 75 ? 'bg-success-subtle text-success' : (g.avgPct >= 50 ? 'bg-primary-subtle text-primary' : 'bg-danger-subtle text-danger'));
+                    return `
+                        <div class="col-md-6 col-xl-4">
+                            <div class="gb-class-card" data-open-class="${esc(g.key)}">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div>
+                                        <h5 class="fw-bold mb-1">${esc(g.label)}</h5>
+                                        <div class="small text-muted"><i class="bi bi-person-badge me-1"></i>${esc(g.classTeacher)}</div>
+                                    </div>
+                                    <div class="gb-avg-ring ${avgTone}">
+                                        ${g.avgPct != null ? (g.avgPct + '%') : 'N/A'}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span class="text-muted">Submission Progress</span>
+                                        <span class="fw-bold">${g.completionPct}%</span>
+                                    </div>
+                                    <div class="gb-prog"><span style="width:${g.completionPct}%"></span></div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 small">
+                                    <span class="badge bg-secondary-subtle text-body rounded-pill">${g.studentCount} students</span>
+                                    <span class="badge bg-success-subtle text-success rounded-pill">${g.graded} graded</span>
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill">${g.submitted} submitted</span>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">${g.pending} pending</span>
+                                </div>
+                                <div class="pt-2 border-top d-flex justify-content-between align-items-center small fw-bold text-primary">
+                                    <span>Enter Class Gradebook &amp; Progress</span>
+                                    <i class="bi bi-arrow-right-circle-fill fs-6"></i>
+                                </div>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+
+            function enterClass(classKey) {
+                activeClassKey = classKey;
+                const grp = classGroups.find(g => g.key === classKey);
+                if (!grp) return;
+
+                document.getElementById('gbOverviewStage').classList.add('d-none');
+                document.getElementById('gbDetailStage').classList.remove('d-none');
+
+                document.getElementById('gbDetailClassTitle').textContent = grp.label;
+                document.getElementById('gbDetailTeacherBadge').textContent = 'Class Teacher: ' + grp.classTeacher;
+                document.getElementById('gbDetailAvgBadge').textContent = 'Class Overall Avg: ' + (grp.avgPct != null ? (grp.avgPct + '%') : 'No Graded Scores');
+
+                // Populate student dropdown for this class
+                const stSelect = document.getElementById('gbStudentFilter');
+                const studentMap = {};
+                grp.rows.forEach(r => {
+                    if (r.studentId != null && !studentMap[r.studentId]) {
+                        studentMap[r.studentId] = {
+                            id: r.studentId,
+                            uniqueId: r.studentUniqueId,
+                            name: r.studentName
+                        };
+                    }
+                });
+                const stOptions = Object.values(studentMap).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+                stSelect.innerHTML = '<option value="">All Students in Class (' + stOptions.length + ')</option>' +
+                    stOptions.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.uniqueId)})</option>`).join('');
+
+                document.getElementById('gbStatusFilter').value = 'ALL';
+                document.getElementById('gbSearch').value = '';
+                renderStudentProgressSummary(grp);
+                renderClassDetail();
+            }
+
+            function renderStudentProgressSummary(grp) {
+                const map = {};
+                grp.rows.forEach(r => {
+                    if (!map[r.studentId]) {
+                        map[r.studentId] = {
+                            id: r.studentId,
+                            uniqueId: r.studentUniqueId,
+                            name: r.studentName,
+                            total: 0,
+                            done: 0,
+                            pctSum: 0,
+                            pctCount: 0
+                        };
+                    }
+                    const s = map[r.studentId];
+                    s.total++;
+                    if (r.status === 'GRADED' || r.status === 'SUBMITTED' || r.status === 'LATE') s.done++;
+                    if (r.status === 'GRADED' && r.marksObtained != null && Number(r.maxMarks) > 0) {
+                        s.pctSum += (Number(r.marksObtained) * 100.0) / Number(r.maxMarks);
+                        s.pctCount++;
+                    }
+                });
+
+                const list = Object.values(map).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+                const tbody = document.getElementById('gbStudentSummaryBody');
+                if (!list.length) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No assignment progress recorded for this class yet.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = list.map(s => {
+                    const comp = s.total > 0 ? Math.round((s.done * 100) / s.total) : 0;
+                    const avg = s.pctCount > 0 ? Math.round((s.pctSum / s.pctCount) * 10) / 10 : null;
+                    return `
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">${esc(s.name)}</div>
+                                <div class="small text-muted font-monospace">${esc(s.uniqueId)}</div>
+                            </td>
+                            <td class="small fw-semibold">${s.done} / ${s.total}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="gb-prog flex-grow-1"><span style="width:${comp}%"></span></div>
+                                    <span class="small fw-bold">${comp}%</span>
+                                </div>
+                            </td>
+                            <td>
+                                ${avg != null
+                                    ? `<span class="badge ${avg >= 75 ? 'bg-success-subtle text-success' : (avg >= 50 ? 'bg-primary-subtle text-primary' : 'bg-danger-subtle text-danger')} rounded-pill px-3">${avg}%</span>`
+                                    : '<span class="text-muted small">Not graded</span>'}
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill gb-marksheet-btn" data-sid="${s.id}">
+                                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>Marksheet
+                                </button>
+                            </td>
+                        </tr>`;
+                }).join('');
+            }
+
+            window.renderClassDetail = function () {
+                const grp = classGroups.find(g => g.key === activeClassKey);
+                if (!grp) return;
+
+                const stFilter = document.getElementById('gbStudentFilter')?.value || '';
+                const statusFilter = document.getElementById('gbStatusFilter')?.value || 'ALL';
+                const q = (document.getElementById('gbSearch')?.value || '').toLowerCase().trim();
+
+                const filtered = grp.rows.filter(r => {
+                    if (stFilter && String(r.studentId) !== String(stFilter)) return false;
+                    if (statusFilter !== 'ALL' && String(r.status || '').toUpperCase() !== statusFilter) return false;
+                    if (q) {
+                        const hay = `${r.studentName} ${r.studentUniqueId} ${r.assignmentTitle} ${r.subject || ''} ${r.grade} ${r.feedback}`.toLowerCase();
+                        if (!hay.includes(q)) return false;
+                    }
+                    return true;
+                });
+
+                document.getElementById('gbTotal').textContent = filtered.length;
+                document.getElementById('gbGraded').textContent = filtered.filter(r => r.status === 'GRADED').length;
+                document.getElementById('gbSubmitted').textContent = filtered.filter(r => r.status === 'SUBMITTED' || r.status === 'LATE').length;
+                document.getElementById('gbPending').textContent = filtered.filter(r => r.status === 'PENDING' || r.status === 'NOT_SUBMITTED').length;
+
+                const body = document.getElementById('gbBody');
+                if (!filtered.length) {
+                    body.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No assignment records match your filters inside this class.</td></tr>';
+                    return;
+                }
+
+                body.innerHTML = filtered.map(r => {
+                    const stBadge = r.status === 'GRADED'
+                        ? '<span class="badge bg-success">GRADED</span>'
+                        : ((r.status === 'SUBMITTED' || r.status === 'LATE') ? '<span class="badge bg-primary">SUBMITTED</span>' : '<span class="badge bg-warning text-dark">PENDING</span>');
+                    return `
+                        <tr>
+                            <td><div class="fw-semibold">${esc(r.studentName)}</div><small class="text-muted">${esc(r.studentUniqueId)}</small></td>
+                            <td>
+                                <span class="badge bg-secondary-subtle text-body me-1">${esc(r.subject || 'Subject')}</span>
+                                <span class="fw-semibold">${esc(r.assignmentTitle)}</span>
+                                <div class="small text-muted">Due: ${esc(r.dueDate || 'N/A')}</div>
+                            </td>
+                            <td>${esc(r.teacherName)}</td>
+                            <td>${stBadge}</td>
+                            <td class="fw-bold">${r.marksObtained != null ? `${r.marksObtained} / ${r.maxMarks}` : '-'}</td>
+                            <td>${r.grade ? `<span class="badge bg-primary-subtle text-primary-emphasis fw-bold fs-6">${esc(r.grade)}</span>` : '-'}</td>
+                            <td style="max-width:240px;white-space:normal">${esc(r.feedback || '-')}</td>
+                        </tr>`;
+                }).join('');
+            };
+
+            window.loadGradebook = async function () {
+                const res = await fetch('/admin/gradebook/data', { credentials: 'same-origin' });
+                allRows = await res.json();
+                buildClassGroups();
+                if (activeClassKey) {
+                    enterClass(activeClassKey);
+                } else {
+                    renderOverview();
+                }
+            };
+
+            document.getElementById('gbClassSearch')?.addEventListener('input', renderOverview);
+            document.getElementById('gbClassSort')?.addEventListener('change', renderOverview);
+            document.getElementById('gbBackOverviewBtn')?.addEventListener('click', () => {
+                activeClassKey = null;
+                document.getElementById('gbDetailStage').classList.add('d-none');
+                document.getElementById('gbOverviewStage').classList.remove('d-none');
+                renderOverview();
+            });
+
+            document.getElementById('gbClassGrid')?.addEventListener('click', (e) => {
+                const card = e.target.closest('[data-open-class]');
+                if (!card) return;
+                enterClass(card.dataset.openClass);
+            });
+
+            document.getElementById('gbStudentSummaryBody')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('.gb-marksheet-btn');
+                if (!btn) return;
+                const sid = btn.dataset.sid;
+                if (typeof window.loadPage === 'function') {
+                    window.loadPage('/marksheets/fragment?studentId=' + encodeURIComponent(sid));
+                } else {
+                    window.location.href = '/marksheets?studentId=' + encodeURIComponent(sid);
+                }
+            });
+
+            loadGradebook();
+        })();
+    </script>
+</div>

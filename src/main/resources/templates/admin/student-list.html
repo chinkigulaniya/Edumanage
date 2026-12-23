@@ -194,11 +194,11 @@
         <div class="sx-toolbar">
             <div class="sx-search">
                 <i class="bi bi-search"></i>
-                <input type="search" id="sxSearch" class="form-control" placeholder="Search name, ID, email, mobile, course…" aria-label="Search students" autocomplete="off">
+                <input type="search" id="sxSearch" class="form-control" placeholder="Search name, ID, email, mobile, class…" aria-label="Search students" autocomplete="off">
                 <kbd>/</kbd>
             </div>
-            <select id="fCourse" class="form-select" aria-label="Filter by course"><option value="">All courses</option></select>
-            <select id="fSemester" class="form-select" aria-label="Filter by semester"><option value="">All semesters</option></select>
+            <select id="fClassName" class="form-select" aria-label="Filter by class"><option value="">All classes</option></select>
+            <select id="fSection" class="form-select" aria-label="Filter by section"><option value="">All sections</option></select>
             <select id="fTeacher" class="form-select" aria-label="Filter by teacher"><option value="">All teachers</option></select>
             <button type="button" class="sx-btn sm" id="sxClear" hidden><i class="bi bi-x-lg"></i> Clear filters</button>
             <div class="sx-seg ms-auto" role="group" aria-label="View">
@@ -226,13 +226,16 @@
                     <th class="c-sel"><input type="checkbox" class="form-check-input" id="sxCheckAll" aria-label="Select all on this page"></th>
                     <th data-col="id" data-sort="id">Student ID<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="name" data-sort="name" class="c-name">Student<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="fatherName" data-sort="fatherName">Father Name<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="motherName" data-sort="motherName">Mother Name<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="gender" data-sort="gender">Gender<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="dob" data-sort="dob">Date of birth<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="email" data-sort="email">Email<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="phone" data-sort="phone">Mobile<i class="bi bi-arrow-down-up sx-arrow"></i></th>
-                    <th data-col="course" data-sort="course">Course<i class="bi bi-arrow-down-up sx-arrow"></i></th>
-                    <th data-col="semester" data-sort="semester">Semester<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="className" data-sort="className">Class<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="section" data-sort="section">Section<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="admission" data-sort="admission">Admission date<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="assignments" data-sort="assignments">Assignments<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="status" data-sort="status">Status<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="address" data-sort="address">Address<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="teacherId" data-sort="teacherId">Teacher ID<i class="bi bi-arrow-down-up sx-arrow"></i></th>
@@ -242,20 +245,43 @@
                 </thead>
                 <tbody id="sxBody">
                 <tr th:each="s : ${students}"
-                    th:attr="data-id=${s.id},data-teacher=${s.teacher != null ? s.teacher.teacherId : ''}">
+                    th:with="stAssign=${studentAssignStats != null ? studentAssignStats[s.id] : null},
+                             subCnt=${stAssign != null ? stAssign['submitted'] : (s.submitAssignment != null ? s.submitAssignment : 0)},
+                             pendCnt=${stAssign != null ? stAssign['pending'] : (s.pendingAssignments != null ? s.pendingAssignments : 0)},
+                             gradCnt=${stAssign != null ? stAssign['graded'] : 0},
+                             totCnt=${stAssign != null ? stAssign['total'] : (s.totalAssignment != null ? s.totalAssignment : 0)}"
+                    th:attr="data-id=${s.id},data-teacher=${s.teacher != null ? s.teacher.teacherId : ''},data-photo=${s.photoUrl != null ? s.photoUrl : ''}">
 
                     <td class="c-sel"><input type="checkbox" class="form-check-input sx-chk" aria-label="Select student"></td>
                     <td data-col="id" th:text="${s.studentId}"></td>
                     <td data-col="name" class="c-name"><b class="student-name" th:text="${s.firstName + ' ' + s.lastName}"></b></td>
+                    <td data-col="fatherName" th:text="${s.fatherName != null ? s.fatherName : ''}"></td>
+                    <td data-col="motherName" th:text="${s.motherName != null ? s.motherName : ''}"></td>
                     <td data-col="gender" th:text="${s.gender}"></td>
                     <td data-col="dob" th:text="${s.dateOfBirth}"></td>
                     <td data-col="email" th:text="${s.email}"></td>
                     <td data-col="phone" th:text="${s.phone}"></td>
-                    <td data-col="course" th:text="${s.course}"></td>
-                    <td data-col="semester" th:text="${s.semester}"></td>
+                    <td data-col="className" th:text="${s.className}"></td>
+                    <td data-col="section" th:text="${s.section}"></td>
                     <td data-col="admission" th:text="${s.admissionDate}"></td>
+                    <td data-col="assignments">
+                        <span th:if="${totCnt == 0}" class="text-muted small">No tasks</span>
+                        <div th:if="${totCnt > 0}" class="d-flex flex-wrap gap-1 align-items-center">
+                            <span class="badge bg-success-subtle text-success border border-success-subtle" th:text="${subCnt + ' Sub'}">0 Sub</span>
+                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle" th:if="${pendCnt > 0}" th:text="${pendCnt + ' Pend'}">0 Pend</span>
+                            <span class="badge bg-info-subtle text-info border border-info-subtle" th:if="${gradCnt > 0}" th:text="${gradCnt + ' Grad'}">0 Grad</span>
+                        </div>
+                    </td>
                     <td data-col="status">
-                        <span class="sx-pill" th:classappend="${s.status.name() == 'ACTIVE'} ? 'is-active' : 'is-inactive'" th:text="${s.status}"></span>
+                        <div class="edu-status-wrap">
+                            <label class="edu-switch edu-switch-sm" th:title="${s.status == null || s.status.name() == 'ACTIVE'} ? 'Active — click to deactivate' : 'Inactive — click to activate'">
+                                <input type="checkbox" class="student-status-switch"
+                                       th:checked="${s.status == null || s.status.name() == 'ACTIVE'}"
+                                       th:attr="onchange=|toggleStudentStatus(${s.id}, this)|">
+                                <span class="edu-switch-track"><span class="edu-switch-knob"></span></span>
+                            </label>
+                            <span class="sx-pill" th:classappend="${s.status == null || s.status.name() == 'ACTIVE'} ? 'is-active' : 'is-inactive'" th:text="${s.status != null ? s.status : 'ACTIVE'}"></span>
+                        </div>
                     </td>
                     <td data-col="address" th:text="${s.address}"></td>
                     <td data-col="teacherId" th:text="${s.teacher != null ? s.teacher.teacherId : 'Admin'}"></td>
@@ -265,11 +291,20 @@
                         <div class="dropdown action-menu">
                             <button type="button" class="sx-iconbtn sx-more" data-bs-toggle="dropdown" aria-label="Row actions"><i class="bi bi-three-dots-vertical"></i></button>
                             <ul class="dropdown-menu dropdown-menu-end sx-menu">
-                                <li><a class="dropdown-item" th:href="@{/admin/students/view/{id}(id=${s.id})}"><i class="bi bi-eye text-primary"></i> View</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" th:attr="onclick=|viewStudentDossier(${s.id})|"><i class="bi bi-eye text-primary"></i> View Full Dossier</a></li>
                                 <li><a class="dropdown-item" href="javascript:void(0)" th:attr="onclick=|loadPage('/admin/students/edit/${s.id}', this)|"><i class="bi bi-pencil text-warning"></i> Edit</a></li>
                                 <li><a class="dropdown-item" href="javascript:void(0)" th:attr="onclick=|openAssignTeacherModal(${s.id})|"><i class="bi bi-person-plus text-success"></i> Assign teacher</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" th:attr="onclick=|cleanupMenus(true);loadPage('/admin/certificates/fragment?studentId=${s.id}', this)|"><i class="bi bi-award text-info"></i> Issue TC / CC Certificate</a></li>
+                                <li>
+                                    <a class="dropdown-item toggle-student-status-btn" href="javascript:void(0)"
+                                       th:attr="onclick=|toggleStudentStatus(${s.id})|"
+                                       th:classappend="${s.status == null || s.status.name() == 'ACTIVE'} ? ' text-warning' : ' text-success'">
+                                        <i class="bi" th:classappend="${s.status == null || s.status.name() == 'ACTIVE'} ? ' bi-person-slash' : ' bi-person-check'"></i>
+                                        <span th:text="${s.status == null || s.status.name() == 'ACTIVE'} ? 'Deactivate Account' : 'Activate Account'">Deactivate Account</span>
+                                    </a>
+                                </li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item text-danger delete-student-btn" href="#" th:attr="data-id=${s.id}"><i class="bi bi-trash"></i> Delete</a></li>
+                                <li><a class="dropdown-item text-danger delete-student-btn" href="javascript:void(0)" th:attr="data-id=${s.id}"><i class="bi bi-trash"></i> Delete</a></li>
                             </ul>
                         </div>
                     </td>
@@ -381,15 +416,16 @@
                 assignInfoUrl: id => `/admin/students/${id}/assignment-info`,
                 assignUrl:     '/admin/students/assign-teacher',
                 deleteUrl:     id => `/admin/students/delete/${id}`,   // used only for BULK delete
-                deleteMethod:  'POST',
+                deleteMethod:  'DELETE',
                 pageSizes:     [10, 25, 50, 100]
             };
 
             const COLS = [
                 { k:'id', l:'Student ID', on:1 }, { k:'name', l:'Student', on:1, lock:1 },
+                { k:'fatherName', l:"Father's Name" }, { k:'motherName', l:"Mother's Name" },
                 { k:'gender', l:'Gender' }, { k:'dob', l:'Date of birth' }, { k:'email', l:'Email', on:1 },
-                { k:'phone', l:'Mobile' }, { k:'course', l:'Course', on:1 }, { k:'semester', l:'Semester', on:1 },
-                { k:'admission', l:'Admission date' }, { k:'status', l:'Status', on:1 }, { k:'address', l:'Address' },
+                { k:'phone', l:'Mobile' }, { k:'className', l:'Class', on:1 }, { k:'section', l:'Section', on:1 },
+                { k:'admission', l:'Admission date' }, { k:'assignments', l:'Assignments', on:1 }, { k:'status', l:'Status', on:1 }, { k:'address', l:'Address' },
                 { k:'teacherId', l:'Teacher ID' }, { k:'teacherName', l:'Teacher', on:1 }
             ];
 
@@ -403,8 +439,10 @@
             };
 
             /* ===== state ===== */
-            const prefs = Object.assign({ cols:{}, dense:false, size:25, view:'table' }, store.get('l', 'sx.prefs', {}));
-            const state = Object.assign({ q:'', quick:'ALL', course:'', semester:'', teacher:'', sortKey:'', sortDir:1, page:1 }, store.get('s', 'sx.state', {}));
+            const savedPrefs = store.get('l', 'sx.prefs', {});
+            const defaultView = (!('view' in savedPrefs) && window.innerWidth < 768) ? 'grid' : 'table';
+            const prefs = Object.assign({ cols:{}, dense:false, size:25, view:defaultView }, savedPrefs);
+            const state = Object.assign({ q:'', quick:'ALL', className:'', section:'', teacher:'', sortKey:'', sortDir:1, page:1 }, store.get('s', 'sx.state', {}));
             const saveState = () => store.set('s', 'sx.state', state);
             const savePrefs = () => store.set('l', 'sx.prefs', prefs);
 
@@ -426,7 +464,9 @@
             }
             const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || '?';
             const hue = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
-            const avatar = n => `<span class="sx-avatar" style="background:hsl(${hue(n)} 55% 42%)">${esc(initials(n))}</span>`;
+            const avatar = (n, photo) => photo
+                ? `<img class="sx-avatar" src="${esc(photo)}" alt="${esc(n)}" style="object-fit:cover;padding:0;" onerror="this.outerHTML='<span class=\\'sx-avatar\\' style=\\'background:hsl(${hue(n)} 55% 42%)\\'>${esc(initials(n))}</span>'">`
+                : `<span class="sx-avatar" style="background:hsl(${hue(n)} 55% 42%)">${esc(initials(n))}</span>`;
 
             rows.forEach(r => {
                 indexRow(r);
@@ -434,7 +474,7 @@
                 const b = nc.querySelector('.student-name');
                 const wrap = document.createElement('div');
                 wrap.className = 'sx-namecell';
-                wrap.innerHTML = avatar(r._v.name);
+                wrap.innerHTML = avatar(r._v.name, r.dataset.photo || '');
                 nc.removeChild(b);
                 wrap.appendChild(b);
                 nc.appendChild(wrap);
@@ -468,8 +508,8 @@
                     el.innerHTML = `<option value="">${first}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
                     el.value = vals.includes(cur) ? cur : '';
                 };
-                set('#fCourse', uniq('course'), 'All courses');
-                set('#fSemester', uniq('semester'), 'All semesters');
+                set('#fClassName', uniq('className'), 'All classes');
+                set('#fSection', uniq('section'), 'All sections');
                 const teachers = new Map();
                 rows.forEach(r => { if (!r._admin) teachers.set(r.dataset.teacher, r._v.teacherName); });
                 const el = $('#fTeacher'); const cur = el.value;
@@ -486,8 +526,8 @@
                     if (state.quick === 'ACTIVE' && !r._active) return false;
                     if (state.quick === 'INACTIVE' && r._active) return false;
                     if (state.quick === 'UNASSIGNED' && !r._admin) return false;
-                    if (state.course && r._v.course !== state.course) return false;
-                    if (state.semester && r._v.semester !== state.semester) return false;
+                    if (state.className && r._v.className !== state.className) return false;
+                    if (state.section && r._v.section !== state.section) return false;
                     if (state.teacher === '__none' && !r._admin) return false;
                     if (state.teacher && state.teacher !== '__none' && r.dataset.teacher !== state.teacher) return false;
                     return terms.every(t => r._search.includes(t));
@@ -556,7 +596,7 @@
                     `<button type="button" data-p="${state.page + 1}" ${state.page === pages ? 'disabled' : ''} aria-label="Next page"><i class="bi bi-chevron-right"></i></button>`;
 
                 // empty state
-                const hasFilter = !!(state.q || state.quick !== 'ALL' || state.course || state.semester || state.teacher);
+                const hasFilter = !!(state.q || state.quick !== 'ALL' || state.className || state.section || state.teacher);
                 $('#sxEmpty').classList.toggle('show', total === 0);
                 $('#sxClear').hidden = !hasFilter;
                 if (total === 0) {
@@ -586,15 +626,16 @@
                     c.innerHTML = `
                         <div class="sx-card-head">
                             <input type="checkbox" class="form-check-input sx-gchk" ${selected.has(r.dataset.id) ? 'checked' : ''} aria-label="Select ${esc(v.name)}">
-                            ${avatar(v.name)}
+                            ${avatar(v.name, r.dataset.photo || '')}
                             <div class="grow"><b>${esc(v.name)}</b><small class="text-muted">${esc(v.id)}</small></div>
                             <span class="sx-actslot"></span>
                         </div>
                         <dl>
-                            <dt>Course</dt><dd>${esc(v.course)} / Sem ${esc(v.semester)}</dd>
+                            <dt>Class</dt><dd>${esc(v.className || 'Unassigned')} (${esc(v.section || '-')})</dd>
                             <dt>Email</dt><dd>${esc(v.email)}</dd>
                             <dt>Mobile</dt><dd>${esc(v.phone)}</dd>
                             <dt>Teacher</dt><dd class="${r._admin ? 'text-muted fst-italic' : ''}">${esc(v.teacherName)}</dd>
+                            <dt>Assignments</dt><dd>${esc(v.assignments || 'No tasks')}</dd>
                             <dt>Status</dt><dd><span class="sx-pill ${r._active ? 'is-active' : 'is-inactive'}">${esc(v.status)}</span></dd>
                         </dl>`;
                     c.querySelector('.sx-actslot').appendChild(r.querySelector('.action-menu').cloneNode(true));
@@ -646,11 +687,11 @@
             $('#sxSearch').value = state.q;
             $('#sxSearch').addEventListener('input', debounce(e => { state.q = e.target.value; resetPage(); }, 150));
             $$('.sx-stat').forEach(b => b.addEventListener('click', () => { state.quick = b.dataset.quick; resetPage(); }));
-            [ ['#fCourse', 'course'], ['#fSemester', 'semester'], ['#fTeacher', 'teacher'] ].forEach(([id, k]) =>
+            [ ['#fClassName', 'className'], ['#fSection', 'section'], ['#fTeacher', 'teacher'] ].forEach(([id, k]) =>
                 $(id).addEventListener('change', e => { state[k] = e.target.value; resetPage(); }));
             function clearFilters() {
-                Object.assign(state, { q:'', quick:'ALL', course:'', semester:'', teacher:'', page:1 });
-                $('#sxSearch').value = ''; ['#fCourse', '#fSemester', '#fTeacher'].forEach(i => { $(i).value = ''; });
+                Object.assign(state, { q:'', quick:'ALL', className:'', section:'', teacher:'', page:1 });
+                $('#sxSearch').value = ''; ['#fClassName', '#fSection', '#fTeacher'].forEach(i => { $(i).value = ''; });
                 render();
             }
             $('#sxClear').addEventListener('click', clearFilters);
@@ -675,9 +716,22 @@
             $('#vGrid').addEventListener('click', () => { prefs.view = 'grid'; savePrefs(); render(); });
             $('#sxDensity').addEventListener('click', () => { prefs.dense = !prefs.dense; savePrefs(); render(); });
 
-            function goAdd() { typeof loadPage === 'function' ? loadPage(CONFIG.addUrl) : (window.location.href = CONFIG.addUrl); }
+            function cleanupMenus(removeDetached) {
+                document.querySelectorAll('.sx-more[aria-expanded="true"]').forEach(btn => {
+                    if (window.bootstrap) bootstrap.Dropdown.getInstance(btn)?.hide();
+                });
+                if (removeDetached) {
+                    document.querySelectorAll('body > .sx-menu').forEach(m => m.remove());
+                }
+            }
+            function goAdd() { cleanupMenus(true); typeof loadPage === 'function' ? loadPage(CONFIG.addUrl) : (window.location.href = CONFIG.addUrl); }
+            window.viewStudentDossier = id => {
+                cleanupMenus(true);
+                if (typeof loadPage === 'function') loadPage('/admin/students/view/' + id + '?fragment=true');
+                else window.location.href = '/admin/students/view/' + id;
+            };
             $('#sxAdd').addEventListener('click', goAdd);
-            $('#sxRefresh').addEventListener('click', () => typeof loadPage === 'function' ? loadPage(CONFIG.listUrl) : window.location.reload());
+            $('#sxRefresh').addEventListener('click', () => { cleanupMenus(true); typeof loadPage === 'function' ? loadPage(CONFIG.listUrl) : window.location.reload(); });
 
             // dropdowns inside the scroll area: use fixed positioning so menus are never clipped
             tbody.addEventListener('click', e => {
@@ -687,6 +741,7 @@
 
             // move the open menu to <body> so the scroll area can never cut it off
             root.addEventListener('show.bs.dropdown', e => {
+                document.querySelectorAll('body > .sx-menu').forEach(m => m.remove());
                 const menu = e.target.parentElement.querySelector('.sx-menu');
                 if (!menu) return;
                 e.target._sxMenu = menu;
@@ -694,11 +749,12 @@
             });
             root.addEventListener('hidden.bs.dropdown', e => {
                 const m = e.target._sxMenu;
-                if (m) { e.target.parentElement.appendChild(m); e.target._sxMenu = null; }
+                if (m && e.target.parentElement) { e.target.parentElement.appendChild(m); e.target._sxMenu = null; }
             });
 
             /* ===== toast ===== */
             function toast(type, msg) {
+                if (window.EduUI) window.EduUI.playMessageSound(type === 'error' ? 'error' : (type === 'success' ? 'success' : 'message'));
                 const el = document.createElement('div');
                 el.className = 'sx-toast ' + type; el.textContent = msg;
                 $('#sxToasts').appendChild(el);
@@ -786,8 +842,51 @@
                     $('#modalTeacherList').innerHTML = '<div class="text-danger text-center py-3"><i class="bi bi-exclamation-triangle me-1"></i> Could not load teachers. Close this window and try again.</div>';
                 }
             }
-            window.openAssignTeacherModal = id => openAssign([id]);   // used by the row menu
+            window.openAssignTeacherModal = id => { cleanupMenus(false); openAssign([id]); };   // used by the row menu
             window.assignTeacher = window.openAssignTeacherModal;     // backward compatibility
+            window.toggleStudentStatus = async (id, switchEl) => {
+                cleanupMenus(false);
+                const row = rows.find(r => Number(r.dataset.id) === Number(id));
+                if (!row) return;
+                const rowSwitch = switchEl || row.querySelector('.student-status-switch');
+                const switchWrap = rowSwitch?.closest('.edu-switch');
+                if (switchWrap) switchWrap.classList.add('is-busy');
+                const desired = switchEl ? (switchEl.checked ? 'ACTIVE' : 'INACTIVE') : null;
+                try {
+                    const res = await fetch('/admin/students/' + id + '/toggle-status', {
+                        method: 'POST',
+                        headers: jsonHeaders(),
+                        body: desired ? JSON.stringify({ status: desired }) : '{}'
+                    });
+                    const data = await res.json();
+                    if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Could not update status');
+                    const nextStatus = data.accountStatus === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE';
+                    const isActive = nextStatus === 'ACTIVE';
+                    if (rowSwitch) rowSwitch.checked = isActive;
+                    const pill = cell(row, 'status')?.querySelector('.sx-pill');
+                    if (pill) {
+                        pill.className = 'sx-pill ' + (isActive ? 'is-active' : 'is-inactive');
+                        pill.textContent = nextStatus;
+                    }
+                    const toggleItem = row.querySelector('.toggle-student-status-btn');
+                    if (toggleItem) {
+                        toggleItem.className = 'dropdown-item toggle-student-status-btn ' + (isActive ? 'text-warning' : 'text-success');
+                        const ic = toggleItem.querySelector('i');
+                        const sp = toggleItem.querySelector('span');
+                        if (ic) ic.className = 'bi ' + (isActive ? 'bi-person-slash' : 'bi-person-check');
+                        if (sp) sp.textContent = isActive ? 'Deactivate Account' : 'Activate Account';
+                    }
+                    if (window.EduUI) window.EduUI.playToggleSound(isActive);
+                    indexRow(row);
+                    render();
+                    toast('success', data.message || ('Student marked ' + nextStatus));
+                } catch (err) {
+                    if (rowSwitch && desired) rowSwitch.checked = desired !== 'ACTIVE';
+                    toast('error', err.message || 'Could not update student status');
+                } finally {
+                    if (switchWrap) switchWrap.classList.remove('is-busy');
+                }
+            };
 
             function renderTeachers(list) {
                 const box = $('#modalTeacherList'); box.innerHTML = '';
@@ -919,7 +1018,7 @@
             /* ===== go ===== */
             applyCols();
             fillOptions();
-            ['course', 'semester', 'teacher'].forEach(k => {
+            ['className', 'section', 'teacher'].forEach(k => {
                 const el = $('#f' + k[0].toUpperCase() + k.slice(1));
                 el.value = state[k];
                 if (el.value !== state[k]) state[k] = '';

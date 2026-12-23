@@ -10,9 +10,22 @@ public record AdminNotificationRequest(
         @NotBlank @Size(max = 1000) String message,
         @NotNull NotificationAudience audience,
         Long recipientStudentId,
-        Long recipientTeacherId
+        Long recipientTeacherId,
+        Long schoolClassId,
+        String className,
+        String section
 ) {
     public AdminNotificationRequest(String message, NotificationAudience audience) {
-        this(null, message, audience, null, null);
+        this(null, message, audience, null, null, null, null, null);
+    }
+
+    public AdminNotificationRequest(String title, String message, NotificationAudience audience,
+                                    Long recipientStudentId, Long recipientTeacherId) {
+        this(title, message, audience, recipientStudentId, recipientTeacherId, null, null, null);
+    }
+
+    public AdminNotificationRequest(String title, String message, NotificationAudience audience,
+                                    Long recipientStudentId, Long recipientTeacherId, Long schoolClassId) {
+        this(title, message, audience, recipientStudentId, recipientTeacherId, schoolClassId, null, null);
     }
 }

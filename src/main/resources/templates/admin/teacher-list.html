@@ -228,6 +228,7 @@
                     <th data-col="exp" data-sort="exp">Experience<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="joining" data-sort="joining">Joining date<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="status" data-sort="status">Status<i class="bi bi-arrow-down-up sx-arrow"></i></th>
+                    <th data-col="powers">Delegated Powers</th>
                     <th data-col="castS" data-sort="castS">Notify students<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="castT" data-sort="castT">Notify teachers<i class="bi bi-arrow-down-up sx-arrow"></i></th>
                     <th data-col="address" data-sort="address">Address<i class="bi bi-arrow-down-up sx-arrow"></i></th>
@@ -236,11 +237,19 @@
                 </thead>
                 <tbody id="teacherTableBody">
                 <tr th:each="t : ${teachers}"
-                    th:attr="data-id=${t.id},data-cast-students=${t.canBroadcastToAllStudents},data-cast-teachers=${t.canBroadcastToAllTeachers}">
+                    th:attr="data-id=${t.id},
+                             data-cast-students=${t.canBroadcastToAllStudents},
+                             data-cast-teachers=${t.canBroadcastToAllTeachers},
+                             data-mark-att=${t.canMarkAttendance},
+                             data-grade-assign=${t.canGradeAssignments},
+                             data-post-notice=${t.canPostNotices},
+                             data-manage-course=${t.canManageCourseStudents}">
 
                     <td class="c-sel"><input type="checkbox" class="form-check-input sx-chk" aria-label="Select teacher"></td>
                     <td data-col="id" th:text="${t.teacherId}"></td>
-                    <td data-col="name" class="c-name"><b class="teacher-name" th:text="${t.firstName + ' ' + t.lastName}"></b></td>
+                    <td data-col="name" class="c-name">
+                        <a href="javascript:void(0)" th:onclick="|openTeacherFullProfile(${t.id})|" class="teacher-name text-decoration-none text-reset fw-semibold" title="View full teacher profile" th:text="${t.firstName + ' ' + t.lastName}"></a>
+                    </td>
                     <td data-col="gender" th:text="${t.gender}"></td>
                     <td data-col="dob" th:text="${t.dateOfBirth}"></td>
                     <td data-col="email" th:text="${t.email}"></td>
@@ -251,7 +260,20 @@
                     <td data-col="exp" th:text="${t.experience + ' yrs'}"></td>
                     <td data-col="joining" th:text="${t.joiningDate}"></td>
                     <td data-col="status">
-                        <span class="sx-pill" th:classappend="${t.status.name() == 'ACTIVE'} ? 'is-active' : 'is-inactive'" th:text="${t.status}"></span>
+                        <div class="edu-status-wrap">
+                            <label class="edu-switch edu-switch-sm" th:title="${t.status == null || t.status.name() == 'ACTIVE'} ? 'Active — click to deactivate' : 'Inactive — click to activate'">
+                                <input type="checkbox" class="teacher-status-switch"
+                                       th:checked="${t.status == null || t.status.name() == 'ACTIVE'}"
+                                       th:attr="onchange=|toggleTeacherStatus(${t.id}, this)|">
+                                <span class="edu-switch-track"><span class="edu-switch-knob"></span></span>
+                            </label>
+                            <span class="sx-pill" th:classappend="${t.status == null || t.status.name() == 'ACTIVE'} ? 'is-active' : 'is-inactive'" th:text="${t.status != null ? t.status : 'ACTIVE'}"></span>
+                        </div>
+                    </td>
+                    <td data-col="powers">
+                        <button type="button" class="sx-chip power-chip" th:onclick="|openTeacherPerm(${t.id})|" title="Configure Teacher Delegation Permissions">
+                            <i class="bi bi-shield-check"></i><span class="power-summary">Powers</span>
+                        </button>
                     </td>
                     <td data-col="castS"><button type="button" class="sx-chip" data-target="students" title="Change notification access"><i class="bi bi-bell"></i><span></span></button></td>
                     <td data-col="castT"><button type="button" class="sx-chip" data-target="teachers" title="Change notification access"><i class="bi bi-bell"></i><span></span></button></td>
@@ -261,9 +283,18 @@
                         <div class="dropdown action-menu">
                             <button type="button" class="sx-iconbtn sx-more" data-bs-toggle="dropdown" aria-label="Row actions"><i class="bi bi-three-dots-vertical"></i></button>
                             <ul class="dropdown-menu dropdown-menu-end sx-menu">
-                                <li><a class="dropdown-item" th:href="@{/admin/teachers/dashboard/{teacherId}(teacherId=${t.id})}"><i class="bi bi-eye text-primary"></i> View</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" th:onclick="|openTeacherFullProfile(${t.id})|"><i class="bi bi-person-vcard text-primary"></i> View Full Profile</a></li>
+                                <li><a class="dropdown-item" th:href="@{/admin/teachers/dashboard/{teacherId}(teacherId=${t.id})}"><i class="bi bi-speedometer2 text-info"></i> Open Teacher Portal</a></li>
                                 <li><a class="dropdown-item" href="javascript:void(0)" th:onclick="|loadPage('/admin/teachers/edit/${t.id}', this)|"><i class="bi bi-pencil text-warning"></i> Edit</a></li>
-                                <li><a class="dropdown-item" href="javascript:void(0)" th:onclick="|openTeacherPerm(${t.id})|"><i class="bi bi-bell text-info"></i> Notification access</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" th:onclick="|openTeacherPerm(${t.id})|"><i class="bi bi-shield-lock text-info"></i> Permissions &amp; Powers</a></li>
+                                <li>
+                                    <a class="dropdown-item toggle-teacher-status-btn" href="javascript:void(0)"
+                                       th:attr="onclick=|toggleTeacherStatus(${t.id})|"
+                                       th:classappend="${t.status != null && t.status.name() == 'ACTIVE'} ? ' text-warning' : ' text-success'">
+                                        <i class="bi" th:classappend="${t.status != null && t.status.name() == 'ACTIVE'} ? ' bi-person-slash' : ' bi-person-check'"></i>
+                                        <span th:text="${t.status != null && t.status.name() == 'ACTIVE'} ? 'Deactivate Account' : 'Activate Account'">Deactivate Account</span>
+                                    </a>
+                                </li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item text-danger" href="javascript:void(0)" th:onclick="|deleteTeacherAsk(${t.id})|"><i class="bi bi-trash"></i> Delete</a></li>
                             </ul>
@@ -296,12 +327,12 @@
 
     <div id="sxToasts" aria-live="polite"></div>
 
-    <!-- ===== NOTIFICATION ACCESS POPUP ===== -->
+    <!-- ===== TEACHER PERMISSIONS & POWER DELEGATION POPUP ===== -->
     <div class="modal fade" id="permModal" tabindex="-1" aria-labelledby="permTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content rounded-4 shadow-lg border-0">
                 <div class="modal-header text-white" style="background:#2563eb;">
-                    <h5 class="modal-title fw-bold" id="permTitle"><i class="bi bi-bell-fill me-2"></i><span id="permHeading">Notification access</span></h5>
+                    <h5 class="modal-title fw-bold" id="permTitle"><i class="bi bi-shield-lock-fill me-2"></i><span id="permHeading">Teacher Permissions &amp; Power Delegation</span></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
@@ -313,27 +344,82 @@
                         </div>
                     </div>
 
-                    <div class="sx-perm">
-                        <div class="info">
-                            <span class="ico"><i class="bi bi-mortarboard"></i></span>
-                            <div><b>Notify all students</b><small>Can send announcements to every student</small></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <div class="sx-perm mb-0 h-100">
+                                <div class="info">
+                                    <span class="ico"><i class="bi bi-grid-3x3-gap"></i></span>
+                                    <div><b>Mark Attendance</b><small>Photo-grid attendance control</small></div>
+                                </div>
+                                <label class="edu-switch tone-primary m-0">
+                                    <input class="perm-flag-toggle" type="checkbox" id="permMarkAtt" data-flag="canMarkAttendance">
+                                    <span class="edu-switch-track"><span class="edu-switch-knob"></span></span>
+                                </label>
+                            </div>
                         </div>
-                        <div class="sx-choice" data-target="students" role="group" aria-label="Notify all students">
-                            <button type="button" data-v="keep">No change</button><button type="button" data-v="on">Allow</button><button type="button" data-v="off">Don't allow</button>
+                        <div class="col-md-6">
+                            <div class="sx-perm mb-0 h-100">
+                                <div class="info">
+                                    <span class="ico"><i class="bi bi-award"></i></span>
+                                    <div><b>Grade Assignments</b><small>Evaluate &amp; assign marks/grades</small></div>
+                                </div>
+                                <label class="edu-switch tone-primary m-0">
+                                    <input class="perm-flag-toggle" type="checkbox" id="permGradeAssign" data-flag="canGradeAssignments">
+                                    <span class="edu-switch-track"><span class="edu-switch-knob"></span></span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="sx-perm mb-0 h-100">
+                                <div class="info">
+                                    <span class="ico"><i class="bi bi-megaphone"></i></span>
+                                    <div><b>Post Notices</b><small>Send notices to courses/students</small></div>
+                                </div>
+                                <label class="edu-switch tone-primary m-0">
+                                    <input class="perm-flag-toggle" type="checkbox" id="permPostNotice" data-flag="canPostNotices">
+                                    <span class="edu-switch-track"><span class="edu-switch-knob"></span></span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="sx-perm mb-0 h-100">
+                                <div class="info">
+                                    <span class="ico"><i class="bi bi-people"></i></span>
+                                    <div><b>Manage Course Students</b><small>Add/remove students in assigned courses</small></div>
+                                </div>
+                                <label class="edu-switch tone-primary m-0">
+                                    <input class="perm-flag-toggle" type="checkbox" id="permManageCourse" data-flag="canManageCourseStudents">
+                                    <span class="edu-switch-track"><span class="edu-switch-knob"></span></span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="sx-perm mb-0 h-100">
+                                <div class="info">
+                                    <span class="ico"><i class="bi bi-mortarboard"></i></span>
+                                    <div><b>Broadcast to All Students</b><small>Send school-wide student notices</small></div>
+                                </div>
+                                <label class="edu-switch tone-primary m-0">
+                                    <input class="perm-flag-toggle" type="checkbox" id="permCastStudents" data-flag="canBroadcastToAllStudents">
+                                    <span class="edu-switch-track"><span class="edu-switch-knob"></span></span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="sx-perm mb-0 h-100">
+                                <div class="info">
+                                    <span class="ico"><i class="bi bi-person-badge"></i></span>
+                                    <div><b>Broadcast to All Teachers</b><small>Send notices to all faculty</small></div>
+                                </div>
+                                <label class="edu-switch tone-primary m-0">
+                                    <input class="perm-flag-toggle" type="checkbox" id="permCastTeachers" data-flag="canBroadcastToAllTeachers">
+                                    <span class="edu-switch-track"><span class="edu-switch-knob"></span></span>
+                                </label>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="sx-perm">
-                        <div class="info">
-                            <span class="ico"><i class="bi bi-person-badge"></i></span>
-                            <div><b>Notify all teachers</b><small>Can send announcements to every teacher</small></div>
-                        </div>
-                        <div class="sx-choice" data-target="teachers" role="group" aria-label="Notify all teachers">
-                            <button type="button" data-v="keep">No change</button><button type="button" data-v="on">Allow</button><button type="button" data-v="off">Don't allow</button>
-                        </div>
-                    </div>
-
-                    <div class="alert alert-info py-2 px-3 mb-0" id="permSummary"></div>
+                    <div class="alert alert-info py-2 px-3 mb-0" id="permSummary">Toggle switches above and click Save changes.</div>
                     <div class="alert alert-danger py-2 px-3 mt-3 mb-0 d-none" id="permError"></div>
                 </div>
                 <div class="modal-footer bg-light rounded-bottom-4">
@@ -372,9 +458,9 @@
             const CONFIG = {
                 addUrl:      '/admin/teachers/add',
                 listUrl:     '/admin/teachers/list',
-                permUrl:     id => `/admin/teachers/${id}/toggle-broadcast`,
+                permUrl:     id => `/admin/teachers/${id}/permissions`,
                 deleteUrl:   id => `/admin/teachers/delete/${id}`,
-                deleteMethod:'GET',
+                deleteMethod:'DELETE',
                 pageSizes:   [10, 25, 50, 100]
             };
 
@@ -383,7 +469,8 @@
                 { k:'gender', l:'Gender' }, { k:'dob', l:'Date of birth' }, { k:'email', l:'Email', on:1 },
                 { k:'phone', l:'Mobile' }, { k:'dept', l:'Department', on:1 }, { k:'desig', l:'Designation', on:1 },
                 { k:'qual', l:'Qualification' }, { k:'exp', l:'Experience', on:1 }, { k:'joining', l:'Joining date' },
-                { k:'status', l:'Status', on:1 }, { k:'castS', l:'Notify students', on:1 }, { k:'castT', l:'Notify teachers', on:1 },
+                { k:'status', l:'Status', on:1 }, { k:'powers', l:'Delegated Powers', on:1 },
+                { k:'castS', l:'Notify students', on:1 }, { k:'castT', l:'Notify teachers', on:1 },
                 { k:'address', l:'Address' }
             ];
 
@@ -411,11 +498,19 @@
             function paintChips(r) {
                 const s = r.dataset.castStudents === 'true', t = r.dataset.castTeachers === 'true';
                 [ ['castS', s], ['castT', t] ].forEach(([k, on]) => {
-                    const chip = cell(r, k).querySelector('.sx-chip');
+                    const chip = cell(r, k)?.querySelector('.sx-chip');
+                    if (!chip) return;
                     chip.classList.toggle('on', on);
                     chip.querySelector('i').className = on ? 'bi bi-bell-fill' : 'bi bi-bell-slash';
                     chip.querySelector('span').textContent = label(on);
                 });
+                const powerChip = cell(r, 'powers')?.querySelector('.power-chip');
+                if (powerChip) {
+                    const cnt = [r.dataset.markAtt === 'true', r.dataset.gradeAssign === 'true',
+                                 r.dataset.postNotice === 'true', r.dataset.manageCourse === 'true'].filter(Boolean).length;
+                    powerChip.classList.toggle('on', cnt > 0);
+                    powerChip.querySelector('.power-summary').textContent = `${cnt}/4 Active`;
+                }
             }
             function indexRow(r) {
                 paintChips(r);
@@ -423,6 +518,10 @@
                 COLS.forEach(c => { r._v[c.k] = (cell(r, c.k)?.textContent || '').trim(); });
                 r._cs = r.dataset.castStudents === 'true';
                 r._ct = r.dataset.castTeachers === 'true';
+                r._ma = r.dataset.markAtt !== 'false';
+                r._ga = r.dataset.gradeAssign !== 'false';
+                r._pn = r.dataset.postNotice !== 'false';
+                r._mc = r.dataset.manageCourse === 'true';
                 r._active = !!cell(r, 'status')?.querySelector('.sx-pill.is-active');
                 r._search = Object.values(r._v).join(' ').toLowerCase();
             }
@@ -639,9 +738,22 @@
             $('#vTable').addEventListener('click', () => { prefs.view = 'table'; savePrefs(); render(); });
             $('#vGrid').addEventListener('click', () => { prefs.view = 'grid'; savePrefs(); render(); });
             $('#sxDensity').addEventListener('click', () => { prefs.dense = !prefs.dense; savePrefs(); render(); });
-            function goAdd() { typeof loadPage === 'function' ? loadPage(CONFIG.addUrl) : (window.location.href = CONFIG.addUrl); }
+            function cleanupTeacherMenus() {
+                document.querySelectorAll('.sx-more[aria-expanded="true"]').forEach(btn => {
+                    if (window.bootstrap) bootstrap.Dropdown.getInstance(btn)?.hide();
+                });
+                document.querySelectorAll('body > .sx-menu').forEach(m => m.remove());
+            }
+            window.cleanupTeacherMenus = cleanupTeacherMenus;
+            window.openTeacherFullProfile = id => {
+                cleanupTeacherMenus();
+                const fragUrl = '/admin/teachers/view/' + id + '?fragment=true';
+                if (typeof loadPage === 'function') loadPage(fragUrl);
+                else window.location.href = '/admin/teachers/view/' + id;
+            };
+            function goAdd() { cleanupTeacherMenus(); typeof loadPage === 'function' ? loadPage(CONFIG.addUrl) : (window.location.href = CONFIG.addUrl); }
             $('#sxAdd').addEventListener('click', goAdd);
-            $('#sxRefresh').addEventListener('click', () => typeof loadPage === 'function' ? loadPage(CONFIG.listUrl) : window.location.reload());
+            $('#sxRefresh').addEventListener('click', () => { cleanupTeacherMenus(); typeof loadPage === 'function' ? loadPage(CONFIG.listUrl) : window.location.reload(); });
 
             // row menus: fixed positioning + rendered on <body> so the scroll area never clips them
             tbody.addEventListener('click', e => {
@@ -649,18 +761,20 @@
                 bootstrap.Dropdown.getOrCreateInstance(t, { popperConfig: d => Object.assign({}, d, { strategy:'fixed' }) });
             }, true);
             root.addEventListener('show.bs.dropdown', e => {
+                document.querySelectorAll('body > .sx-menu').forEach(m => m.remove());
                 const menu = e.target.parentElement.querySelector('.sx-menu');
                 if (!menu) return;
                 e.target._sxMenu = menu; document.body.appendChild(menu);
             });
             root.addEventListener('hidden.bs.dropdown', e => {
                 const m = e.target._sxMenu;
-                if (m) { e.target.parentElement.appendChild(m); e.target._sxMenu = null; }
+                if (m && e.target.parentElement) { e.target.parentElement.appendChild(m); e.target._sxMenu = null; }
             });
 
             /* ===== toast notifications ===== */
             const ICONS = { success:'bi-check-lg', error:'bi-exclamation-lg', info:'bi-info-lg' };
             function toast(type, title, msg) {
+                if (window.EduUI) window.EduUI.playMessageSound(type === 'error' ? 'error' : (type === 'success' ? 'success' : 'message'));
                 const el = document.createElement('div');
                 el.className = 'sx-toast ' + type; el.setAttribute('role', type === 'error' ? 'alert' : 'status');
                 el.innerHTML = `<span class="ic"><i class="bi ${ICONS[type] || ICONS.info}"></i></span>
@@ -700,98 +814,83 @@
                 return h;
             }
 
-            /* ===== notification access popup (replaces the old toggle switches) ===== */
+            /* ===== teacher permissions & power delegation popup ===== */
             const permEl = $('#permModal');
             const getPerm = () => bootstrap.Modal.getOrCreateInstance(permEl);
-            let permIds = [], choice = { students:'keep', teachers:'keep' };
+            let permIds = [];
             const rowById = id => rows.find(r => String(r.dataset.id) === String(id));
-            const cur = (r, target) => target === 'students' ? r._cs : r._ct;
 
             function openPerm(ids) {
                 permIds = ids.map(String);
                 const list = permIds.map(rowById).filter(Boolean);
                 if (!list.length) return;
                 const single = list.length === 1;
-                $('#permHeading').textContent = single ? 'Notification access' : `Notification access for ${list.length} teachers`;
+                $('#permHeading').textContent = single ? 'Teacher Permissions & Power Delegation' : `Update Permissions for ${list.length} Teachers`;
                 $('#permAvatar').innerHTML = single ? avatar(list[0]._v.name) : '<span class="sx-avatar"><i class="bi bi-people-fill"></i></span>';
                 $('#permWho').textContent = single ? list[0]._v.name : `${list.length} teachers selected`;
-                $('#permSub').textContent = single ? `${list[0]._v.id} · ${list[0]._v.dept}` : 'Your choice applies to every selected teacher.';
-                ['students', 'teachers'].forEach(t => {
-                    // single: start at the current setting; bulk: start at "No change"
-                    choice[t] = single ? (cur(list[0], t) ? 'on' : 'off') : 'keep';
-                    $(`.sx-choice[data-target="${t}"] button[data-v="keep"]`).hidden = single;
-                });
+                $('#permSub').textContent = single ? `${list[0]._v.id} · ${list[0]._v.dept}` : 'Toggle switches apply to all selected teachers.';
+
+                const first = list[0];
+                $('#permMarkAtt').checked = first._ma;
+                $('#permGradeAssign').checked = first._ga;
+                $('#permPostNotice').checked = first._pn;
+                $('#permManageCourse').checked = first._mc;
+                $('#permCastStudents').checked = first._cs;
+                $('#permCastTeachers').checked = first._ct;
+
+                $('#permSave').disabled = false;
                 $('#permError').classList.add('d-none');
-                paintChoice();
                 getPerm().show();
             }
-            window.openTeacherPerm = id => openPerm([id]);   // used by the row menu
-
-            function pendingChanges() {
-                const out = [];
-                permIds.map(rowById).filter(Boolean).forEach(r => {
-                    ['students', 'teachers'].forEach(t => {
-                        if (choice[t] === 'keep') return;
-                        const want = choice[t] === 'on';
-                        if (cur(r, t) !== want) out.push({ r, target:t, want });
-                    });
-                });
-                return out;
-            }
-            function paintChoice() {
-                ['students', 'teachers'].forEach(t => {
-                    $$(`.sx-choice[data-target="${t}"] button`, permEl).forEach(b => b.classList.toggle('on', b.dataset.v === choice[t]));
-                });
-                const n = pendingChanges().length, box = $('#permSummary');
-                $('#permSave').disabled = n === 0;
-                if (n === 0) { box.className = 'alert alert-secondary py-2 px-3 mb-0'; box.textContent = 'Nothing to change yet.'; return; }
-                const parts = [];
-                ['students', 'teachers'].forEach(t => { if (choice[t] !== 'keep') parts.push(`${choice[t] === 'on' ? 'allow' : 'block'} notifying all ${t}`); });
-                box.className = 'alert alert-info py-2 px-3 mb-0';
-                box.textContent = `This will ${parts.join(' and ')}.`;
-            }
-            permEl.addEventListener('click', e => {
-                const b = e.target.closest('.sx-choice button'); if (!b) return;
-                choice[b.closest('.sx-choice').dataset.target] = b.dataset.v; paintChoice();
-            });
-
-            async function postPerm(id, target, value) {
-                const payload = { target };
-                payload[target === 'teachers' ? 'canBroadcastToAllTeachers' : 'canBroadcastToAllStudents'] = value;
-                const res = await fetch(CONFIG.permUrl(id), { method:'POST', headers:jsonHeaders(), body:JSON.stringify(payload) });
-                let data = {}; try { data = await res.json(); } catch (e) { /* non-JSON */ }
-                if (!(res.ok && data.status === 'success')) throw new Error(data.message || 'Failed to update notification access');
-            }
+            window.openTeacherPerm = id => openPerm([id]);
 
             $('#permSave').addEventListener('click', async () => {
-                const jobs = pendingChanges();
-                if (!jobs.length) return;
+                const payload = {
+                    canMarkAttendance: $('#permMarkAtt').checked,
+                    canGradeAssignments: $('#permGradeAssign').checked,
+                    canPostNotices: $('#permPostNotice').checked,
+                    canManageCourseStudents: $('#permManageCourse').checked,
+                    canBroadcastToAllStudents: $('#permCastStudents').checked,
+                    canBroadcastToAllTeachers: $('#permCastTeachers').checked
+                };
                 const btn = $('#permSave'), sp = $('#permSpinner'), lbl = $('#permSaveLabel'), err = $('#permError');
                 err.classList.add('d-none'); btn.disabled = true; sp.classList.remove('d-none');
-                let ok = 0, failMsg = '';
-                const touched = new Set(), failedIds = new Set();
-                for (let i = 0; i < jobs.length; i++) {
-                    const { r, target, want } = jobs[i];
-                    if (jobs.length > 1) lbl.textContent = `Saving ${i + 1} of ${jobs.length}…`;
+                let failMsg = '';
+                const failedIds = new Set();
+
+                for (let i = 0; i < permIds.length; i++) {
+                    const id = permIds[i];
+                    const r = rowById(id);
                     try {
-                        await postPerm(r.dataset.id, target, want);
-                        r.dataset[target === 'students' ? 'castStudents' : 'castTeachers'] = String(want);
-                        touched.add(r); ok++;
-                    } catch (e) { failMsg = e.message; failedIds.add(r.dataset.id); }
+                        const res = await fetch(CONFIG.permUrl(id), { method:'POST', headers:jsonHeaders(), body:JSON.stringify(payload) });
+                        const data = await res.json();
+                        if (!(res.ok && data.status === 'success')) throw new Error(data.message || 'Failed to save permissions');
+                        if (r) {
+                            r.dataset.markAtt = String(payload.canMarkAttendance);
+                            r.dataset.gradeAssign = String(payload.canGradeAssignments);
+                            r.dataset.postNotice = String(payload.canPostNotices);
+                            r.dataset.manageCourse = String(payload.canManageCourseStudents);
+                            r.dataset.castStudents = String(payload.canBroadcastToAllStudents);
+                            r.dataset.castTeachers = String(payload.canBroadcastToAllTeachers);
+                            indexRow(r);
+                        }
+                    } catch (e) {
+                        failMsg = e.message;
+                        failedIds.add(id);
+                    }
                 }
-                touched.forEach(indexRow);
-                sp.classList.add('d-none'); lbl.textContent = 'Save changes';
+
+                sp.classList.add('d-none'); lbl.textContent = 'Save changes'; btn.disabled = false;
                 render();
+
                 if (!failedIds.size) {
                     getPerm().hide();
-                    const one = permIds.length === 1 ? rowById(permIds[0]) : null;
-                    toast('success', 'Notification access updated', one ? `${one._v.name}: students ${label(one._cs).toLowerCase()}, teachers ${label(one._ct).toLowerCase()}.` : `${touched.size} teacher${touched.size === 1 ? '' : 's'} updated.`);
-                    if (permIds.length > 1) selected.clear(), render();
+                    toast('success', 'Permissions updated', `${permIds.length} teacher${permIds.length === 1 ? '' : 's'} updated.`);
+                    if (permIds.length > 1) { selected.clear(); render(); }
                 } else {
-                    permIds = permIds.filter(id => failedIds.has(id));
-                    err.textContent = `${ok} change${ok === 1 ? '' : 's'} saved, ${failedIds.size} teacher${failedIds.size === 1 ? '' : 's'} failed. ${failMsg}`;
-                    err.classList.remove('d-none'); paintChoice();
-                    toast('error', 'Some changes failed', failMsg);
+                    err.textContent = `Could not update some teachers: ${failMsg}`;
+                    err.classList.remove('d-none');
+                    toast('error', 'Update failed', failMsg);
                 }
             });
             $('#bPerm').addEventListener('click', () => openPerm(Array.from(selected)));
@@ -814,18 +913,65 @@
                 $('#sxConfirmErr').classList.add('d-none');
                 bootstrap.Modal.getOrCreateInstance(confirmEl).show();
             }
+            window.toggleTeacherStatus = async (id, switchEl) => {
+                cleanupTeacherMenus();
+                const row = rowById(id);
+                if (!row) return;
+                const rowSwitch = switchEl || row.querySelector('.teacher-status-switch');
+                const switchWrap = rowSwitch?.closest('.edu-switch');
+                if (switchWrap) switchWrap.classList.add('is-busy');
+                const desired = switchEl ? (switchEl.checked ? 'ACTIVE' : 'INACTIVE') : null;
+                try {
+                    const res = await fetch('/admin/teachers/' + id + '/toggle-status', {
+                        method: 'POST',
+                        headers: jsonHeaders(),
+                        body: desired ? JSON.stringify({ status: desired }) : '{}'
+                    });
+                    const data = await res.json();
+                    if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Could not update status');
+                    const nextStatus = data.accountStatus === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE';
+                    const isActive = nextStatus === 'ACTIVE';
+                    if (rowSwitch) rowSwitch.checked = isActive;
+                    const pill = cell(row, 'status')?.querySelector('.sx-pill');
+                    if (pill) {
+                        pill.className = 'sx-pill ' + (isActive ? 'is-active' : 'is-inactive');
+                        pill.textContent = nextStatus;
+                    }
+                    const toggleItem = row.querySelector('.toggle-teacher-status-btn');
+                    if (toggleItem) {
+                        toggleItem.className = 'dropdown-item toggle-teacher-status-btn ' + (isActive ? 'text-warning' : 'text-success');
+                        const ic = toggleItem.querySelector('i');
+                        const sp = toggleItem.querySelector('span');
+                        if (ic) ic.className = 'bi ' + (isActive ? 'bi-person-slash' : 'bi-person-check');
+                        if (sp) sp.textContent = isActive ? 'Deactivate Account' : 'Activate Account';
+                    }
+                    if (window.EduUI) window.EduUI.playToggleSound(isActive);
+                    indexRow(row);
+                    render();
+                    toast('success', 'Status updated', data.message || ('Teacher marked ' + nextStatus));
+                } catch (err) {
+                    if (rowSwitch && desired) rowSwitch.checked = desired !== 'ACTIVE';
+                    toast('error', 'Status update failed', err.message || 'Please try again.');
+                } finally {
+                    if (switchWrap) switchWrap.classList.remove('is-busy');
+                }
+            };
             window.deleteTeacherAsk = id => askDelete([id]);
             $('#bDelete').addEventListener('click', () => askDelete(Array.from(selected)));
             $('#sxConfirmOk').addEventListener('click', async () => {
                 const btn = $('#sxConfirmOk'); btn.disabled = true;
-                const gone = [], bad = [];
+                const gone = [], bad = [], errMsgs = [];
                 for (let i = 0; i < deleteIds.length; i++) {
                     if (deleteIds.length > 1) btn.textContent = `Deleting ${i + 1} of ${deleteIds.length}…`;
                     try {
                         const res = await fetch(CONFIG.deleteUrl(deleteIds[i]), { method:CONFIG.deleteMethod, headers:jsonHeaders() });
-                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) throw new Error(data.message || ('HTTP ' + res.status));
                         gone.push(deleteIds[i]);
-                    } catch (e) { bad.push(deleteIds[i]); }
+                    } catch (e) {
+                        bad.push(deleteIds[i]);
+                        if (e && e.message) errMsgs.push(e.message);
+                    }
                 }
                 btn.disabled = false; btn.textContent = 'Delete';
                 rows.filter(r => gone.includes(String(r.dataset.id))).forEach(r => r.remove());
@@ -834,9 +980,9 @@
                 fillOptions(); render();
                 if (bad.length) {
                     deleteIds = bad;
-                    $('#sxConfirmErr').textContent = `${gone.length} deleted, ${bad.length} could not be deleted. Check the delete URL in CONFIG or your permissions.`;
+                    $('#sxConfirmErr').textContent = `${gone.length} deleted, ${bad.length} failed` + (errMsgs.length ? (': ' + errMsgs[0]) : '.');
                     $('#sxConfirmErr').classList.remove('d-none');
-                    toast('error', 'Delete failed', `${bad.length} teacher${bad.length === 1 ? '' : 's'} could not be deleted.`);
+                    toast('error', 'Delete failed', errMsgs[0] || `${bad.length} teacher${bad.length === 1 ? '' : 's'} could not be deleted.`);
                 } else {
                     bootstrap.Modal.getOrCreateInstance(confirmEl).hide();
                     toast('success', 'Deleted', `${gone.length} teacher${gone.length === 1 ? '' : 's'} removed.`);

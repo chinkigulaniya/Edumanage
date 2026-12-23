@@ -1,200 +1,269 @@
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <title>Edit Teacher</title>
-
-    <!-- Bootstrap -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<div xmlns:th="http://www.thymeleaf.org" id="editTeacherRoot" class="sx-et">
 
     <style>
-        body {
-            background: linear-gradient(to right, #667eea, #764ba2);
+        .sx-et {
+            --surface:#fff; --soft:#f8fafc; --line:#e5e7eb; --text:#0f172a; --muted:#64748b;
+            --sel:#eff6ff; --brand:#4f46e5; --green:#16a34a; --ok-bg:#dcfce7; --ok-fg:#166534; --bad-bg:#fee2e2; --bad-fg:#991b1b;
+            color:var(--text); max-width:1180px; margin:0 auto;
         }
-        .card {
-            border-radius: 18px;
+        body.dark-mode .sx-et, [data-bs-theme="dark"] .sx-et {
+            --surface:#0f172a; --soft:#111827; --line:#1e293b; --text:#e5e7eb; --muted:#94a3b8;
+            --sel:#1e1b4b; --ok-bg:#064e3b; --ok-fg:#86efac; --bad-bg:#4c1d1d; --bad-fg:#fca5a5;
         }
-        .section-title {
-            color: #6f42c1;
-            font-weight: 600;
-        }
-        label {
-            font-weight: 500;
-        }
+        .sx-et-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px; }
+        .sx-et-layout { display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:18px; align-items:start; }
+        @media (max-width:991px) { .sx-et-layout { grid-template-columns:1fr; } .sx-et-aside { order:-1; position:static !important; } }
+
+        .sx-et-card { background:var(--surface); border:1px solid var(--line); border-radius:16px; margin-bottom:16px; overflow:hidden; }
+        .sx-et-card-h { display:flex; gap:12px; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line); }
+        .sx-et-card-h .ico { width:36px; height:36px; border-radius:10px; display:grid; place-items:center; background:var(--sel); color:var(--brand); font-size:17px; flex:none; }
+        .sx-et-card-h h6 { margin:0; font-size:15px; font-weight:700; color:var(--text); }
+        .sx-et-card-h p { margin:0; font-size:12.5px; color:var(--muted); }
+        .sx-et-card-b { padding:18px; }
+
+        .sx-et .form-control, .sx-et .form-select { border-radius:10px; background:var(--surface); color:var(--text); border-color:var(--line); }
+        .sx-et .form-control:focus, .sx-et .form-select:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(79,70,229,.16); }
+        .sx-et label.form-label { font-size:13px; font-weight:600; margin-bottom:5px; }
+
+        .sx-et-aside { position:sticky; top:16px; }
+        .sx-et-prev { text-align:center; padding:22px 16px; }
+        .sx-et-ava { width:76px; height:76px; border-radius:50%; margin:0 auto 10px; display:grid; place-items:center; font-size:24px; font-weight:700; color:#fff; background:linear-gradient(135deg,#4f46e5,#7c3aed); overflow:hidden; }
+        .sx-et-prev dl { text-align:left; margin:14px 0 0; display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13px; }
+        .sx-et-prev dt { color:var(--muted); font-weight:500; }
+        .sx-et-prev dd { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+        .sx-pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+        .sx-pill.is-active { background:var(--ok-bg); color:var(--ok-fg); }
+        .sx-pill.is-inactive { background:var(--bad-bg); color:var(--bad-fg); }
+
+        .sx-et-actions { position:sticky; bottom:0; z-index:4; display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; align-items:center; padding:14px 18px; background:var(--surface); border-top:1px solid var(--line); border-radius:14px; box-shadow:0 -6px 18px rgba(15,23,42,.06); }
     </style>
-</head>
 
-<body>
-
-<div class="container mt-5 mb-5">
-
-    <div class="card shadow-lg">
-        <div class="card-header text-white text-center"
-             style="background: linear-gradient(135deg, #6f42c1, #0d6efd);">
-            <h3>✏️ Edit Teacher Details</h3>
+    <div class="sx-et-head">
+        <div>
+            <h4 class="fw-bold mb-0"><i class="bi bi-pencil-square text-primary me-2"></i>Edit Faculty Profile</h4>
+            <p class="text-muted small mb-0" th:text="${'Teacher ID: ' + (teacher.teacherId != null ? teacher.teacherId : 'N/A')}">Faculty Profile</p>
         </div>
-
-        <div class="card-body px-4">
-
-            <!-- ✅ AJAX FORM -->
-            <form id="teacherForm"
-                  th:action="@{/admin/teachers/update}"
-                  th:object="${teacher}"
-                  method="post">
-
-                <!-- HIDDEN ID -->
-                <input type="hidden" th:field="*{id}"/>
-
-                <!-- PERSONAL INFO -->
-                <h5 class="section-title mt-3">Personal Information</h5>
-                <hr>
-
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label>First Name</label>
-                        <input type="text"
-                               id="firstName"
-                               th:field="*{firstName}"
-                               class="form-control"
-                               required>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label>Last Name</label>
-                        <input type="text"
-                               th:field="*{lastName}"
-                               class="form-control"
-                               required>
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label>Gender</label>
-                        <select th:field="*{gender}" class="form-select">
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                            <option value="Other">Other</option>
-                        </select>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label>Date of Birth</label>
-                        <input type="date"
-                               th:field="*{dateOfBirth}"
-                               class="form-control">
-                    </div>
-                </div>
-
-                <!-- CONTACT INFO -->
-                <h5 class="section-title mt-4">Contact Information</h5>
-                <hr>
-
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label>Email</label>
-                        <input type="email"
-                               th:field="*{email}"
-                               class="form-control">
-                    </div>
-
-                    <div class="col-md-6">
-                        <label>Mobile Number</label>
-                        <input type="text"
-                               th:field="*{phone}"
-                               class="form-control">
-                    </div>
-                </div>
-
-                <!-- PROFESSIONAL INFO -->
-                <h5 class="section-title mt-4">Professional Information</h5>
-                <hr>
-
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label>Department</label>
-                        <input type="text"
-                               th:field="*{department}"
-                               class="form-control">
-                    </div>
-
-                    <div class="col-md-6">
-                        <label>Designation</label>
-                        <input type="text"
-                               th:field="*{designation}"
-                               class="form-control">
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label>Qualification</label>
-                        <input type="text"
-                               th:field="*{qualification}"
-                               class="form-control">
-                    </div>
-
-                    <div class="col-md-6">
-                        <label>Experience (Years)</label>
-                        <input type="number"
-                               th:field="*{experience}"
-                               class="form-control">
-                    </div>
-                </div>
-
-                <!-- ADDRESS -->
-                <h5 class="section-title mt-4">Address</h5>
-                <hr>
-
-                <div class="mb-3">
-                    <label>Full Address</label>
-                    <textarea th:field="*{address}"
-                              rows="3"
-                              class="form-control"></textarea>
-                </div>
-
-                <!-- JOINING & STATUS -->
-                <h5 class="section-title mt-4">Joining & Status</h5>
-                <hr>
-
-                <div class="row mb-4">
-                    <div class="col-md-6">
-                        <label>Joining Date</label>
-                        <input type="date"
-                               th:field="*{joiningDate}"
-                               class="form-control">
-                    </div>
-
-                    <div class="col-md-6">
-                        <label>Status</label>
-                        <select th:field="*{status}" class="form-select">
-                            <option value="ACTIVE">ACTIVE</option>
-                            <option value="INACTIVE">INACTIVE</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- BUTTONS -->
-                <div class="text-center mt-4">
-
-                    <button type="submit"
-                            class="btn btn-success px-5 py-2 rounded-pill me-2">
-                        💾 Update Teacher
-                    </button>
-
-                    <!-- ✅ AJAX CANCEL -->
-                    <button type="button"
-                            onclick="loadPage('/admin/teachers/list')"
-                            class="btn btn-secondary px-5 py-2 rounded-pill">
-                        Cancel
-                    </button>
-
-                </div>
-
-            </form>
-
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3"
+                    th:attr="onclick=|loadPage('/admin/teachers/view/${teacher.id}?fragment=true', this)|">
+                <i class="bi bi-person-vcard me-1"></i> View Full Profile
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                    onclick="loadPage('/admin/teachers/list')">
+                <i class="bi bi-arrow-left me-1"></i> Back to Faculty
+            </button>
         </div>
     </div>
-</div>
 
-</body>
-</html>
+    <form id="teacherForm" th:action="@{/admin/teachers/update}" th:object="${teacher}" method="post">
+        <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <input type="hidden" th:field="*{id}"/>
+        <input type="hidden" id="etStatusInput" name="status" th:value="${teacher.status != null ? teacher.status.name() : 'ACTIVE'}"/>
+
+        <div class="sx-et-layout">
+            <div>
+                <!-- PERSONAL -->
+                <div class="sx-et-card">
+                    <div class="sx-et-card-h">
+                        <span class="ico"><i class="bi bi-person"></i></span>
+                        <div><h6>Personal Details</h6><p>Name, gender, DOB and faculty photo</p></div>
+                    </div>
+                    <div class="sx-et-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">First Name *</label>
+                                <input id="etFirstName" type="text" th:field="*{firstName}" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Last Name *</label>
+                                <input id="etLastName" type="text" th:field="*{lastName}" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Gender</label>
+                                <select th:field="*{gender}" class="form-select">
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Date of Birth</label>
+                                <input type="date" th:field="*{dateOfBirth}" class="form-control">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Photo URL (or upload new portrait)</label>
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-8">
+                                        <input type="text" id="etPhotoUrl" th:field="*{photoUrl}" class="form-control" placeholder="https://... or Base64 image data">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="file" id="etPhotoFile" accept="image/*" class="form-control form-control-sm">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONTACT & ADDRESS -->
+                <div class="sx-et-card">
+                    <div class="sx-et-card-h">
+                        <span class="ico"><i class="bi bi-telephone"></i></span>
+                        <div><h6>Contact &amp; Residential Info</h6><p>Email, mobile and address</p></div>
+                    </div>
+                    <div class="sx-et-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="email" id="etEmail" th:field="*{email}" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Mobile Number</label>
+                                <input type="text" id="etPhone" th:field="*{phone}" class="form-control">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Full Address</label>
+                                <textarea th:field="*{address}" rows="2" class="form-control"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PROFESSIONAL & STATUS -->
+                <div class="sx-et-card">
+                    <div class="sx-et-card-h">
+                        <span class="ico"><i class="bi bi-briefcase"></i></span>
+                        <div><h6>Professional Credentials &amp; Account Status</h6><p>Department, designation, joining &amp; portal login status</p></div>
+                    </div>
+                    <div class="sx-et-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Department</label>
+                                <input type="text" id="etDept" th:field="*{department}" list="etDlDept" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Designation</label>
+                                <input type="text" id="etDesig" th:field="*{designation}" list="etDlDesig" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Highest Qualification</label>
+                                <input type="text" th:field="*{qualification}" list="etDlQual" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Experience (Years)</label>
+                                <input type="number" id="etExp" th:field="*{experience}" min="0" max="60" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Joining Date</label>
+                                <input type="date" id="etJoin" th:field="*{joiningDate}" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label d-block">Portal Account Status</label>
+                                <div class="d-flex align-items-center justify-content-between p-2 px-3 rounded-3 border" style="border-color:var(--line)!important;">
+                                    <strong class="small" id="etStatusTitle"
+                                            th:text="${teacher.status == null || teacher.status.name() == 'ACTIVE'} ? 'Active (Login Allowed)' : 'Inactive (Login Disabled)'">Active</strong>
+                                    <label class="edu-switch tone-primary m-0">
+                                        <input type="checkbox" id="etStatusSwitch"
+                                               th:checked="${teacher.status == null || teacher.status.name() == 'ACTIVE'}">
+                                        <span class="edu-switch-track"><span class="edu-switch-knob"></span></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <datalist id="etDlDept"><option value="Computer Science"><option value="Mathematics"><option value="Science"><option value="Physics"><option value="Chemistry"><option value="Biology"><option value="English"><option value="Hindi"><option value="Commerce"><option value="Physical Education"></datalist>
+                        <datalist id="etDlDesig"><option value="Principal"><option value="Vice Principal"><option value="Head of Department"><option value="Senior Teacher"><option value="PGT"><option value="TGT"><option value="PRT"><option value="Professor"><option value="Assistant Professor"></datalist>
+                        <datalist id="etDlQual"><option value="B.Ed"><option value="M.Ed"><option value="M.A."><option value="M.Sc"><option value="M.Com"><option value="M.Tech"><option value="Ph.D"></datalist>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STICKY LIVE FACULTY PREVIEW -->
+            <aside class="sx-et-aside">
+                <div class="sx-et-card sx-et-prev mb-0">
+                    <div class="sx-et-ava" id="etPvAva">
+                        <img th:if="${teacher.photoUrl != null and !#strings.isEmpty(teacher.photoUrl)}"
+                             th:src="${teacher.photoUrl}" style="width:100%;height:100%;object-fit:cover"
+                             onerror="this.remove()">
+                        <span th:if="${teacher.photoUrl == null or #strings.isEmpty(teacher.photoUrl)}"
+                              th:text="${(#strings.isEmpty(teacher.firstName) ? 'T' : #strings.substring(teacher.firstName,0,1).toUpperCase()) + (#strings.isEmpty(teacher.lastName) ? '' : #strings.substring(teacher.lastName,0,1).toUpperCase())}">TR</span>
+                    </div>
+                    <h6 class="fw-bold mb-0 fs-6" id="etPvName" th:text="${teacher.fullName}">Teacher</h6>
+                    <div class="text-muted small" id="etPvRole"
+                         th:text="${(teacher.designation != null ? teacher.designation : 'Faculty') + (teacher.department != null and !#strings.isEmpty(teacher.department) ? ' · ' + teacher.department : '')}">Faculty</div>
+                    <dl>
+                        <dt>ID</dt><dd th:text="${teacher.teacherId}">TCH</dd>
+                        <dt>Email</dt><dd id="etPvEmail" th:text="${teacher.email != null ? teacher.email : '-'}">-</dd>
+                        <dt>Mobile</dt><dd id="etPvPhone" th:text="${teacher.phone != null ? teacher.phone : '-'}">-</dd>
+                        <dt>Exp</dt><dd id="etPvExp" th:text="${teacher.experience + ' yrs'}">0 yrs</dd>
+                        <dt>Status</dt><dd><span class="sx-pill" id="etPvPill"
+                                                th:classappend="${teacher.status == null || teacher.status.name() == 'ACTIVE'} ? 'is-active' : 'is-inactive'"
+                                                th:text="${teacher.status != null ? teacher.status.name() : 'ACTIVE'}">ACTIVE</span></dd>
+                    </dl>
+                </div>
+            </aside>
+        </div>
+
+        <div class="sx-et-actions mt-2">
+            <button type="button" onclick="loadPage('/admin/teachers/list')" class="btn btn-light rounded-pill px-4">Cancel</button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                <i class="bi bi-check2-circle me-1"></i> Save Teacher Changes
+            </button>
+        </div>
+    </form>
+
+    <script>
+        (function () {
+            const sw = document.getElementById('etStatusSwitch');
+            const inp = document.getElementById('etStatusInput');
+            const title = document.getElementById('etStatusTitle');
+            const pill = document.getElementById('etPvPill');
+            sw?.addEventListener('change', () => {
+                const on = sw.checked;
+                if (inp) inp.value = on ? 'ACTIVE' : 'INACTIVE';
+                if (title) title.textContent = on ? 'Active (Login Allowed)' : 'Inactive (Login Disabled)';
+                if (pill) { pill.textContent = on ? 'ACTIVE' : 'INACTIVE'; pill.className = 'sx-pill ' + (on ? 'is-active' : 'is-inactive'); }
+                if (window.EduUI) window.EduUI.playToggleSound(on);
+            });
+
+            function syncPreview() {
+                const fn = (document.getElementById('etFirstName')?.value || '').trim();
+                const ln = (document.getElementById('etLastName')?.value || '').trim();
+                const d = (document.getElementById('etDesig')?.value || '').trim();
+                const dept = (document.getElementById('etDept')?.value || '').trim();
+                const nmEl = document.getElementById('etPvName'); if (nmEl) nmEl.textContent = (fn + ' ' + ln).trim() || 'Teacher';
+                const rEl = document.getElementById('etPvRole'); if (rEl) rEl.textContent = [d, dept].filter(Boolean).join(' · ') || 'Faculty';
+                const eEl = document.getElementById('etPvEmail'); if (eEl) eEl.textContent = (document.getElementById('etEmail')?.value || '').trim() || '-';
+                const pEl = document.getElementById('etPvPhone'); if (pEl) pEl.textContent = (document.getElementById('etPhone')?.value || '').trim() || '-';
+                const xEl = document.getElementById('etPvExp'); if (xEl) xEl.textContent = ((document.getElementById('etExp')?.value || '0').trim()) + ' yrs';
+            }
+            ['etFirstName', 'etLastName', 'etDesig', 'etDept', 'etEmail', 'etPhone', 'etExp'].forEach(id => {
+                document.getElementById(id)?.addEventListener('input', syncPreview);
+            });
+
+            const pu = document.getElementById('etPhotoUrl');
+            const pf = document.getElementById('etPhotoFile');
+            const av = document.getElementById('etPvAva');
+            pu?.addEventListener('input', () => {
+                const u = pu.value.trim();
+                if (u && av) av.innerHTML = `<img src="${u.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`;
+            });
+            pf?.addEventListener('change', e => {
+                const f = e.target.files && e.target.files[0];
+                if (!f || !pu) return;
+                const r = new FileReader();
+                r.onload = ev => {
+                    const i = new Image();
+                    i.onload = () => {
+                        const m = 220, s = Math.min(1, m / Math.max(i.width, i.height)), c = document.createElement('canvas');
+                        c.width = Math.round(i.width * s); c.height = Math.round(i.height * s);
+                        c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+                        pu.value = c.toDataURL('image/jpeg', 0.8);
+                        pu.dispatchEvent(new Event('input'));
+                    };
+                    i.src = ev.target.result;
+                };
+                r.readAsDataURL(f);
+            });
+        })();
+    </script>
+</div>

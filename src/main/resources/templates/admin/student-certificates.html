@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
+    <title>TC &amp; Character Certificates | EduManage</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/edumanage-ui.css">
+</head>
+<body class="bg-body-tertiary">
+<div th:fragment="certificatesRoot" id="certificatesRoot" class="cert-wrap py-3 px-2 px-md-3"
+     th:attr="data-csrf-token=${_csrf?.token},data-csrf-header=${_csrf?.headerName},data-selected-sid=${selectedStudentId},data-default-logo=${defaultSchoolLogoUrl}">
+    <style>
+        .cert-wrap {
+            --c-bg: var(--surface, #ffffff);
+            --c-bg2: var(--surface-2, var(--bg, #f8fafc));
+            --c-border: var(--border, var(--line, #e2e8f0));
+            --c-text: var(--text, #0f172a);
+            --c-muted: var(--muted, #64748b);
+            width: 100%;
+            color: var(--c-text);
+        }
+        [data-bs-theme="dark"] .cert-wrap, body.dark-mode .cert-wrap {
+            --c-bg: var(--surface, #121a2b);
+            --c-bg2: var(--surface-2, #18223c);
+            --c-border: var(--border, var(--line, #223050));
+            --c-text: var(--text, #e7ebf7);
+            --c-muted: var(--muted, #93a0bd);
+        }
+        .cert-panel {
+            background: var(--c-bg);
+            border: 1px solid var(--c-border);
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+        }
+        .cert-type-pill {
+            display: inline-flex;
+            padding: 4px;
+            background: var(--c-bg2);
+            border: 1px solid var(--c-border);
+            border-radius: 14px;
+            gap: 4px;
+            width: 100%;
+        }
+        .cert-type-btn {
+            flex: 1;
+            border: 0;
+            background: transparent;
+            color: var(--c-muted);
+            font-weight: 700;
+            font-size: .85rem;
+            padding: 9px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all .2s ease;
+        }
+        .cert-type-btn.active {
+            background: #4f46e5;
+            color: #fff;
+            box-shadow: 0 6px 14px rgba(79, 70, 229, .28);
+        }
+        .cert-search-results {
+            max-height: 180px;
+            overflow-y: auto;
+            border: 1px solid var(--c-border);
+            border-radius: 12px;
+            background: var(--c-bg2);
+        }
+        .cert-pick-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 11px;
+            border-bottom: 1px solid var(--c-border);
+            cursor: pointer;
+            font-size: .83rem;
+            transition: background .15s ease;
+        }
+        .cert-pick-item:last-child { border-bottom: 0; }
+        .cert-pick-item:hover { background: rgba(79, 70, 229, .08); }
+        .cert-pick-item.is-selected {
+            background: rgba(79, 70, 229, .14);
+            font-weight: 700;
+        }
+        .cert-logo-thumb {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            border: 1px solid var(--c-border);
+            object-fit: contain;
+            background: #fff;
+            padding: 3px;
+            flex: none;
+        }
+
+        /* Official A4 Parchment Paper (Single Page Tuned) */
+        .cert-sheet {
+            background: #fffdf8;
+            color: #111827;
+            border: 5px double #1e293b;
+            outline: 2px solid #b45309;
+            outline-offset: -10px;
+            border-radius: 6px;
+            padding: 24px 30px;
+            position: relative;
+            font-family: Georgia, "Times New Roman", serif;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, .12);
+        }
+        .cert-crest-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 6px;
+        }
+        .cert-crest {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 2px solid #b45309;
+            background: linear-gradient(135deg, #1e1b4b, #312e81);
+            color: #fef3c7;
+            display: grid;
+            place-items: center;
+            font-size: 1.45rem;
+            flex: none;
+        }
+        .cert-school-logo {
+            width: 64px;
+            height: 64px;
+            object-fit: contain;
+            border-radius: 10px;
+            border: 1.5px solid #b45309;
+            background: #fff;
+            padding: 3px;
+            flex: none;
+        }
+        .cert-school-title {
+            font-size: 1.38rem;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            color: #1e1b4b;
+            line-height: 1.15;
+        }
+        .cert-banner-tag {
+            display: inline-block;
+            background: #1e1b4b;
+            color: #fef3c7;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: .82rem;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            padding: 5px 22px;
+            border-radius: 4px;
+            border: 1px solid #b45309;
+        }
+        .cert-kv-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: .87rem;
+        }
+        .cert-kv-table th, .cert-kv-table td {
+            padding: 5.5px 9px;
+            border-bottom: 1px dashed #cbd5e1;
+            vertical-align: top;
+        }
+        .cert-kv-table th {
+            width: 42%;
+            color: #334155;
+            font-weight: 700;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: .79rem;
+        }
+        .cert-kv-table td {
+            color: #0f172a;
+            font-weight: 700;
+        }
+        .cert-seal-circle {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            border: 2px dashed #4338ca;
+            color: #4338ca;
+            display: grid;
+            place-items: center;
+            text-align: center;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: .6rem;
+            font-weight: 800;
+            letter-spacing: .06em;
+            transform: rotate(-10deg);
+            opacity: .85;
+        }
+        .cert-sig-line {
+            border-top: 1.5px solid #1e293b;
+            padding-top: 4px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: .75rem;
+            font-weight: 700;
+            color: #1e293b;
+            min-width: 145px;
+            text-align: center;
+        }
+
+        @page {
+            size: A4 portrait;
+            margin: 8mm;
+        }
+        @media print {
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            body * { visibility: hidden !important; }
+            #certPrintSheet, #certPrintSheet * { visibility: visible !important; }
+            #certPrintSheet {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 18px 24px !important;
+                box-shadow: none !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .cert-kv-table th, .cert-kv-table td {
+                padding: 4px 8px !important;
+                font-size: .82rem !important;
+            }
+            .cert-sig-footer {
+                margin-top: 22px !important;
+                padding-top: 8px !important;
+            }
+            .cert-no-print { display: none !important; }
+        }
+    </style>
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 cert-no-print">
+        <div>
+            <h4 class="mb-0 fw-bold d-flex align-items-center gap-2">
+                <i class="bi bi-award-fill text-primary"></i>
+                Official Transfer Certificate (TC) &amp; Character Certificate (CC) Studio
+            </h4>
+            <div class="small text-muted">Search any student by Name, ID, or Class · Upload School/College Logo · 1-Page A4 PDF ready</div>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" id="certPrintBtn">
+                <i class="bi bi-file-earmark-pdf-fill me-1"></i>Download / Print Single-Page PDF
+            </button>
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" id="certIssueTopBtn">
+                <i class="bi bi-patch-check-fill me-1"></i>Issue &amp; Save Official Copy
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Left Configurator -->
+        <div class="col-lg-5 cert-no-print">
+            <div class="cert-panel p-3 p-md-4 h-100">
+                <form id="certBuilderForm" autocomplete="off">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-uppercase text-muted">1. Certificate Type</label>
+                        <div class="cert-type-pill">
+                            <button type="button" class="cert-type-btn active" data-ctype="TRANSFER_CERTIFICATE">
+                                <i class="bi bi-file-earmark-text me-1"></i>Transfer (TC)
+                            </button>
+                            <button type="button" class="cert-type-btn" data-ctype="CHARACTER_CERTIFICATE">
+                                <i class="bi bi-shield-check me-1"></i>Character (CC)
+                            </button>
+                        </div>
+                        <input type="hidden" id="cTypeInput" value="TRANSFER_CERTIFICATE">
+                    </div>
+
+                    <!-- Searchable Student Picker -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-bold text-uppercase text-muted mb-0" for="cStudentSearch">2. Find Student *</label>
+                            <span class="badge bg-secondary-subtle text-body rounded-pill" id="cStudentMatchBadge">0 students</span>
+                        </div>
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="search" id="cStudentSearch" class="form-control"
+                                   placeholder="Search by Student Name, ID (STU...), or Class...">
+                        </div>
+                        <input type="hidden" id="cStudentSelect" th:value="${selectedStudentId ?: ''}">
+                        <div class="small mb-2 px-2 py-1 rounded-3 border bg-primary-subtle text-primary-emphasis fw-semibold d-none"
+                             id="cSelectedStudentChip"></div>
+                        <div class="cert-search-results" id="cStudentPickList"></div>
+                    </div>
+
+                    <!-- School Branding & Logo -->
+                    <div class="p-2 px-3 rounded-4 border mb-3" style="background: var(--c-bg2);">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold text-uppercase text-muted">3. School / College Branding &amp; Logo</span>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill py-0 px-2" id="cSaveBrandingBtn"
+                                    style="font-size:.75rem;">
+                                <i class="bi bi-bookmark-check me-1"></i>Save Logo Default
+                            </button>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <img id="cLogoThumb" class="cert-logo-thumb d-none" alt="Logo preview">
+                            <div class="flex-grow-1">
+                                <input type="file" id="cLogoFile" accept="image/*" class="form-control form-control-sm">
+                            </div>
+                            <button type="button" class="btn btn-outline-danger btn-sm" id="cClearLogoBtn" title="Remove logo">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                        <input type="url" id="cLogoUrl" class="form-control form-control-sm mb-2"
+                               th:value="${defaultSchoolLogoUrl}" placeholder="Or paste School/College Logo URL (https://...)">
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <input type="text" id="cSchoolName" class="form-control form-control-sm"
+                                       th:value="${defaultSchoolName}" placeholder="Institution Name">
+                            </div>
+                            <div class="col-12">
+                                <input type="text" id="cSchoolAff" class="form-control form-control-sm"
+                                       th:value="${defaultSchoolAffiliation}" placeholder="Affiliation / Code">
+                            </div>
+                            <div class="col-12">
+                                <input type="text" id="cSchoolAddr" class="form-control form-control-sm"
+                                       th:value="${defaultSchoolAddress}" placeholder="Campus Address">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" for="cFatherName">Father's Name</label>
+                            <input type="text" id="cFatherName" class="form-control form-control-sm" placeholder="Auto-filled">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" for="cMotherName">Mother's Name</label>
+                            <input type="text" id="cMotherName" class="form-control form-control-sm" placeholder="Auto-filled">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" for="cClassSec">Class &amp; Section</label>
+                            <input type="text" id="cClassSec" class="form-control form-control-sm" placeholder="Class &amp; Section">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" for="cConduct">Conduct &amp; Character</label>
+                            <select id="cConduct" class="form-select form-select-sm">
+                                <option value="Good / Exemplary">Good / Exemplary</option>
+                                <option value="Very Good">Very Good</option>
+                                <option value="Excellent">Excellent</option>
+                                <option value="Satisfactory">Satisfactory</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold" for="cAdmDate">Admission Date</label>
+                            <input type="date" id="cAdmDate" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold" for="cLeaveDate">Leaving Date</label>
+                            <input type="date" id="cLeaveDate" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold" for="cIssueDate">Issue Date</label>
+                            <input type="date" id="cIssueDate" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-12" id="cPromotedWrap">
+                            <label class="form-label small fw-semibold" for="cPromotedTo">Promotion / Academic Result</label>
+                            <input type="text" id="cPromotedTo" class="form-control form-control-sm"
+                                   value="Promoted to Next Higher Class / Session Completed">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold" for="cReason">Reason for Issue / Leaving</label>
+                            <input type="text" id="cReason" class="form-control form-control-sm"
+                                   value="Completion of Academic Session / Parent Request">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold" for="cRemarks">Official Remarks (Optional)</label>
+                            <textarea id="cRemarks" rows="2" class="form-control form-control-sm"
+                                      placeholder="All institutional dues cleared. Library books returned."></textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 rounded-3 fw-bold mt-2">
+                        <i class="bi bi-patch-check me-1"></i>Generate, Save &amp; Assign Serial No.
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Official Single-Page A4 Live Preview -->
+        <div class="col-lg-7">
+            <div id="certPrintSheet" class="cert-sheet">
+                <div class="text-center mb-2">
+                    <div class="cert-crest-wrap">
+                        <img id="pvSchoolLogoImg" class="cert-school-logo d-none" alt="Institution Logo">
+                        <div id="pvDefaultCrest" class="cert-crest"><i class="bi bi-mortarboard-fill"></i></div>
+                        <div class="text-start">
+                            <div class="cert-school-title" id="pvSchoolName" th:text="${defaultSchoolName}">EduManage Senior Secondary Academy</div>
+                            <div class="small text-secondary fw-semibold" id="pvSchoolAff" th:text="${defaultSchoolAffiliation}">Affiliation</div>
+                            <div class="small text-muted" id="pvSchoolAddr" th:text="${defaultSchoolAddress}">Campus Address</div>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <span class="cert-banner-tag" id="pvBannerTag">TRANSFER CERTIFICATE</span>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center small fw-bold border-top border-bottom py-1 mb-2"
+                     style="font-family: system-ui, -apple-system, sans-serif; border-color: #cbd5e1 !important; font-size: .78rem;">
+                    <div>Certificate No.: <span class="text-primary font-monospace" id="pvCertNo">PREVIEW (Unsaved Draft)</span></div>
+                    <div>Student ID: <span class="font-monospace" id="pvStudentCode">—</span></div>
+                    <div>Issue Date: <span id="pvIssueDate">—</span></div>
+                </div>
+
+                <!-- Transfer Certificate Body -->
+                <div id="pvTcSection">
+                    <p class="mb-2" style="font-size: .88rem; line-height: 1.5;">
+                        This is to certify that the student whose particulars are recorded below was a bona fide scholar of this institution.
+                        All institutional records have been verified prior to issuing this Transfer Certificate.
+                    </p>
+                    <table class="cert-kv-table">
+                        <tbody>
+                        <tr><th>1. Name of the Student</th><td id="pvName">Select a student</td></tr>
+                        <tr><th>2. Father's Name</th><td id="pvFather">—</td></tr>
+                        <tr><th>3. Mother's Name</th><td id="pvMother">—</td></tr>
+                        <tr><th>4. Date of Birth &amp; Gender</th><td id="pvDobGender">—</td></tr>
+                        <tr><th>5. Class &amp; Section Last Studied</th><td id="pvClassSec">—</td></tr>
+                        <tr><th>6. Date of Admission</th><td id="pvAdmDate">—</td></tr>
+                        <tr><th>7. Date of Leaving / Issue</th><td id="pvLeaveDate">—</td></tr>
+                        <tr><th>8. Attendance Standing</th><td id="pvAtt">—</td></tr>
+                        <tr><th>9. Promotion / Qualification Status</th><td id="pvPromoted">—</td></tr>
+                        <tr><th>10. General Conduct &amp; Character</th><td id="pvConduct">Good / Exemplary</td></tr>
+                        <tr><th>11. Reason for Leaving</th><td id="pvReason">—</td></tr>
+                        <tr id="pvRemarksRow"><th>12. Remarks</th><td id="pvRemarks">All institutional dues cleared.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Character Certificate Body -->
+                <div id="pvCcSection" style="display: none;">
+                    <div class="py-2" style="font-size: .98rem; line-height: 1.85; text-align: justify;">
+                        <p>
+                            This is to certify that <strong id="pvCcName">Student Name</strong>
+                            (Student ID: <strong class="font-monospace" id="pvCcCode">—</strong>),
+                            son / daughter of <strong id="pvCcFather">—</strong> and <strong id="pvCcMother">—</strong>,
+                            born on <strong id="pvCcDob">—</strong>, has been a regular student of this institution in
+                            Class <strong id="pvCcClass">—</strong> from <strong id="pvCcAdm">—</strong> to <strong id="pvCcLeave">—</strong>.
+                        </p>
+                        <p>
+                            During this academic tenure, the student maintained <strong id="pvCcAtt">satisfactory attendance</strong>
+                            and exhibited <strong id="pvCcConduct">Good / Exemplary</strong> moral character, discipline,
+                            and respectful conduct towards faculty and peers. Nothing adverse has been recorded against
+                            them in the institutional register.
+                        </p>
+                        <p id="pvCcRemarksPara">
+                            <span class="fw-bold">Remarks:</span> <span id="pvCcRemarks">All institutional dues cleared.</span>
+                        </p>
+                        <p class="mb-0">We wish them every success in all future academic and personal endeavors.</p>
+                    </div>
+                </div>
+
+                <!-- Signatures & Seal -->
+                <div class="d-flex justify-content-between align-items-end mt-4 pt-2 cert-sig-footer">
+                    <div class="cert-sig-line">Prepared By / Class Teacher</div>
+                    <div class="cert-seal-circle">OFFICIAL<br>SCHOOL<br>SEAL</div>
+                    <div class="cert-sig-line">Principal / Head of Institution</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved Register Table -->
+    <div class="cert-panel mt-4 overflow-hidden cert-no-print">
+        <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2"
+             style="background: var(--c-bg2);">
+            <h6 class="mb-0 fw-bold"><i class="bi bi-journal-bookmark-fill text-primary me-2"></i>Issued Certificate Register</h6>
+            <input type="search" id="certRegSearch" class="form-control form-control-sm rounded-pill"
+                   style="max-width: 260px;" placeholder="Search Serial No, Student, Type...">
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="certRegisterTable">
+                <thead class="table-light">
+                <tr>
+                    <th>Serial No.</th>
+                    <th>Type</th>
+                    <th>Student</th>
+                    <th>Class &amp; Section</th>
+                    <th>Conduct</th>
+                    <th>Issue Date</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody id="certRegisterBody">
+                <tr th:if="${#lists.isEmpty(certificates)}" id="certEmptyRow">
+                    <td colspan="7" class="text-center text-muted py-4">No official certificates issued yet.</td>
+                </tr>
+                <tr th:each="c : ${certificates}" class="cert-reg-row">
+                    <td class="font-monospace fw-bold text-primary" th:text="${c.certificateNumber}">TC-2026-0001</td>
+                    <td>
+                        <span class="badge rounded-pill"
+                              th:classappend="${c.certificateType == 'CHARACTER_CERTIFICATE' ? 'bg-info-subtle text-info' : 'bg-primary-subtle text-primary'}"
+                              th:text="${c.certificateType == 'CHARACTER_CERTIFICATE' ? 'Character (CC)' : 'Transfer (TC)'}">TC</span>
+                    </td>
+                    <td>
+                        <div class="fw-semibold" th:text="${c.studentName}">Student</div>
+                        <div class="small text-muted font-monospace" th:text="${c.studentCode}">STU</div>
+                    </td>
+                    <td th:text="${c.classSection}">Class</td>
+                    <td th:text="${c.conduct}">Good</td>
+                    <td th:text="${c.issueDate}">2026-12-13</td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill me-1 cert-load-btn"
+                                th:attr="data-cert-id=${c.id}">
+                            <i class="bi bi-eye me-1"></i>Load &amp; PDF
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill cert-del-btn"
+                                th:attr="data-cert-id=${c.id}">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="certToastBox" class="position-fixed bottom-0 end-0 p-3 cert-no-print" style="z-index: 1090;"></div>
+
+    <script th:inline="javascript">
+        (function () {
+            const root = document.getElementById('certificatesRoot');
+            if (!root) return;
+
+            const studentsData = /*[[${studentsPrefill}]]*/ [];
+            let certsData = /*[[${certificates}]]*/ [];
+            let currentSerialNo = 'PREVIEW (Unsaved Draft)';
+            let isIssuing = false;
+            const currentStudentMap = {};
+            studentsData.forEach(s => { currentStudentMap[String(s.id)] = s; });
+
+            function csrfHeaders(extra) {
+                const headers = Object.assign({}, extra || {});
+                if (window.EduUI && typeof window.EduUI.getCsrfHeaders === 'function') {
+                    return window.EduUI.getCsrfHeaders(headers);
+                }
+                const token = document.querySelector('meta[name="_csrf"]')?.content || root.dataset.csrfToken;
+                const header = document.querySelector('meta[name="_csrf_header"]')?.content || root.dataset.csrfHeader || 'X-CSRF-TOKEN';
+                if (token && header) headers[header] = token;
+                return headers;
+            }
+
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const leaveEl = document.getElementById('cLeaveDate');
+            const issueEl = document.getElementById('cIssueDate');
+            if (leaveEl && !leaveEl.value) leaveEl.value = todayStr;
+            if (issueEl && !issueEl.value) issueEl.value = todayStr;
+
+            function toast(msg, kind) {
+                if (window.EduUI && typeof window.EduUI.playToastSound === 'function') {
+                    window.EduUI.playToastSound(kind === 'danger' ? 'error' : 'success');
+                }
+                const box = document.getElementById('certToastBox');
+                if (!box) return;
+                const el = document.createElement('div');
+                el.className = 'alert shadow-sm mb-2 py-2 px-3 rounded-pill ' +
+                    (kind === 'danger' ? 'alert-danger' : 'alert-success');
+                el.textContent = msg;
+                box.appendChild(el);
+                setTimeout(() => el.remove(), 3500);
+            }
+
+            function val(id, fallback) {
+                const v = (document.getElementById(id)?.value || '').trim();
+                return v || fallback;
+            }
+
+            // Searchable Student Picker: show matching students ONLY when user types in search
+            function renderStudentPicker(forceHide = false) {
+                const q = (document.getElementById('cStudentSearch')?.value || '').trim().toLowerCase();
+                const listEl = document.getElementById('cStudentPickList');
+                const badgeEl = document.getElementById('cStudentMatchBadge');
+                const selectedId = document.getElementById('cStudentSelect')?.value || '';
+                if (!listEl) return;
+
+                if (forceHide || !q) {
+                    listEl.classList.add('d-none');
+                    listEl.innerHTML = '';
+                    if (badgeEl) badgeEl.textContent = 'Type to search (' + studentsData.length + ' total)';
+                    return;
+                }
+
+                const matches = studentsData.filter(s => {
+                    const hay = `${s.fullName || ''} ${s.studentId || ''} ${s.classSection || ''}`.toLowerCase();
+                    return hay.includes(q);
+                });
+
+                listEl.classList.remove('d-none');
+                if (badgeEl) badgeEl.textContent = matches.length + ' matching';
+
+                if (!matches.length) {
+                    listEl.innerHTML = '<div class="p-3 text-center small text-muted">No students match "' + escapeHtml(q) + '"</div>';
+                    return;
+                }
+
+                listEl.innerHTML = matches.slice(0, 60).map(s => {
+                    const active = String(s.id) === String(selectedId);
+                    return `<div class="cert-pick-item ${active ? 'is-selected' : ''}" data-pick-sid="${s.id}">
+                        <div>
+                            <div>${escapeHtml(s.fullName)}</div>
+                            <div class="text-muted font-monospace" style="font-size:.74rem;">${escapeHtml(s.studentId)}</div>
+                        </div>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill">${escapeHtml(s.classSection || 'Unassigned')}</span>
+                    </div>`;
+                }).join('');
+            }
+
+            function escapeHtml(txt) {
+                return String(txt || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+            }
+
+            function selectStudentById(sid) {
+                document.getElementById('cStudentSelect').value = String(sid || '');
+                const st = currentStudentMap[String(sid)];
+                const chip = document.getElementById('cSelectedStudentChip');
+                if (chip) {
+                    if (st) {
+                        chip.textContent = `Selected: ${st.fullName} · ${st.studentId} · ${st.classSection || 'Unassigned'}`;
+                        chip.classList.remove('d-none');
+                    } else {
+                        chip.classList.add('d-none');
+                    }
+                }
+                const searchEl = document.getElementById('cStudentSearch');
+                if (searchEl) searchEl.value = '';
+                renderStudentPicker(true);
+                applyStudentPrefill(st);
+            }
+
+            document.getElementById('cStudentSearch')?.addEventListener('input', () => renderStudentPicker(false));
+            document.getElementById('cStudentPickList')?.addEventListener('click', (e) => {
+                const row = e.target.closest('.cert-pick-item');
+                if (!row) return;
+                selectStudentById(row.dataset.pickSid);
+            });
+
+            // School/College Logo Upload & Compression
+            function syncLogoVisuals(logoStr) {
+                const clean = (logoStr || '').trim();
+                const thumb = document.getElementById('cLogoThumb');
+                const pvImg = document.getElementById('pvSchoolLogoImg');
+                const pvCrest = document.getElementById('pvDefaultCrest');
+
+                if (clean) {
+                    if (thumb) { thumb.src = clean; thumb.classList.remove('d-none'); }
+                    if (pvImg) { pvImg.src = clean; pvImg.classList.remove('d-none'); }
+                    if (pvCrest) pvCrest.classList.add('d-none');
+                } else {
+                    if (thumb) thumb.classList.add('d-none');
+                    if (pvImg) pvImg.classList.add('d-none');
+                    if (pvCrest) pvCrest.classList.remove('d-none');
+                }
+            }
+
+            document.getElementById('cLogoFile')?.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxSide = 220;
+                        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(img.width * scale));
+                        canvas.height = Math.max(1, Math.round(img.height * scale));
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const dataUrl = canvas.toDataURL('image/png');
+                        document.getElementById('cLogoUrl').value = dataUrl;
+                        syncLogoVisuals(dataUrl);
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            document.getElementById('cLogoUrl')?.addEventListener('input', (e) => syncLogoVisuals(e.target.value));
+            document.getElementById('cClearLogoBtn')?.addEventListener('click', () => {
+                document.getElementById('cLogoUrl').value = '';
+                document.getElementById('cLogoFile').value = '';
+                syncLogoVisuals('');
+            });
+
+            document.getElementById('cSaveBrandingBtn')?.addEventListener('click', async () => {
+                try {
+                    const payload = {
+                        schoolName: val('cSchoolName', ''),
+                        schoolAffiliation: val('cSchoolAff', ''),
+                        schoolAddress: val('cSchoolAddr', ''),
+                        logoUrl: (document.getElementById('cLogoUrl')?.value || '').trim()
+                    };
+                    const res = await fetch('/api/institution/profile', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Save failed');
+                    toast(data.message || 'School logo saved as default!', 'success');
+                } catch (err) {
+                    toast(err.message || 'Could not save branding', 'danger');
+                }
+            });
+
+            function applyStudentPrefill(studentObj) {
+                if (!studentObj) return;
+                currentSerialNo = 'PREVIEW (Unsaved Draft)';
+                document.getElementById('cFatherName').value = studentObj.fatherName || '';
+                document.getElementById('cMotherName').value = studentObj.motherName || '';
+                document.getElementById('cClassSec').value = studentObj.classSection || '';
+                document.getElementById('cAdmDate').value = studentObj.admissionDate || '';
+                renderPreview();
+            }
+
+            function renderPreview() {
+                const type = document.getElementById('cTypeInput').value;
+                const sid = document.getElementById('cStudentSelect').value;
+                const st = currentStudentMap[String(sid)] || null;
+
+                const isCc = type === 'CHARACTER_CERTIFICATE';
+                document.getElementById('pvBannerTag').textContent = isCc ? 'CHARACTER CERTIFICATE' : 'TRANSFER CERTIFICATE';
+                document.getElementById('pvTcSection').style.display = isCc ? 'none' : '';
+                document.getElementById('pvCcSection').style.display = isCc ? '' : 'none';
+                document.getElementById('cPromotedWrap').style.display = isCc ? 'none' : '';
+
+                document.getElementById('pvSchoolName').textContent = val('cSchoolName', 'EduManage Senior Secondary Academy');
+                document.getElementById('pvSchoolAff').textContent = val('cSchoolAff', '');
+                document.getElementById('pvSchoolAddr').textContent = val('cSchoolAddr', '');
+                syncLogoVisuals(document.getElementById('cLogoUrl')?.value || '');
+                document.getElementById('pvCertNo').textContent = currentSerialNo;
+                document.getElementById('pvStudentCode').textContent = st ? st.studentId : '—';
+                document.getElementById('pvIssueDate').textContent = val('cIssueDate', todayStr);
+
+                const name = st ? st.fullName : 'Select a student from search box';
+                const father = val('cFatherName', st?.fatherName || 'Not Recorded');
+                const mother = val('cMotherName', st?.motherName || 'Not Recorded');
+                const dob = st?.dateOfBirth || 'Not Recorded';
+                const gender = st?.gender || '';
+                const cls = val('cClassSec', st?.classSection || 'Unassigned');
+                const adm = val('cAdmDate', st?.admissionDate || 'Not Recorded');
+                const leave = val('cLeaveDate', todayStr);
+                const att = st?.attendanceSummary || 'Satisfactory Attendance Record';
+                const conduct = val('cConduct', 'Good / Exemplary');
+                const promoted = val('cPromotedTo', 'Eligible for Higher Class');
+                const reason = val('cReason', 'Completion of Academic Session');
+                const remarks = val('cRemarks', 'All institutional dues cleared.');
+
+                document.getElementById('pvName').textContent = name;
+                document.getElementById('pvFather').textContent = father;
+                document.getElementById('pvMother').textContent = mother;
+                document.getElementById('pvDobGender').textContent = gender ? (dob + ' (' + gender + ')') : dob;
+                document.getElementById('pvClassSec').textContent = cls;
+                document.getElementById('pvAdmDate').textContent = adm;
+                document.getElementById('pvLeaveDate').textContent = leave;
+                document.getElementById('pvAtt').textContent = att;
+                document.getElementById('pvPromoted').textContent = promoted;
+                document.getElementById('pvConduct').textContent = conduct;
+                document.getElementById('pvReason').textContent = reason;
+                document.getElementById('pvRemarks').textContent = remarks;
+
+                document.getElementById('pvCcName').textContent = name;
+                document.getElementById('pvCcCode').textContent = st ? st.studentId : '—';
+                document.getElementById('pvCcFather').textContent = father;
+                document.getElementById('pvCcMother').textContent = mother;
+                document.getElementById('pvCcDob').textContent = dob;
+                document.getElementById('pvCcClass').textContent = cls;
+                document.getElementById('pvCcAdm').textContent = adm;
+                document.getElementById('pvCcLeave').textContent = leave;
+                document.getElementById('pvCcAtt').textContent = att;
+                document.getElementById('pvCcConduct').textContent = conduct;
+                document.getElementById('pvCcRemarks').textContent = remarks;
+            }
+
+            function loadSavedCertIntoPreview(cert) {
+                if (!cert) return;
+                document.getElementById('cTypeInput').value = cert.certificateType || 'TRANSFER_CERTIFICATE';
+                root.querySelectorAll('.cert-type-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.ctype === document.getElementById('cTypeInput').value);
+                });
+                if (cert.studentId) {
+                    document.getElementById('cStudentSelect').value = String(cert.studentId);
+                }
+                document.getElementById('cSchoolName').value = cert.schoolName || '';
+                document.getElementById('cSchoolAff').value = cert.schoolAffiliation || '';
+                document.getElementById('cSchoolAddr').value = cert.schoolAddress || '';
+                if (cert.schoolLogoUrl) {
+                    document.getElementById('cLogoUrl').value = cert.schoolLogoUrl;
+                }
+                document.getElementById('cFatherName').value = cert.fatherName || '';
+                document.getElementById('cMotherName').value = cert.motherName || '';
+                document.getElementById('cClassSec').value = cert.classSection || '';
+                document.getElementById('cAdmDate').value = cert.admissionDate || '';
+                document.getElementById('cLeaveDate').value = cert.leavingDate || todayStr;
+                document.getElementById('cIssueDate').value = cert.issueDate || todayStr;
+                document.getElementById('cConduct').value = cert.conduct || 'Good / Exemplary';
+                document.getElementById('cPromotedTo').value = cert.promotedTo || '';
+                document.getElementById('cReason').value = cert.reasonForLeaving || '';
+                document.getElementById('cRemarks').value = cert.remarks || '';
+                currentSerialNo = cert.certificateNumber || 'ISSUED';
+                renderPreview();
+                document.getElementById('pvName').textContent = cert.studentName || '';
+                document.getElementById('pvCcName').textContent = cert.studentName || '';
+                document.getElementById('pvStudentCode').textContent = cert.studentCode || '—';
+                document.getElementById('pvCcCode').textContent = cert.studentCode || '—';
+                document.getElementById('pvAtt').textContent = cert.attendanceSummary || 'Satisfactory';
+                document.getElementById('certPrintSheet').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            function prependRegisterRow(c) {
+                certsData.unshift(c);
+                const empty = document.getElementById('certEmptyRow');
+                if (empty) empty.remove();
+                const tbody = document.getElementById('certRegisterBody');
+                if (!tbody) return;
+                const tr = document.createElement('tr');
+                tr.className = 'cert-reg-row';
+                const isCc = c.certificateType === 'CHARACTER_CERTIFICATE';
+                tr.innerHTML =
+                    `<td class="font-monospace fw-bold text-primary"></td>` +
+                    `<td><span class="badge rounded-pill ${isCc ? 'bg-info-subtle text-info' : 'bg-primary-subtle text-primary'}">${isCc ? 'Character (CC)' : 'Transfer (TC)'}</span></td>` +
+                    `<td><div class="fw-semibold cert-rn"></div><div class="small text-muted font-monospace cert-rc"></div></td>` +
+                    `<td class="cert-rcls"></td><td class="cert-rcon"></td><td class="cert-ri"></td>` +
+                    `<td class="text-end">` +
+                    `<button type="button" class="btn btn-sm btn-outline-primary rounded-pill me-1 cert-load-btn" data-cert-id="${c.id}"><i class="bi bi-eye me-1"></i>Load &amp; PDF</button>` +
+                    `<button type="button" class="btn btn-sm btn-outline-danger rounded-pill cert-del-btn" data-cert-id="${c.id}"><i class="bi bi-trash"></i></button>` +
+                    `</td>`;
+                tr.children[0].textContent = c.certificateNumber;
+                tr.querySelector('.cert-rn').textContent = c.studentName;
+                tr.querySelector('.cert-rc').textContent = c.studentCode;
+                tr.querySelector('.cert-rcls').textContent = c.classSection;
+                tr.querySelector('.cert-rcon').textContent = c.conduct;
+                tr.querySelector('.cert-ri').textContent = c.issueDate;
+                tbody.prepend(tr);
+            }
+
+            root.querySelectorAll('.cert-type-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    root.querySelectorAll('.cert-type-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.getElementById('cTypeInput').value = btn.dataset.ctype;
+                    currentSerialNo = 'PREVIEW (Unsaved Draft)';
+                    if (window.EduUI?.playToggleSound) window.EduUI.playToggleSound(true);
+                    renderPreview();
+                });
+            });
+
+            ['cSchoolName','cSchoolAff','cSchoolAddr','cFatherName','cMotherName','cClassSec',
+             'cConduct','cAdmDate','cLeaveDate','cIssueDate','cPromotedTo','cReason','cRemarks']
+                .forEach(id => document.getElementById(id)?.addEventListener('input', renderPreview));
+
+            async function submitIssueForm(e) {
+                if (e) e.preventDefault();
+                if (isIssuing) return;
+                const sid = document.getElementById('cStudentSelect').value;
+                if (!sid) {
+                    toast('Please search and select a student first.', 'danger');
+                    return;
+                }
+                const st = currentStudentMap[String(sid)];
+                const payload = {
+                    studentId: Number(sid),
+                    certificateType: document.getElementById('cTypeInput').value,
+                    schoolName: val('cSchoolName', ''),
+                    schoolAffiliation: val('cSchoolAff', ''),
+                    schoolAddress: val('cSchoolAddr', ''),
+                    schoolLogoUrl: (document.getElementById('cLogoUrl')?.value || '').trim(),
+                    fatherName: val('cFatherName', ''),
+                    motherName: val('cMotherName', ''),
+                    classSection: val('cClassSec', ''),
+                    admissionDate: document.getElementById('cAdmDate').value || '',
+                    leavingDate: document.getElementById('cLeaveDate').value || '',
+                    issueDate: document.getElementById('cIssueDate').value || '',
+                    conduct: document.getElementById('cConduct').value,
+                    promotedTo: document.getElementById('cPromotedTo').value,
+                    reasonForLeaving: document.getElementById('cReason').value,
+                    attendanceSummary: st?.attendanceSummary || '',
+                    remarks: document.getElementById('cRemarks').value
+                };
+                isIssuing = true;
+                try {
+                    const res = await fetch('/admin/certificates/issue', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.status !== 'success') {
+                        throw new Error(data.message || ('Server returned HTTP ' + res.status));
+                    }
+                    currentSerialNo = data.certificate.certificateNumber;
+                    renderPreview();
+                    prependRegisterRow(data.certificate);
+                    toast(data.message || 'Certificate issued!', 'success');
+                } catch (err) {
+                    toast(err.message || 'Could not issue certificate', 'danger');
+                } finally {
+                    isIssuing = false;
+                }
+            }
+
+            document.getElementById('certBuilderForm')?.addEventListener('submit', submitIssueForm);
+            document.getElementById('certIssueTopBtn')?.addEventListener('click', submitIssueForm);
+            document.getElementById('certPrintBtn')?.addEventListener('click', () => window.print());
+
+            document.getElementById('certRegSearch')?.addEventListener('input', (e) => {
+                const q = (e.target.value || '').trim().toLowerCase();
+                root.querySelectorAll('.cert-reg-row').forEach(tr => {
+                    tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none';
+                });
+            });
+
+            document.getElementById('certRegisterBody')?.addEventListener('click', async (e) => {
+                const loadBtn = e.target.closest('.cert-load-btn');
+                if (loadBtn) {
+                    const cid = Number(loadBtn.dataset.certId);
+                    const cert = certsData.find(x => Number(x.id) === cid);
+                    if (cert) loadSavedCertIntoPreview(cert);
+                    return;
+                }
+                const delBtn = e.target.closest('.cert-del-btn');
+                if (delBtn) {
+                    const cid = Number(delBtn.dataset.certId);
+                    if (!confirm('Remove this certificate record from the register?')) return;
+                    try {
+                        const res = await fetch('/admin/certificates/' + cid, {
+                            method: 'DELETE',
+                            credentials: 'same-origin',
+                            headers: csrfHeaders()
+                        });
+                        const data = await res.json();
+                        if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Delete failed');
+                        certsData = certsData.filter(x => Number(x.id) !== cid);
+                        delBtn.closest('tr')?.remove();
+                        toast(data.message || 'Removed', 'success');
+                    } catch (err) {
+                        toast(err.message || 'Delete failed', 'danger');
+                    }
+                }
+            });
+
+            // Initialize picker & pre-selection
+            const preselected = root.dataset.selectedSid || document.getElementById('cStudentSelect')?.value || '';
+            if (preselected && currentStudentMap[String(preselected)]) {
+                selectStudentById(preselected);
+            } else {
+                renderStudentPicker();
+                renderPreview();
+            }
+        })();
+    </script>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

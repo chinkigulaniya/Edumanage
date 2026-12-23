@@ -1,99 +1,121 @@
 package com.example.College_Management.controller;
 
-import com.example.College_Management.entity.*;
-import com.example.College_Management.repository.*;
-import com.example.College_Management.service.CurrentUserAccessService;
+import com.example.College_Management.service.AssignmentWorkflowService;
+import com.example.College_Management.service.SchoolClassService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
-import java.util.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
 
 @RestController
-@RequestMapping("/api/common/student")
+@RequestMapping("/api")
 public class StudentAssignmentAPIController {
 
     @Autowired
-    private AssignmentRepository assignmentRepo;
+    private AssignmentWorkflowService workflowService;
 
-    @Autowired
-    private AssignmentSubmissionRepository submissionRepo;
+    @Autowired(required = false)
+    private SchoolClassService schoolClassService;
 
-    @Autowired
-    private CurrentUserAccessService currentUserAccessService;
+    // Lookup mapped subjects when Class & Section are chosen in Add/Edit Student UI
+    @GetMapping({"/school-classes/lookup", "/courses/lookup"})
+    public Map<String, Object> lookupClassSubjects(
+            @RequestParam String className,
+            @RequestParam(required = false, defaultValue = "A") String section
+    ) {
+        return schoolClassService != null
+                ? schoolClassService.lookupClassAndSubjects(className, section)
+                : Map.of("found", false, "subjects", List.of());
+    }
 
     // 1. Fetch all assignments for a student
-    @GetMapping("/{studentId}/assignments")
+    @GetMapping("/common/student/{studentId}/assignments")
     public List<Map<String, Object>> getStudentAssignments(@PathVariable Long studentId) {
-        currentUserAccessService.requireStudentOrAssignedTeacherAccess(studentId);
-        List<AssignmentSubmission> subs = submissionRepo.findByStudentId(studentId);
-        List<Map<String, Object>> response = new ArrayList<>();
-
-        for (AssignmentSubmission s : subs) {
-            Assignment a = s.getAssignment();
-            Map<String, Object> map = new HashMap<>();
-            map.put("id", a.getId());
-            map.put("title", a.getTitle());
-            map.put("subject", a.getSubject() != null ? a.getSubject() : "N/A");
-            map.put("status", s.getStatus());
-            response.add(map);
-        }
-        return response;
+        return workflowService.getStudentAssignments(studentId);
     }
 
-    // 2. Fetch questions of a specific assignment
-    @GetMapping("/assignment/{id}")
+    // 2. Fetch details, questions, submission, file link, and grade/feedback of a specific assignment
+    @GetMapping("/common/student/assignment/{id}")
     public Map<String, Object> getAssignmentForStudent(@PathVariable Long id) {
-        Assignment a = assignmentRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Assignment not found"));
+        return workflowService.getAssignmentDetailForStudent(id);
+    }
 
-        // If user is student, ensure assignment is assigned to them
-        Role role = currentUserAccessService.currentRole();
-        if (role == Role.STUDENT) {
-            Long studentId = getAuthenticatedStudentId();
-            if (submissionRepo.findByStudentIdAndAssignmentId(studentId, id) == null) {
-                throw new org.springframework.security.access.AccessDeniedException("Assignment is not assigned to this student");
-            }
-        } else if (role == Role.TEACHER) {
-            Long teacherId = currentUserAccessService.currentTeacherId();
-            if (a.getTeacher() == null || !a.getTeacher().getId().equals(teacherId)) {
-                throw new org.springframework.security.access.AccessDeniedException("Assignment does not belong to this teacher");
-            }
-        } // ADMIN is allowed
+    // 3a. Submit Assignment via multipart/form-data OR application/x-www-form-urlencoded
+    @PostMapping(
+            value = "/common/student/assignment/submit",
+            consumes = {MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_FORM_URLENCODED_VALUE}
+    )
+    public Map<String, String> submitAssignmentMultipartOrForm(
+            @RequestParam Long assignmentId,
+            @RequestParam(required = false) String submissionText,
+            @RequestParam(required = false) String submissionUrl,
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            @RequestParam(required = false) Map<String, String> allParams
+    ) {
+        return workflowService.submitStudentAssignment(assignmentId, submissionText, submissionUrl, file, allParams);
+    }
 
-        List<Map<String, Object>> questions = new ArrayList<>();
-        for (Question q : a.getQuestions()) {
-            Map<String, Object> qMap = new HashMap<>();
-            qMap.put("id", q.getId());
-            qMap.put("question", q.getQuestion());
-            qMap.put("type", q.getType());
-            qMap.put("optionA", q.getOptionA());
-            qMap.put("optionB", q.getOptionB());
-            qMap.put("optionC", q.getOptionC());
-            qMap.put("optionD", q.getOptionD());
-            questions.add(qMap);
+    // 3b. Submit Assignment via application/json
+    @PostMapping(value = "/common/student/assignment/submit", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public Map<String, String> submitAssignmentJson(
+            @RequestParam(required = false) Long assignmentId,
+            @RequestBody Map<String, Object> jsonBody
+    ) {
+        Long resolvedAssignmentId = assignmentId;
+        if (resolvedAssignmentId == null && jsonBody.get("assignmentId") != null) {
+            resolvedAssignmentId = Long.valueOf(jsonBody.get("assignmentId").toString());
         }
-
-        Map<String, Object> res = new HashMap<>();
-        res.put("id", a.getId());
-        res.put("title", a.getTitle());
-        res.put("questions", questions);
-        return res;
+        if (resolvedAssignmentId == null) {
+            throw new IllegalArgumentException("assignmentId is required");
+        }
+        String text = jsonBody.get("submissionText") != null ? jsonBody.get("submissionText").toString() : null;
+        String url = jsonBody.get("submissionUrl") != null ? jsonBody.get("submissionUrl").toString() : null;
+        return workflowService.submitStudentAssignment(resolvedAssignmentId, text, url, null, Map.of());
     }
 
-    // 3. Submit Assignment
-    @PostMapping("/assignment/submit")
-    public Map<String, String> submitAssignment(@RequestParam Long assignmentId) {
-        Long studentId = getAuthenticatedStudentId();
-        AssignmentSubmission sub = submissionRepo.findByStudentIdAndAssignmentId(studentId, assignmentId);
-        if (sub == null) return Map.of("error", "Record not found");
-
-        sub.setStatus(SubmissionStatus.SUBMITTED);
-        sub.setSubmittedDate(java.time.LocalDate.now());
-        submissionRepo.save(sub);
-
-        return Map.of("message", "Submitted Successfully");
+    // 4. Download/View uploaded assignment file
+    @GetMapping("/common/assignments/submission/{submissionId}/file")
+    public ResponseEntity<Resource> downloadSubmissionFile(
+            @PathVariable Long submissionId,
+            @RequestParam(required = false, defaultValue = "attachment") String mode
+    ) {
+        AssignmentWorkflowService.SubmissionFilePayload payload = workflowService.getSubmissionFile(submissionId);
+        MediaType mediaType;
+        try {
+            mediaType = MediaType.parseMediaType(payload.contentType());
+        } catch (Exception e) {
+            mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        }
+        String disposition = "inline".equalsIgnoreCase(mode) ? "inline" : "attachment";
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition + "; filename=\"" + payload.fileName().replace("\"", "_") + "\"")
+                .body(payload.resource());
     }
 
-    private Long getAuthenticatedStudentId() {
-        return currentUserAccessService.currentStudentId();
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                "status", "error",
+                "message", ex.getMessage() != null ? ex.getMessage() : "Access denied"
+        ));
+    }
+
+    @ExceptionHandler({IllegalArgumentException.class, NoSuchElementException.class})
+    public ResponseEntity<Map<String, Object>> handleBadRequest(RuntimeException ex) {
+        HttpStatus status = ex instanceof NoSuchElementException ? HttpStatus.NOT_FOUND : HttpStatus.BAD_REQUEST;
+        return ResponseEntity.status(status).body(Map.of(
+                "status", "error",
+                "message", ex.getMessage() != null ? ex.getMessage() : "Invalid request"
+        ));
     }
 }

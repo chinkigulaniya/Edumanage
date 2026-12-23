@@ -1,0 +1,226 @@
+<div th:fragment="changePasswordModal" xmlns:th="http://www.thymeleaf.org">
+    <div class="modal fade" id="eduSecurityModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg">
+                <div class="modal-header border-bottom">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">
+                            <i class="bi bi-shield-lock-fill text-primary me-2"></i>Account Security &amp; Password
+                        </h5>
+                        <small class="text-muted" id="secModalUserLine">Loading account details...</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div id="secInitialWarning" class="alert alert-warning py-2 px-3 small rounded-3 d-none">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        You are currently using your initial User ID as your password. Please set a custom password for better security.
+                    </div>
+                    <div id="secAlertBox" class="alert py-2 px-3 small rounded-3 d-none"></div>
+
+                    <form id="eduChangePwdForm" autocomplete="off">
+                        <div id="secAdminContactWrap" class="row g-2 mb-3 d-none">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold" for="secAdminEmail">Admin Login Email</label>
+                                <input type="email" id="secAdminEmail" class="form-control form-control-sm rounded-3">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold" for="secAdminPhone">Recovery Phone (OTP)</label>
+                                <input type="text" id="secAdminPhone" class="form-control form-control-sm rounded-3">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold" for="secCurrentPwd">Current Password *</label>
+                            <div class="input-group">
+                                <input type="password" id="secCurrentPwd" class="form-control"
+                                       placeholder="Enter current password (or User ID if first time)" required>
+                                <button class="btn btn-outline-secondary" type="button" data-sec-toggle="secCurrentPwd">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small fw-bold mb-0" for="secNewPwd">New Password *</label>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="secGenPwdBtn">
+                                    <i class="bi bi-magic me-1"></i>Auto-Generate
+                                </button>
+                            </div>
+                            <div class="input-group">
+                                <input type="password" id="secNewPwd" class="form-control"
+                                       placeholder="Minimum 6 characters" minlength="6" required>
+                                <button class="btn btn-outline-secondary" type="button" data-sec-toggle="secNewPwd">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold" for="secConfirmPwd">Confirm New Password *</label>
+                            <div class="input-group">
+                                <input type="password" id="secConfirmPwd" class="form-control"
+                                       placeholder="Re-enter new password" minlength="6" required>
+                                <button class="btn btn-outline-secondary" type="button" data-sec-toggle="secConfirmPwd">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 rounded-3 fw-bold" id="secSaveBtn">
+                            <i class="bi bi-check2-circle me-1"></i>Update Password
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const modalEl = document.getElementById('eduSecurityModal');
+            if (!modalEl) return;
+
+            function playCue(kind) {
+                if (window.EduUI && typeof window.EduUI.playToastSound === 'function') {
+                    window.EduUI.playToastSound(kind);
+                }
+            }
+
+            function showSecAlert(msg, kind) {
+                const el = document.getElementById('secAlertBox');
+                if (!el) return;
+                if (!msg) {
+                    el.classList.add('d-none');
+                    return;
+                }
+                el.className = 'alert py-2 px-3 small rounded-3 alert-' + (kind || 'info');
+                el.textContent = msg;
+            }
+
+            modalEl.querySelectorAll('[data-sec-toggle]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const inp = document.getElementById(btn.dataset.secToggle);
+                    if (!inp) return;
+                    const show = inp.type === 'password';
+                    inp.type = show ? 'text' : 'password';
+                    const ic = btn.querySelector('i');
+                    if (ic) ic.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+                });
+            });
+
+            document.getElementById('secGenPwdBtn')?.addEventListener('click', () => {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%';
+                const arr = new Uint32Array(12);
+                window.crypto.getRandomValues(arr);
+                const gen = Array.from(arr, n => chars[n % chars.length]).join('');
+                const np = document.getElementById('secNewPwd');
+                const cp = document.getElementById('secConfirmPwd');
+                np.value = gen;
+                cp.value = gen;
+                np.type = 'text';
+                showSecAlert('Strong random password generated and pre-filled!', 'info');
+                playCue('success');
+            });
+
+            async function loadProfile(openWarningIndicator) {
+                try {
+                    const res = await fetch('/auth/security-profile', { credentials: 'same-origin' });
+                    if (!res.ok) return null;
+                    const p = await res.json();
+                    const line = document.getElementById('secModalUserLine');
+                    if (line) {
+                        line.textContent = (p.fullName || p.userCode || '') + ' · ' + (p.role || '') + ' (' + (p.email || '') + ')';
+                    }
+                    const warnEl = document.getElementById('secInitialWarning');
+                    if (warnEl) warnEl.classList.toggle('d-none', !!p.passwordChanged);
+
+                    const adminWrap = document.getElementById('secAdminContactWrap');
+                    if (adminWrap) {
+                        const isAdmin = p.role === 'ADMIN';
+                        adminWrap.classList.toggle('d-none', !isAdmin);
+                        if (isAdmin) {
+                            document.getElementById('secAdminEmail').value = p.email || '';
+                            document.getElementById('secAdminPhone').value = p.phone || '';
+                        }
+                    }
+
+                    if (openWarningIndicator) {
+                        const trigger = document.getElementById('changePasswordTriggerBtn');
+                        if (trigger && !p.passwordChanged) {
+                            trigger.classList.add('text-warning');
+                            trigger.title = 'Action recommended: Change your initial User ID password';
+                        } else if (trigger) {
+                            trigger.classList.remove('text-warning');
+                        }
+                    }
+                    return p;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            document.getElementById('eduChangePwdForm')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                showSecAlert(null);
+                const payload = {
+                    currentPassword: document.getElementById('secCurrentPwd')?.value || '',
+                    newPassword: document.getElementById('secNewPwd')?.value || '',
+                    confirmPassword: document.getElementById('secConfirmPwd')?.value || ''
+                };
+                const adminWrap = document.getElementById('secAdminContactWrap');
+                if (adminWrap && !adminWrap.classList.contains('d-none')) {
+                    payload.email = document.getElementById('secAdminEmail')?.value || '';
+                    payload.phone = document.getElementById('secAdminPhone')?.value || '';
+                }
+
+                const btn = document.getElementById('secSaveBtn');
+                if (btn) btn.disabled = true;
+                try {
+                    const hdrs = window.EduUI?.getCsrfHeaders
+                        ? window.EduUI.getCsrfHeaders({ 'Content-Type': 'application/json' })
+                        : { 'Content-Type': 'application/json' };
+                    const res = await fetch('/auth/change-password', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: hdrs,
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Password update failed');
+
+                    document.getElementById('eduChangePwdForm').reset();
+                    showSecAlert(data.message || 'Password updated!', 'success');
+                    document.getElementById('secInitialWarning')?.classList.add('d-none');
+                    document.getElementById('changePasswordTriggerBtn')?.classList.remove('text-warning');
+                    playCue('success');
+                } catch (err) {
+                    showSecAlert(err.message || 'Could not update password', 'danger');
+                    playCue('error');
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            });
+
+            window.EduSecurity = {
+                openChangePasswordModal: async function () {
+                    if (modalEl.parentElement !== document.body) {
+                        document.body.appendChild(modalEl);
+                    }
+                    showSecAlert(null);
+                    document.getElementById('eduChangePwdForm')?.reset();
+                    await loadProfile(true);
+                    if (window.bootstrap?.Modal) {
+                        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                    }
+                },
+                refreshIndicator: function () {
+                    return loadProfile(true);
+                }
+            };
+
+            document.addEventListener('DOMContentLoaded', () => loadProfile(true));
+        })();
+    </script>
+</div>

@@ -5,24 +5,30 @@ import org.springframework.security.core.GrantedAuthority;
 
 import java.util.Collection;
 
-/** Authentication token whose principal is a User ID, verified alongside User Name without password. */
+/**
+ * Authentication token carrying an email + password prior to authentication,
+ * and the authenticated institutional user ID (e.g. ADM001, TEAC001, STU001) after login.
+ */
 public class UserIdAuthenticationToken extends AbstractAuthenticationToken {
-    private final String userId;
-    private final String userName;
 
-    private UserIdAuthenticationToken(String userId, String userName, Collection<? extends GrantedAuthority> authorities) {
+    private final String principalValue;
+    private String password;
+
+    private UserIdAuthenticationToken(String principalValue,
+                                      String password,
+                                      Collection<? extends GrantedAuthority> authorities) {
         super(authorities);
-        this.userId = userId;
-        this.userName = userName;
+        this.principalValue = principalValue;
+        this.password = password;
         setAuthenticated(authorities != null);
     }
 
-    public static UserIdAuthenticationToken unauthenticated(String userId, String userName) {
-        return new UserIdAuthenticationToken(userId, userName, null);
+    public static UserIdAuthenticationToken unauthenticated(String email, String password) {
+        return new UserIdAuthenticationToken(email, password, null);
     }
 
-    public static UserIdAuthenticationToken unauthenticated(String userId) {
-        return new UserIdAuthenticationToken(userId, null, null);
+    public static UserIdAuthenticationToken unauthenticated(String email) {
+        return new UserIdAuthenticationToken(email, null, null);
     }
 
     public static UserIdAuthenticationToken authenticated(String userId,
@@ -30,9 +36,31 @@ public class UserIdAuthenticationToken extends AbstractAuthenticationToken {
         return new UserIdAuthenticationToken(userId, null, authorities);
     }
 
-    public String getUserId() { return userId; }
-    public String getUserName() { return userName; }
+    public String getEmail() {
+        return principalValue;
+    }
 
-    @Override public Object getCredentials() { return null; }
-    @Override public Object getPrincipal() { return userId; }
+    public String getUserId() {
+        return principalValue;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    @Override
+    public Object getCredentials() {
+        return password;
+    }
+
+    @Override
+    public Object getPrincipal() {
+        return principalValue;
+    }
+
+    @Override
+    public void eraseCredentials() {
+        super.eraseCredentials();
+        this.password = null;
+    }
 }

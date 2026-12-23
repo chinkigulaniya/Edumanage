@@ -22,6 +22,12 @@ public class NotificationController {
     }
 
     @GetMapping(value = "/stream", produces = org.springframework.http.MediaType.TEXT_EVENT_STREAM_VALUE)
+    public org.springframework.web.servlet.mvc.method.annotation.SseEmitter stream(
+            @RequestParam(required = false) Long teacherId,
+            @RequestParam(required = false) Long studentId) {
+        return notificationService.subscribeStream(teacherId, studentId);
+    }
+
     public org.springframework.web.servlet.mvc.method.annotation.SseEmitter stream() {
         return notificationService.subscribeStream();
     }
@@ -86,17 +92,39 @@ public class NotificationController {
         return notificationService.getTeacherNotificationInfo();
     }
 
+    @GetMapping("/admin/sent")
+    public List<NotificationResponse> adminSentHistory() {
+        return notificationService.getSentByAdminHistory();
+    }
+
     @GetMapping("/mine")
+    public List<NotificationResponse> mine(@RequestParam(required = false) Long teacherId,
+                                           @RequestParam(required = false) Long studentId) {
+        return notificationService.getMine(teacherId, studentId);
+    }
+
     public List<NotificationResponse> mine() {
         return notificationService.getMine();
     }
 
     @RequestMapping(value = "/{id}/read", method = {RequestMethod.PATCH, RequestMethod.POST})
-    public NotificationResponse markRead(@PathVariable Long id) {
+    public NotificationResponse markRead(@PathVariable Long id,
+                                         @RequestParam(required = false) Long teacherId,
+                                         @RequestParam(required = false) Long studentId) {
+        return notificationService.markRead(id, teacherId, studentId);
+    }
+
+    public NotificationResponse markRead(Long id) {
         return notificationService.markRead(id);
     }
 
     @PostMapping("/mark-all-read")
+    public Map<String, Object> markAllRead(@RequestParam(required = false) Long teacherId,
+                                           @RequestParam(required = false) Long studentId) {
+        int updated = notificationService.markAllRead(teacherId, studentId);
+        return Map.of("status", "success", "updated", updated);
+    }
+
     public Map<String, Object> markAllRead() {
         int updated = notificationService.markAllRead();
         return Map.of("status", "success", "updated", updated);

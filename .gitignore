@@ -31,3 +31,21 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Local Secrets & Environment Overrides (NEVER commit) ###
+.env
+.env.*
+!.env.example
+application-local.properties
+application-secret.properties
+src/main/resources/application-local.properties
+src/main/resources/application-secret.properties
+!application-local.properties.example
+
+### Local Runtime Uploads, Logs & Temp Files ###
+uploads/
+attendance/
+cookies.txt
+*.log
+*.bak
+

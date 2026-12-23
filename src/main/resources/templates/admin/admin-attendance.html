@@ -1,0 +1,336 @@
+<div xmlns:th="http://www.thymeleaf.org" id="adminAttRoot" class="aa">
+    <style>
+        .aa { --s: var(--surface, #fff); --b: var(--line, #e4e7ee); --t: var(--text, #18212f); --m: var(--muted, #6b7686); color: var(--t); }
+        .aa-card { background: var(--s); border: 1px solid var(--b); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+        .aa-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .aa-tab { border: 1px solid var(--b); background: var(--s); color: var(--m); border-radius: 99px; padding: 7px 16px; font-weight: 600; font-size: .88rem; cursor: pointer; }
+        .aa-tab.active { background: #13233a; border-color: #13233a; color: #fff; }
+        [data-bs-theme="dark"] .aa-tab.active { background: #f5b83d; border-color: #f5b83d; color: #3a2a00; }
+        .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 14px; }
+        .pg-card { border: 2px solid #10b981; border-radius: 16px; padding: 14px; text-align: center; background: var(--s); cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s; user-select: none; }
+        .pg-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.08); }
+        .pg-card[data-status="PRESENT"] { border-color: #10b981; background: rgba(16,185,129,.06); }
+        .pg-card[data-status="ABSENT"] { border-color: #ef4444; background: rgba(239,68,68,.08); }
+        .pg-card[data-status="LATE"] { border-color: #f59e0b; background: rgba(245,158,11,.08); }
+        .pg-photo { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; margin: 0 auto 10px; border: 3px solid rgba(0,0,0,.08); display: block; }
+        .pg-initials { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 10px; display: grid; place-items: center; font-weight: 800; font-size: 1.25rem; color: #fff; background: linear-gradient(135deg, #3b6fe0, #6366f1); }
+    </style>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-clipboard-check me-2 text-primary"></i>Class-Wide Attendance &amp; Session Control</h4>
+            <p class="text-muted small mb-0">View course attendance reports, unlock locked sessions for teachers, or edit any photo-grid directly.</p>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="loadAdminReport()">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh Report
+        </button>
+    </div>
+
+    <div class="aa-tabs">
+        <button type="button" class="aa-tab active" onclick="switchAaTab('reports', this)"><i class="bi bi-bar-chart me-1"></i> Attendance Reports &amp; Sessions</button>
+        <button type="button" class="aa-tab" onclick="switchAaTab('grid', this)"><i class="bi bi-grid-3x3-gap me-1"></i> Visual Photo-Grid (Admin Edit)</button>
+    </div>
+
+    <!-- REPORTS TAB -->
+    <div id="aaReportsPane">
+        <div class="aa-card">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Filter by Class &amp; Section</label>
+                    <select id="aaCourseFilter" class="form-select form-select-sm" onchange="loadAdminReport()">
+                        <option value="">All Classes</option>
+                        <option th:each="c : ${schoolClasses}" th:value="${c.id}" th:text="${c.displayLabel + ' (' + (c.teacherName ?: 'Unassigned') + ')'}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">From Date</label>
+                    <input type="date" id="aaStartDate" class="form-control form-control-sm" onchange="loadAdminReport()">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">To Date</label>
+                    <input type="date" id="aaEndDate" class="form-control form-control-sm" onchange="loadAdminReport()">
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary w-100" onclick="clearReportFilters()">Clear</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-4"><div class="aa-card mb-0"><small class="text-muted">Overall Attendance Rate</small><h3 class="fw-bold mb-0" id="aaOverallRate">0%</h3></div></div>
+            <div class="col-md-4"><div class="aa-card mb-0"><small class="text-muted">Total Attendance Marks</small><h3 class="fw-bold mb-0" id="aaTotalMarks">0</h3></div></div>
+            <div class="col-md-4"><div class="aa-card mb-0"><small class="text-muted">Students Below 75%</small><h3 class="fw-bold text-danger mb-0" id="aaLowCount">0</h3></div></div>
+        </div>
+
+        <div class="aa-card">
+            <h6 class="fw-bold mb-3">Class-Wise Attendance Summary</h6>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Class &amp; Section</th><th>Class Teacher</th><th>Enrolled</th><th>Present</th><th>Late</th><th>Absent</th><th>Rate</th></tr></thead>
+                    <tbody id="aaCourseReportBody"><tr><td colspan="7" class="text-center text-muted py-3">Loading…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="aa-card">
+            <h6 class="fw-bold mb-3">Submitted Sessions (Lock / Unlock Control)</h6>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Class &amp; Section</th><th>Date</th><th>Period</th><th>Marked By</th><th>P / L / A</th><th>Lock Status</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody id="aaSessionsBody"><tr><td colspan="7" class="text-center text-muted py-3">Loading…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="aa-card" id="aaLowBox">
+            <h6 class="fw-bold text-danger mb-3"><i class="bi bi-exclamation-triangle-fill me-1"></i>Low Attendance Alert (&lt; 75%)</h6>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Student ID</th><th>Name</th><th>Class &amp; Section</th><th>Attended / Total</th><th>Attendance %</th></tr></thead>
+                    <tbody id="aaLowBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISUAL PHOTO-GRID TAB -->
+    <div id="aaGridPane" class="d-none">
+        <div class="aa-card">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Class &amp; Section</label>
+                    <select id="adminGridCourse" class="form-select">
+                        <option value="">-- Select Class --</option>
+                        <option th:each="c : ${schoolClasses}" th:value="${c.id}" th:text="${c.displayLabel}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Date</label>
+                    <input type="date" id="adminGridDate" class="form-control" th:value="${today}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Period</label>
+                    <select id="adminGridPeriod" class="form-select">
+                        <option value="1">Period 1</option><option value="2">Period 2</option>
+                        <option value="3">Period 3</option><option value="4">Period 4</option>
+                        <option value="5">Period 5</option><option value="6">Period 6</option>
+                        <option value="7">Period 7</option><option value="8">Period 8</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="button" class="btn btn-primary w-100 fw-semibold" onclick="loadAdminPhotoGrid()">
+                        <i class="bi bi-people-fill me-1"></i> Load Photo-Grid
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="adminGridContainer" class="aa-card d-none">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis fs-6" id="agTotal">Total: 0</span>
+                    <span class="badge bg-success fs-6" id="agPresent">Present: 0</span>
+                    <span class="badge bg-danger fs-6" id="agAbsent">Absent: 0</span>
+                    <span class="badge bg-warning text-dark fs-6" id="agLate">Late: 0</span>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-success" onclick="adminMarkAllPresent()">Mark All Present</button>
+                    <button type="button" class="btn btn-success fw-semibold px-4" onclick="submitAdminPhotoGrid()">
+                        <i class="bi bi-check2-circle me-1"></i> Save &amp; Lock Attendance
+                    </button>
+                </div>
+            </div>
+            <p class="text-muted small mb-3"><i class="bi bi-hand-index-thumb me-1"></i>Click any student card to toggle: <b>PRESENT</b> (Green) &rarr; <b>ABSENT</b> (Red) &rarr; <b>LATE</b> (Yellow).</p>
+            <div class="pg-grid" id="adminPhotoGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            let adminGridStudents = [];
+            const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const headers = () => {
+                const t = document.querySelector('meta[name="_csrf"]')?.content;
+                const h = document.querySelector('meta[name="_csrf_header"]')?.content;
+                const out = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+                if (t && h) out[h] = t;
+                return out;
+            };
+            const okMsg = m => typeof showSuccess === 'function' ? showSuccess(m) : alert(m);
+            const errMsg = m => typeof showError === 'function' ? showError(m) : alert(m);
+
+            window.switchAaTab = function (tab, btn) {
+                document.querySelectorAll('.aa-tab').forEach(b => b.classList.toggle('active', b === btn));
+                document.getElementById('aaReportsPane').classList.toggle('d-none', tab !== 'reports');
+                document.getElementById('aaGridPane').classList.toggle('d-none', tab !== 'grid');
+            };
+
+            window.clearReportFilters = function () {
+                document.getElementById('aaCourseFilter').value = '';
+                document.getElementById('aaStartDate').value = '';
+                document.getElementById('aaEndDate').value = '';
+                loadAdminReport();
+            };
+
+            window.loadAdminReport = async function () {
+                const cid = document.getElementById('aaCourseFilter').value;
+                const s = document.getElementById('aaStartDate').value;
+                const e = document.getElementById('aaEndDate').value;
+                const params = new URLSearchParams();
+                if (cid) params.set('schoolClassId', cid);
+                if (s) params.set('startDate', s);
+                if (e) params.set('endDate', e);
+
+                const res = await fetch('/admin/attendance/report?' + params.toString(), { credentials: 'same-origin' });
+                const data = await res.json();
+                if (!res.ok) { errMsg(data.message || 'Could not load report'); return; }
+
+                document.getElementById('aaOverallRate').textContent = (data.overallRate || 0) + '%';
+                document.getElementById('aaTotalMarks').textContent = data.totalRecords || 0;
+                const lows = data.lowAttendanceStudents || [];
+                document.getElementById('aaLowCount').textContent = lows.length;
+
+                const cb = document.getElementById('aaCourseReportBody');
+                const cr = data.classReports || data.courseReports || [];
+                cb.innerHTML = cr.length ? cr.map(c => `
+                    <tr>
+                        <td><b>${esc(c.displayLabel || c.courseName)}</b><br><small class="text-muted">${esc(c.classCode || c.courseCode || '')}</small></td>
+                        <td>${esc(c.teacherName)}</td>
+                        <td>${c.enrolledCount}</td>
+                        <td><span class="badge bg-success-subtle text-success">${c.present}</span></td>
+                        <td><span class="badge bg-warning-subtle text-warning-emphasis">${c.late}</span></td>
+                        <td><span class="badge bg-danger-subtle text-danger">${c.absent}</span></td>
+                        <td><span class="fw-bold ${c.attendanceRate < 75 && c.totalRecords > 0 ? 'text-danger' : 'text-success'}">${c.attendanceRate}%</span></td>
+                    </tr>`).join('') : '<tr><td colspan="7" class="text-center text-muted py-3">No classes found.</td></tr>';
+
+                const sb = document.getElementById('aaSessionsBody');
+                const sess = data.sessions || [];
+                sb.innerHTML = sess.length ? sess.map(x => {
+                    const scId = x.schoolClassId || x.courseId;
+                    return `
+                    <tr>
+                        <td><b>${esc(x.displayLabel || x.courseName)}</b> <small class="text-muted">(${esc(x.classCode || x.courseCode || '')})</small></td>
+                        <td>${esc(x.date)}</td>
+                        <td>Period ${x.periodNo}</td>
+                        <td>${esc(x.markedByName || x.markedBy || 'Teacher')}</td>
+                        <td><span class="text-success fw-bold">${x.present}P</span> / <span class="text-warning fw-bold">${x.late}L</span> / <span class="text-danger fw-bold">${x.absent}A</span></td>
+                        <td>${x.locked
+                            ? '<span class="badge bg-danger-subtle text-danger"><i class="bi bi-lock-fill me-1"></i>Locked</span>'
+                            : '<span class="badge bg-success-subtle text-success"><i class="bi bi-unlock-fill me-1"></i>Unlocked</span>'}</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm ${x.locked ? 'btn-outline-warning' : 'btn-outline-secondary'} me-1"
+                                    onclick="toggleSessionLock(${scId}, '${esc(x.date)}', ${x.periodNo}, ${!x.locked})">
+                                <i class="bi bi-${x.locked ? 'unlock' : 'lock'}"></i> ${x.locked ? 'Unlock' : 'Lock'}
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary"
+                                    onclick="editSessionGrid(${scId}, '${esc(x.date)}', ${x.periodNo})">
+                                <i class="bi bi-grid"></i> Edit Grid
+                            </button>
+                        </td>
+                    </tr>`;
+                }).join('') : '<tr><td colspan="7" class="text-center text-muted py-3">No attendance sessions submitted yet.</td></tr>';
+
+                const lb = document.getElementById('aaLowBody');
+                lb.innerHTML = lows.length ? lows.map(st => `
+                    <tr>
+                        <td>${esc(st.studentId)}</td>
+                        <td class="fw-semibold">${esc(st.fullName)}</td>
+                        <td>${esc(st.classSection || st.course || '-')}</td>
+                        <td>${st.attended} / ${st.total}</td>
+                        <td><span class="badge bg-danger">${st.percentage}% (Below 75%)</span></td>
+                    </tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">All students with recorded attendance are at or above 75%.</td></tr>';
+            };
+
+            window.toggleSessionLock = async function (classId, date, periodNo, lock) {
+                const url = lock ? '/admin/attendance/lock' : '/admin/attendance/unlock';
+                const res = await fetch(url, { method: 'POST', headers: headers(), body: JSON.stringify({ schoolClassId: classId, courseId: classId, date, periodNo }) });
+                const data = await res.json();
+                if (!res.ok) { errMsg(data.message || 'Operation failed'); return; }
+                okMsg(data.message || 'Updated');
+                loadAdminReport();
+            };
+
+            window.editSessionGrid = function (classId, date, periodNo) {
+                document.getElementById('adminGridCourse').value = String(classId);
+                document.getElementById('adminGridDate').value = date;
+                document.getElementById('adminGridPeriod').value = String(periodNo);
+                switchAaTab('grid', document.querySelectorAll('.aa-tab')[1]);
+                loadAdminPhotoGrid();
+            };
+
+            window.loadAdminPhotoGrid = async function () {
+                const cid = document.getElementById('adminGridCourse').value;
+                const d = document.getElementById('adminGridDate').value;
+                const p = document.getElementById('adminGridPeriod').value;
+                if (!cid) { errMsg('Please select a class & section'); return; }
+                const res = await fetch(`/api/attendance/grid?schoolClassId=${cid}&date=${encodeURIComponent(d)}&periodNo=${p}`, { credentials: 'same-origin' });
+                const data = await res.json();
+                if (!res.ok) { errMsg(data.message || 'Failed to load photo grid'); return; }
+                adminGridStudents = data.students || [];
+                document.getElementById('adminGridContainer').classList.remove('d-none');
+                renderAdminPhotoGrid();
+            };
+
+            function initials(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || '?'; }
+            function badgeClass(st) {
+                if (st === 'ABSENT') return 'bg-danger';
+                if (st === 'LATE') return 'bg-warning text-dark';
+                return 'bg-success';
+            }
+
+            function renderAdminPhotoGrid() {
+                const box = document.getElementById('adminPhotoGrid');
+                if (!adminGridStudents.length) {
+                    box.innerHTML = '<div class="text-center text-muted py-4" style="grid-column:1/-1">No students enrolled in this class yet.</div>';
+                } else {
+                    box.innerHTML = adminGridStudents.map((s, idx) => `
+                        <div class="pg-card" data-status="${esc(s.status)}" onclick="cycleAdminCard(${idx})">
+                            ${s.photoUrl
+                                ? `<img class="pg-photo" src="${esc(s.photoUrl)}" alt="${esc(s.fullName)}" onerror="this.outerHTML='<div class=pg-initials>${esc(initials(s.fullName))}</div>'">`
+                                : `<div class="pg-initials">${esc(initials(s.fullName))}</div>`}
+                            <div class="fw-bold text-truncate">${esc(s.fullName)}</div>
+                            <div class="text-muted small mb-2">${esc(s.studentUniqueId)}</div>
+                            <span class="badge ${badgeClass(s.status)} px-3 py-1">${esc(s.status)}</span>
+                        </div>`).join('');
+                }
+                const p = adminGridStudents.filter(s => s.status === 'PRESENT').length;
+                const a = adminGridStudents.filter(s => s.status === 'ABSENT').length;
+                const l = adminGridStudents.filter(s => s.status === 'LATE').length;
+                document.getElementById('agTotal').textContent = 'Total: ' + adminGridStudents.length;
+                document.getElementById('agPresent').textContent = 'Present: ' + p;
+                document.getElementById('agAbsent').textContent = 'Absent: ' + a;
+                document.getElementById('agLate').textContent = 'Late: ' + l;
+            }
+
+            window.cycleAdminCard = function (idx) {
+                const order = ['PRESENT', 'ABSENT', 'LATE'];
+                const s = adminGridStudents[idx];
+                s.status = order[(order.indexOf(s.status) + 1) % order.length];
+                renderAdminPhotoGrid();
+            };
+
+            window.adminMarkAllPresent = function () {
+                adminGridStudents.forEach(s => { s.status = 'PRESENT'; });
+                renderAdminPhotoGrid();
+            };
+
+            window.submitAdminPhotoGrid = async function () {
+                const cid = Number(document.getElementById('adminGridCourse').value);
+                const payload = {
+                    schoolClassId: cid,
+                    courseId: cid,
+                    date: document.getElementById('adminGridDate').value,
+                    periodNo: Number(document.getElementById('adminGridPeriod').value),
+                    records: adminGridStudents.map(s => ({ studentId: s.studentId, status: s.status }))
+                };
+                const res = await fetch('/api/attendance/submit', { method: 'POST', headers: headers(), body: JSON.stringify(payload) });
+                const data = await res.json();
+                if (!res.ok) { errMsg(data.message || 'Could not save attendance'); return; }
+                okMsg(data.message || 'Attendance saved');
+                loadAdminReport();
+            };
+
+            loadAdminReport();
+        })();
+    </script>
+</div>

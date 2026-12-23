@@ -12,6 +12,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="/css/edumanage-ui.css" rel="stylesheet">
 
     <style>
         :root{
@@ -131,7 +132,23 @@
           .scrim.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1030}
           .clock,.search-box kbd{display:none}
         }
+        @media (max-width:767.98px){
+          .main,.main.collapsed{padding:12px 12px 48px}
+          .topbar{gap:8px;margin-bottom:14px}
+          .search-box{height:40px;padding:0 10px}
+          .hello h2{font-size:1.3rem}
+          .stat-card{padding:16px;gap:12px;border-radius:14px}
+          .stat-number{font-size:1.55rem}
+          .panel{padding:16px;border-radius:14px}
+          .action-card{padding:14px;border-radius:14px}
+          .bars{gap:8px;height:140px}
+        }
         @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+        @media print{
+          .sidebar,.topbar,.scrim,.sx-menu,.dropdown-menu,#notificationToastContainer,.modal,.modal-backdrop{display:none!important}
+          body{background:#fff!important;color:#0f172a!important}
+          .main,.main.collapsed{margin-left:0!important;padding:0!important;max-width:100%!important}
+        }
     </style>
 </head>
 <body>
@@ -149,20 +166,32 @@
     </a>
 
     <div class="nav-group">People</div>
-    <a href="#" class="menu-link" onclick="loadPage('/admin/teachers/list', this)" data-tooltip="Faculty">
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/admin/teachers/list', this)" data-tooltip="Faculty">
         <i class="bi bi-person-badge"></i><span>Faculty</span>
     </a>
-    <a href="#" class="menu-link" onclick="loadPage('/admin/students/list', this)" data-tooltip="Students">
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/admin/students/list', this)" data-tooltip="Students">
         <i class="bi bi-people"></i><span>Students</span>
     </a>
 
     <div class="nav-group">Academics</div>
-    <a href="#" class="menu-link" onclick="comingSoon('Courses')" data-tooltip="Courses"><i class="bi bi-book"></i><span>Courses</span></a>
-    <a href="#" class="menu-link" onclick="comingSoon('Timetable')" data-tooltip="Timetable"><i class="bi bi-calendar3"></i><span>Timetable</span></a>
-    <a href="#" class="menu-link" onclick="comingSoon('Attendance')" data-tooltip="Attendance"><i class="bi bi-clipboard-check"></i><span>Attendance</span></a>
-    <a href="#" class="menu-link" onclick="comingSoon('Fee')" data-tooltip="Fee"><i class="bi bi-cash-stack"></i><span>Fee</span></a>
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/admin/classes', this)" data-tooltip="Classes"><i class="bi bi-diagram-3"></i><span>Classes &amp; Subjects</span></a>
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/admin/attendance', this)" data-tooltip="Attendance"><i class="bi bi-clipboard-check"></i><span>Attendance</span></a>
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/admin/gradebook', this)" data-tooltip="Gradebook"><i class="bi bi-journal-check"></i><span>Master Gradebook</span></a>
+
+    <div class="nav-group">Campus &amp; Learning</div>
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/leaves/fragment', this)" data-tooltip="Leave Requests"><i class="bi bi-envelope-paper"></i><span>Leave Requests</span></a>
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/talent/fragment', this)" data-tooltip="Talent Showcase"><i class="bi bi-stars"></i><span>Talent Showcase</span></a>
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/library/fragment', this)" data-tooltip="Digital Library"><i class="bi bi-journal-richtext"></i><span>Digital Library</span></a>
+
+    <div class="nav-group">Certificates &amp; Backup</div>
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/marksheets/fragment', this)" data-tooltip="Marksheet Studio"><i class="bi bi-file-earmark-spreadsheet"></i><span>Marksheet Studio</span></a>
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/admin/certificates/fragment', this)" data-tooltip="TC / CC Certificates"><i class="bi bi-award"></i><span>TC &amp; CC Certificates</span></a>
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/admin/archives/fragment', this)" data-tooltip="Backup &amp; Archive"><i class="bi bi-archive"></i><span>Backup &amp; Archive</span></a>
 
     <div class="nav-group">Communication</div>
+    <a href="javascript:void(0)" class="menu-link" onclick="loadPage('/admin/notifications/post', this)" data-tooltip="Post Notice">
+        <i class="bi bi-megaphone"></i><span>Post Notification</span>
+    </a>
     <a href="javascript:void(0)" class="menu-link" onclick="toggleAdminNotifications(this)" data-tooltip="Notifications">
         <i class="bi bi-bell"></i><span>Notifications</span>
         <span id="sidebarNotificationBadge" class="badge bg-danger rounded-pill d-none ms-auto">0</span>
@@ -194,6 +223,7 @@
 
         <div class="d-flex align-items-center gap-2">
             <button class="icon-btn" onclick="exportTable()" title="Export visible table as CSV" aria-label="Export CSV"><i class="bi bi-download"></i></button>
+            <button class="icon-btn" id="changePasswordTriggerBtn" onclick="window.EduSecurity && window.EduSecurity.openChangePasswordModal()" title="Account Security &amp; Change Password" aria-label="Change Password"><i class="bi bi-shield-lock"></i></button>
             <button class="icon-btn" id="soundToggleBtn" onclick="toggleSound()" title="Sound on / off" aria-label="Toggle sound"><i class="bi bi-volume-up"></i></button>
             <button class="icon-btn" id="themeToggle" title="Light / dark mode" aria-label="Toggle theme"><i class="bi bi-moon-stars"></i></button>
             <div th:replace="~{admin/notification-widgets :: topbarBell}"></div>
@@ -206,7 +236,7 @@
             <div class="d-flex flex-wrap justify-content-between align-items-end">
                 <div class="hello">
                     <h2 id="greeting">Welcome back</h2>
-                    <p>Here is what is happening across your institute today.</p>
+                    <p>Here is what is happening across your school today.</p>
                 </div>
                 <div class="mb-3 d-flex align-items-center gap-3">
                     <span class="live" id="liveState">Live · updated <span id="lastUpdated">just now</span></span>
@@ -228,9 +258,9 @@
                         <span class="delta flat" id="deltaTeachers"></span></div>
                 </div></div>
                 <div class="col-6 col-xl-3"><div class="stat-card">
-                    <div class="stat-ico" style="background:#fdf0cf;color:#a97800"><i class="bi bi-book"></i></div>
-                    <div><p class="stat-label">Active courses</p>
-                        <div class="stat-number" id="statCourses">–</div>
+                    <div class="stat-ico" style="background:#fdf0cf;color:#a97800"><i class="bi bi-diagram-3"></i></div>
+                    <div><p class="stat-label">Active classes</p>
+                        <div class="stat-number" id="statCourses" th:text="${activeCourses}">0</div>
                         <span class="delta flat" id="deltaCourses"></span></div>
                 </div></div>
                 <div class="col-6 col-xl-3"><div class="stat-card">
@@ -253,15 +283,25 @@
             </div>
 
             <h6 class="fw-bold mb-3">Quick actions</h6>
-            <div class="row g-3">
-                <div class="col-sm-6 col-xl-3"><a class="action-card" href="#" onclick="loadPage('/admin/students/add', document.querySelector('[data-tooltip=Students]'))">
-                    <i class="bi bi-person-plus" style="background:#e4ecff;color:#3b6fe0"></i><div>Add student<small>New admission</small></div></a></div>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/admin/students/add', document.querySelector('[data-tooltip=Students]'))">
+                    <i class="bi bi-person-plus" style="background:#e4ecff;color:#3b6fe0"></i><div>Add student<small>New admission card</small></div></a></div>
                 <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/admin/teachers/add', document.querySelector('[data-tooltip=Faculty]'))">
-                    <i class="bi bi-person-badge" style="background:#dcf5ea;color:#1f9d6b"></i><div>Add teacher<small>Register faculty</small></div></a></div>
-                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="comingSoon('Mark attendance')">
-                    <i class="bi bi-clipboard-check" style="background:#fdf0cf;color:#a97800"></i><div>Mark attendance<small>Today's classes</small></div></a></div>
-                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/admin/notifications', document.querySelector('[data-tooltip=Notifications]'))">
-                    <i class="bi bi-megaphone" style="background:#fde3e5;color:#d64550"></i><div>Post notice<small>Announce to all</small></div></a></div>
+                    <i class="bi bi-person-badge-fill" style="background:#eef2ff;color:#4f46e5"></i><div>Add teacher<small>Appoint new faculty</small></div></a></div>
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/admin/classes', document.querySelector('[data-tooltip=Classes]'))">
+                    <i class="bi bi-diagram-3" style="background:#dcf5ea;color:#1f9d6b"></i><div>Manage classes<small>Subjects, teachers &amp; roster</small></div></a></div>
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/marksheets/fragment', this)">
+                    <i class="bi bi-file-earmark-spreadsheet" style="background:#e0e7ff;color:#4338ca"></i><div>Generate marksheet<small>1-page A4 student report card</small></div></a></div>
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/admin/certificates/fragment', this)">
+                    <i class="bi bi-award" style="background:#fdf0cf;color:#a97800"></i><div>Issue TC / CC<small>Transfer &amp; character cert</small></div></a></div>
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/admin/attendance', document.querySelector('[data-tooltip=Attendance]'))">
+                    <i class="bi bi-clipboard-check" style="background:#e0f2fe;color:#0284c7"></i><div>Attendance reports<small>Photo-grid &amp; unlock sessions</small></div></a></div>
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/admin/gradebook', document.querySelector('[data-tooltip=Gradebook]'))">
+                    <i class="bi bi-journal-check" style="background:#fde3e5;color:#d64550"></i><div>Master gradebook<small>All classes &amp; grades</small></div></a></div>
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/leaves/fragment', this)">
+                    <i class="bi bi-envelope-paper" style="background:#f3e8ff;color:#7c3aed"></i><div>Leave requests<small>Review student applications</small></div></a></div>
+                <div class="col-sm-6 col-xl-3"><a class="action-card" href="javascript:void(0)" onclick="loadPage('/admin/archives/fragment', this)">
+                    <i class="bi bi-archive" style="background:#ecfdf5;color:#059669"></i><div>Backup &amp; archive<small>Restore deleted records</small></div></a></div>
             </div>
         </div>
     </div>
@@ -295,6 +335,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/edumanage-ui.js"></script>
 <script>
     /* ============ GLOBALS ============ */
     let deleteId = null, deleteType = null, soundEnabled = localStorage.getItem("sound") !== "false";
@@ -317,6 +358,7 @@
     byId("themeToggle").addEventListener("click", () => {
       const dark = root.getAttribute("data-bs-theme") !== "dark";
       localStorage.setItem("theme", dark); applyTheme(dark);
+      if (window.EduUI) window.EduUI.playToggleSound(dark);
     });
 
     function toggleSidebar() {
@@ -332,10 +374,12 @@
     }
 
     function toggleSound() {
-      soundEnabled = !soundEnabled; localStorage.setItem("sound", soundEnabled); paintSound();
+      soundEnabled = window.EduUI ? window.EduUI.toggleSound() : !soundEnabled;
+      localStorage.setItem("sound", soundEnabled);
+      paintSound();
     }
     function paintSound() {
-      byId("soundToggleBtn").innerHTML = `<i class="bi bi-volume-${soundEnabled ? "up" : "mute"}"></i>`;
+      byId("soundToggleBtn").innerHTML = `<i class="bi bi-volume-${soundEnabled ? "up-fill" : "mute"}"></i>`;
     }
     paintSound();
 
@@ -349,8 +393,52 @@
     }
     tick(); setInterval(tick, 30000);
 
-    /* ============ AJAX PAGE LOAD (SPA) ============ */
-    document.addEventListener("DOMContentLoaded", () => { dashboardHTML = byId("mainContent").innerHTML; startStats(); });
+    /* ============ AJAX PAGE LOAD (SPA + FLEXIBLE RELOAD) ============ */
+    const SAFE_ADMIN_ROUTES = ['/admin/', '/talent/', '/library/', '/leaves/', '/marksheets/'];
+    let adminPageAbort = null;
+    let adminPageSeq = 0;
+
+    function isSafeAdminRoute(u) {
+      return typeof u === 'string' && SAFE_ADMIN_ROUTES.some(p => u.startsWith(p));
+    }
+    function saveAdminRouteHash(url) {
+      try {
+        const nextHash = url ? '#/page=' + encodeURIComponent(url) : '';
+        if (window.location.hash !== nextHash) {
+          history.replaceState(null, '', window.location.pathname + window.location.search + nextHash);
+        }
+      } catch (e) {}
+    }
+    function restoreAdminRouteFromHash() {
+      try {
+        const h = window.location.hash || '';
+        if (!h.startsWith('#/page=')) return false;
+        const route = decodeURIComponent(h.slice('#/page='.length));
+        if (!isSafeAdminRoute(route)) return false;
+        const matchingLink = Array.from(document.querySelectorAll('.menu-link'))
+          .find(a => (a.getAttribute('onclick') || '').includes("'" + route + "'"));
+        loadPage(route, matchingLink || null, { skipHash: true });
+        return true;
+      } catch (e) { return false; }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      dashboardHTML = byId("mainContent").innerHTML;
+      if (!restoreAdminRouteFromHash()) {
+        startStats();
+      }
+    });
+    window.addEventListener("hashchange", () => {
+      if (!window.location.hash || window.location.hash === '#') {
+        goDashboard();
+      } else {
+        restoreAdminRouteFromHash();
+      }
+    });
+    document.addEventListener("click", e => {
+      const deadHashLink = e.target.closest('a[href="#"]');
+      if (deadHashLink) e.preventDefault();
+    });
 
     function setActiveMenu(el) {
       document.querySelectorAll(".menu-link").forEach(l => l.classList.remove("active"));
@@ -359,23 +447,34 @@
 
     function goDashboard(e) {
       e?.preventDefault();
+      if (adminPageAbort) { try { adminPageAbort.abort(); } catch (err) {} adminPageAbort = null; }
       isNotificationsOpen = false;
+      saveAdminRouteHash('');
       if (dashboardHTML) byId("mainContent").innerHTML = dashboardHTML;
       setActiveMenu(byId("navDashboard")); closeMobileSidebar(); startStats();
+      if (typeof window.rebindNotificationComposers === "function") window.rebindNotificationComposers();
     }
 
     function toggleAdminNotifications(el) {
-      if (isNotificationsOpen) goDashboard(); else loadPage("/admin/notifications", el);
+      if (isNotificationsOpen) goDashboard(); else loadPage("/admin/notifications/inbox", el);
     }
 
-    function loadPage(url, el = null) {
-      isNotificationsOpen = url === "/admin/notifications";
+    function loadPage(url, el = null, opts = {}) {
+      document.querySelectorAll('body > .sx-menu').forEach(m => m.remove());
+      document.querySelectorAll('.dropdown-menu.show').forEach(m => m.classList.remove('show'));
+      isNotificationsOpen = url === "/admin/notifications/inbox" || url === "/admin/notifications";
       stopStats(); closeMobileSidebar();
+      if (adminPageAbort) { try { adminPageAbort.abort(); } catch (err) {} }
+      adminPageAbort = new AbortController();
+      const seq = ++adminPageSeq;
+      if (!opts.skipHash && isSafeAdminRoute(url)) saveAdminRouteHash(url);
+
       const mc = byId("mainContent");
       mc.innerHTML = `<div class="panel"><div class="skeleton mb-3" style="width:30%;height:26px"></div><div class="skeleton mb-2"></div><div class="skeleton mb-2"></div><div class="skeleton" style="width:70%"></div></div>`;
-      fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } })
-        .then(res => { if (!res.ok) throw new Error(res.status); return res.text(); })
+      fetch(url, { signal: adminPageAbort.signal, headers: { "X-Requested-With": "XMLHttpRequest" } })
+        .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.text(); })
         .then(html => {
+          if (seq !== adminPageSeq) return;
           mc.innerHTML = html; mc.classList.remove("page-fade"); void mc.offsetWidth; mc.classList.add("page-fade");
           mc.querySelectorAll("script").forEach(old => {          // re-run inline scripts, then clean up
             const s = document.createElement("script"); s.textContent = old.textContent;
@@ -384,22 +483,33 @@
           byId("globalSearch").value = "";
           if (el) setActiveMenu(el);
         })
-        .catch(() => { showError("Page load failed. Check your connection and try again."); goDashboard(); });
+        .catch(err => {
+          if (err && err.name === 'AbortError') return;
+          if (seq !== adminPageSeq) return;
+          showError("Page load failed. Check your connection and try again.");
+          mc.innerHTML = `<div class="panel text-center py-5">
+            <i class="bi bi-wifi-off fs-1 text-danger d-block mb-2"></i>
+            <h5 class="fw-bold">Couldn't load this page</h5>
+            <p class="text-muted small mb-3">A temporary network or session hiccup interrupted loading.</p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+              <button type="button" class="btn btn-primary" id="adminRetryBtn"><i class="bi bi-arrow-repeat me-1"></i>Retry</button>
+              <button type="button" class="btn btn-outline-secondary" onclick="goDashboard()">Back to Dashboard</button>
+            </div>
+          </div>`;
+          const rb = byId("adminRetryBtn");
+          if (rb) rb.onclick = () => loadPage(url, el, opts);
+        });
     }
 
     function comingSoon(name) { showError(name + " is not available yet."); }
 
-    /* ============ LIVE DASHBOARD STATS ============
-       Optional JSON endpoint (see controller snippet):
-       GET /admin/dashboard/stats -> { totalStudents, totalTeachers, activeCourses, attendanceRate,
-            deltas:{students,teachers,courses,attendance}, weeklyAttendance:[{day,percent}],
-            recent:[{text,time,type}], unreadNotifications }                                  */
+    /* ============ LIVE DASHBOARD STATS ============ */
     function startStats() { stopStats(); refreshStats(); statsTimer = setInterval(refreshStats, 30000); }
     function stopStats() { clearInterval(statsTimer); }
 
-    function setText(id, v) { const e = $(id); if (e && v !== undefined && v !== null) e.textContent = v; }
+    function setText(id, v) { const e = byId(id); if (e && v !== undefined && v !== null) e.textContent = v; }
     function setDelta(id, v, suffix = "") {
-      const e = $(id); if (!e || v === undefined || v === null) return;
+      const e = byId(id); if (!e || v === undefined || v === null) return;
       e.className = "delta " + (v > 0 ? "up" : v < 0 ? "down" : "flat");
       e.textContent = (v > 0 ? "▲ +" : v < 0 ? "▼ " : "") + v + suffix + " vs last month";
     }
@@ -531,28 +641,12 @@
       a.click(); URL.revokeObjectURL(a.href); showSuccess("CSV downloaded");
     }
 
-    /* ============ COURSE → SUBJECT ============ */
-    const courseSubjects = {
-      BCA: ["C", "DSA", "Java", "DBMS"], BTECH: ["Maths", "OS", "CN"],
-      MBA: ["HR", "Finance", "Marketing"], MCA: ["AI", "Cloud", "ML"]
-    };
-    document.addEventListener("change", function (e) {
-      if (!e.target.matches("#courseSelect")) return;
-      const list = byId("subjectList"), section = byId("subjectSection"); if (!list || !section) return;
-      const subs = courseSubjects[e.target.value];
-      list.innerHTML = "";
-      if (!subs) { section.style.display = "none"; return; }
-      section.style.display = "block";
-      subs.forEach(s => list.insertAdjacentHTML("beforeend",
-        `<div class="col-md-4"><label><input type="checkbox" name="subjects" value="${s}"> ${s}</label></div>`));
-    });
-
     /* ============ TOAST + SOUND ============ */
     function showSuccess(m) { byId("successToastText").innerText = m; playTone("success"); bootstrap.Toast.getOrCreateInstance(byId("successToast")).show(); }
     function showError(m)   { byId("errorText").innerText = m; playTone("error"); bootstrap.Toast.getOrCreateInstance(byId("errorToast")).show(); }
 
-    let audioCtx;
     function playTone(type) {
+      if (window.EduUI) { window.EduUI.playMessageSound(type === "error" ? "error" : (type === "success" ? "success" : "message")); return; }
       if (!soundEnabled) return;
       try {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -567,7 +661,6 @@
       } catch (e) {}
     }
 </script>
+<div th:replace="~{admin/security-modal :: changePasswordModal}"></div>
 </body>
 </html>
-
-Claude finished the response

@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${student.firstName + ' ' + student.lastName + ' · Complete Student Dossier | EduManage'}">Student Details</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-body-tertiary">
+<div th:fragment="studentDetailsRoot" id="studentDetailsRoot" class="sd-wrap py-3 px-2 px-md-3"
+     th:attr="data-student-id=${student.id},data-teacher-id=${teacherId},data-viewer-role=${viewerRole},data-back-url=${backUrl},data-edit-url=${editUrl}">
+    <style>
+        .sd-wrap {
+            --sd-bg: var(--surface, #ffffff);
+            --sd-bg2: var(--surface-2, var(--bg, #f8fafc));
+            --sd-border: var(--border, var(--line, #e2e8f0));
+            --sd-text: var(--text, #0f172a);
+            --sd-muted: var(--muted, #64748b);
+            --sd-primary: var(--primary, #4f46e5);
+            --sd-primary2: var(--primary-2, #7c3aed);
+            width: 100%;
+            color: var(--sd-text);
+        }
+        [data-bs-theme="dark"] .sd-wrap, body.dark-mode .sd-wrap {
+            --sd-bg: var(--surface, #121a2b);
+            --sd-bg2: var(--surface-2, #18223c);
+            --sd-border: var(--border, var(--line, #223050));
+            --sd-text: var(--text, #e7ebf7);
+            --sd-muted: var(--muted, #93a0bd);
+        }
+        .sd-hero {
+            background: linear-gradient(135deg, #1e1b4b 0%, #4f46e5 58%, #7c3aed 100%);
+            color: #fff;
+            border-radius: 22px;
+            padding: 24px 26px;
+            box-shadow: 0 18px 40px rgba(79, 70, 229, .24);
+            margin-bottom: 18px;
+        }
+        .sd-avatar {
+            width: 84px;
+            height: 84px;
+            border-radius: 22px;
+            object-fit: cover;
+            border: 3px solid rgba(255, 255, 255, .35);
+            background: rgba(255, 255, 255, .18);
+            display: grid;
+            place-items: center;
+            font-size: 1.9rem;
+            font-weight: 800;
+            color: #fff;
+            flex: none;
+        }
+        .sd-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 99px;
+            font-size: .78rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, .16);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .22);
+        }
+        .sd-card {
+            background: var(--sd-bg);
+            border: 1px solid var(--sd-border);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 6px 22px rgba(15, 23, 42, .05);
+            margin-bottom: 18px;
+        }
+        .sd-card-title {
+            font-size: 1rem;
+            font-weight: 800;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .sd-kpi {
+            background: var(--sd-bg);
+            border: 1px solid var(--sd-border);
+            border-radius: 16px;
+            padding: 16px;
+            height: 100%;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, .04);
+        }
+        .sd-kpi-lbl { font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--sd-muted); }
+        .sd-kpi-val { font-size: 1.65rem; font-weight: 800; line-height: 1.2; margin: 4px 0; }
+        .sd-kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+        .sd-kv { background: var(--sd-bg2); border: 1px solid var(--sd-border); border-radius: 12px; padding: 11px 14px; }
+        .sd-kv small { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--sd-muted); font-weight: 700; margin-bottom: 3px; }
+        .sd-kv span, .sd-kv a { font-weight: 600; font-size: .9rem; color: var(--sd-text); word-break: break-word; }
+        .sd-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .sd-tab { border: 1px solid var(--sd-border); background: var(--sd-bg); color: var(--sd-muted); border-radius: 99px; padding: 7px 16px; font-size: .84rem; font-weight: 700; cursor: pointer; transition: .15s; }
+        .sd-tab:hover { color: var(--sd-text); }
+        .sd-tab.active { background: linear-gradient(135deg, var(--sd-primary), var(--sd-primary2)); border-color: transparent; color: #fff; }
+        .sd-subj-chip { background: var(--sd-bg2); border: 1px solid var(--sd-border); border-radius: 14px; padding: 12px 14px; height: 100%; }
+        .sd-table th { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--sd-muted); background: var(--sd-bg2); border-color: var(--sd-border); white-space: nowrap; }
+        .sd-table td { border-color: var(--sd-border); vertical-align: middle; font-size: .87rem; color: var(--sd-text); background: transparent; }
+        @media print {
+            .sd-no-print { display: none !important; }
+            .sd-hero { background: #1e293b !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+
+    <!-- HERO IDENTITY CARD -->
+    <div class="sd-hero">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <img th:if="${student.photoUrl != null and !#strings.isEmpty(student.photoUrl)}"
+                     th:src="${student.photoUrl}" class="sd-avatar" alt="Student Photo"
+                     onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
+                <div class="sd-avatar"
+                     th:style="${student.photoUrl != null and !#strings.isEmpty(student.photoUrl)} ? 'display:none' : ''"
+                     th:text="${(#strings.isEmpty(student.firstName) ? 'S' : #strings.substring(student.firstName,0,1).toUpperCase()) + (#strings.isEmpty(student.lastName) ? '' : #strings.substring(student.lastName,0,1).toUpperCase())}">ST</div>
+
+                <div>
+                    <div class="small text-uppercase fw-semibold opacity-75 mb-1">Complete 360° Student Dossier</div>
+                    <h2 class="fw-bold mb-2" th:text="${student.fullName}">Student Full Name</h2>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="sd-pill"><i class="bi bi-person-badge"></i> <span th:text="${student.studentId}">STU001</span></span>
+                        <span class="sd-pill"><i class="bi bi-diagram-3"></i> Class: <span th:text="${student.classSectionLabel}">Class</span></span>
+                        <span class="sd-pill" th:if="${classTeacher != null}">
+                            <i class="bi bi-person-workspace"></i> Class Teacher: <span th:text="${classTeacher.firstName + ' ' + classTeacher.lastName}">Teacher</span>
+                        </span>
+                        <span class="sd-pill" th:classappend="${student.status != null and student.status.name() == 'ACTIVE'} ? ' bg-success bg-opacity-50' : ' bg-danger bg-opacity-50'">
+                            <i class="bi bi-circle-fill" style="font-size:8px"></i>
+                            <span th:text="${student.status != null ? student.status.name() : 'ACTIVE'}">ACTIVE</span>
+                        </span>
+                        <span th:if="${below75Warning}" class="badge bg-danger rounded-pill d-inline-flex align-items-center px-3 py-2">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> Low Attendance Alert (&lt;75%)
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 sd-no-print">
+                <button type="button" class="btn btn-outline-light rounded-pill px-3" onclick="sdGoBack()">
+                    <i class="bi bi-arrow-left me-1"></i> Back
+                </button>
+                <button type="button" class="btn btn-warning fw-bold rounded-pill px-3" onclick="sdOpenEdit()">
+                    <i class="bi bi-pencil-square me-1"></i> Edit Student
+                </button>
+                <button th:if="${viewerRole == 'ADMIN'}" type="button" class="btn btn-info fw-bold text-dark rounded-pill px-3" onclick="sdOpenCertificates()">
+                    <i class="bi bi-award-fill me-1"></i> Issue TC / CC
+                </button>
+                <button th:if="${viewerRole == 'ADMIN' or viewerRole == 'TEACHER'}" type="button" class="btn btn-success fw-bold rounded-pill px-3" onclick="sdOpenMarksheet()">
+                    <i class="bi bi-file-earmark-spreadsheet-fill me-1"></i> Marksheet
+                </button>
+                <button type="button" class="btn btn-light rounded-pill px-3 fw-semibold" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i> Print
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP KPI METRICS -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="sd-kpi">
+                <div class="sd-kpi-lbl">Attendance</div>
+                <div class="sd-kpi-val" th:classappend="${below75Warning} ? ' text-danger' : ' text-success'"
+                     th:text="${attendancePercent + '%'}">0%</div>
+                <div class="small text-muted" th:text="${presentCount + 'P · ' + absentCount + 'A · ' + lateCount + 'L'}">0P · 0A · 0L</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="sd-kpi">
+                <div class="sd-kpi-lbl">Assignments</div>
+                <div class="sd-kpi-val text-primary" th:text="${submittedAssignments + ' / ' + totalAssignments}">0 / 0</div>
+                <div class="small text-muted" th:text="${pendingAssignments + ' pending · ' + gradedAssignments + ' graded'}">0 pending</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="sd-kpi">
+                <div class="sd-kpi-lbl">Graded Average</div>
+                <div class="sd-kpi-val text-info" th:text="${maxMarksSum > 0 ? (avgAssignmentPct + '%') : '—'}">—</div>
+                <div class="small text-muted" th:text="${maxMarksSum > 0 ? (#numbers.formatDecimal(marksObtainedSum, 1, 1) + ' / ' + #numbers.formatDecimal(maxMarksSum, 1, 1) + ' marks') : 'Not graded yet'}"></div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="sd-kpi">
+                <div class="sd-kpi-lbl">Class Subjects</div>
+                <div class="sd-kpi-val" th:text="${#lists.size(subjectCards)}">0</div>
+                <div class="small text-muted" th:text="${student.classSectionLabel}">Assigned</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="sd-kpi">
+                <div class="sd-kpi-lbl">Talent &amp; Library</div>
+                <div class="sd-kpi-val" th:text="${#lists.size(talentPosts) + ' / ' + #lists.size(libraryResources)}">0 / 0</div>
+                <div class="small text-muted">Posts · Books available</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="sd-kpi">
+                <div class="sd-kpi-lbl">Fees / Performance</div>
+                <div class="sd-kpi-val" th:classappend="${(student.pendingPay != null and student.pendingPay > 0)} ? ' text-warning' : ' text-success'"
+                     th:text="${student.pendingPay != null ? ('₹' + student.pendingPay) : '₹0'}">₹0</div>
+                <div class="small text-muted">
+                    Pending · Grade <b th:text="${student.performanceGrade != null and !#strings.isEmpty(student.performanceGrade) ? student.performanceGrade : 'N/A'}">N/A</b>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION FILTER TABS -->
+    <div class="sd-tabs sd-no-print" id="sdTabBar">
+        <button type="button" class="sd-tab active" onclick="sdSwitchSection('ALL', this)"><i class="bi bi-grid-1x2 me-1"></i> Everything (All Info)</button>
+        <button type="button" class="sd-tab" onclick="sdSwitchSection('PERSONAL', this)"><i class="bi bi-person-vcard me-1"></i> Personal, Contact &amp; Class</button>
+        <button type="button" class="sd-tab" onclick="sdSwitchSection('ATTENDANCE', this)"><i class="bi bi-calendar-check me-1"></i> Attendance &amp; Calendar</button>
+        <button type="button" class="sd-tab" onclick="sdSwitchSection('ASSIGNMENTS', this)"><i class="bi bi-journal-check me-1"></i> Assignments &amp; Grades</button>
+        <button type="button" class="sd-tab" onclick="sdSwitchSection('CAMPUS', this)"><i class="bi bi-stars me-1"></i> Talent &amp; Library</button>
+    </div>
+
+    <!-- ==================== 1. PERSONAL, CONTACT, FACULTY, FEES & SUBJECTS ==================== -->
+    <div class="sd-section" data-sd-sec="PERSONAL">
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="sd-card h-100">
+                    <div class="sd-card-title">
+                        <span><i class="bi bi-person-vcard text-primary me-2"></i>Personal, Contact &amp; Admission Profile</span>
+                        <span class="badge bg-primary-subtle text-primary-emphasis" th:text="${'DB #' + student.id}">#1</span>
+                    </div>
+                    <div class="sd-kv-grid">
+                        <div class="sd-kv"><small>Full Name</small><span th:text="${student.fullName}">—</span></div>
+                        <div class="sd-kv"><small>Father's Name</small><span th:text="${student.fatherName != null and !#strings.isEmpty(student.fatherName) ? student.fatherName : 'Not specified'}">—</span></div>
+                        <div class="sd-kv"><small>Mother's Name</small><span th:text="${student.motherName != null and !#strings.isEmpty(student.motherName) ? student.motherName : 'Not specified'}">—</span></div>
+                        <div class="sd-kv"><small>Student ID (Login ID)</small><span th:text="${student.studentId}">—</span></div>
+                        <div class="sd-kv"><small>Gender</small><span th:text="${student.gender != null and !#strings.isEmpty(student.gender) ? student.gender : 'Not specified'}">—</span></div>
+                        <div class="sd-kv"><small>Date of Birth &amp; Age</small>
+                            <span th:text="${student.dateOfBirth != null ? (student.dateOfBirth + (studentAge != null ? ' (' + studentAge + ' yrs)' : '')) : 'Not specified'}">—</span>
+                        </div>
+                        <div class="sd-kv"><small>Email Address</small>
+                            <a th:if="${student.email != null}" th:href="${'mailto:' + student.email}" th:text="${student.email}">email</a>
+                            <span th:if="${student.email == null}">—</span>
+                        </div>
+                        <div class="sd-kv"><small>Phone Number</small>
+                            <a th:if="${student.phone != null}" th:href="${'tel:' + student.phone}" th:text="${student.phone}">phone</a>
+                            <span th:if="${student.phone == null}">—</span>
+                        </div>
+                        <div class="sd-kv"><small>Admission Date</small><span th:text="${student.admissionDate != null ? student.admissionDate : 'Not recorded'}">—</span></div>
+                        <div class="sd-kv"><small>Performance Grade</small><span th:text="${student.performanceGrade != null and !#strings.isEmpty(student.performanceGrade) ? student.performanceGrade : 'Pending evaluation'}">—</span></div>
+                        <div class="sd-kv" style="grid-column: 1 / -1;"><small>Residential Address</small>
+                            <span th:text="${student.address != null and !#strings.isEmpty(student.address) ? student.address : 'Not provided'}">—</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="sd-card h-100">
+                    <div class="sd-card-title">
+                        <span><i class="bi bi-diagram-3 text-success me-2"></i>Class, Faculty &amp; Fee Ledger</span>
+                    </div>
+                    <div class="sd-kv-grid" style="grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));">
+                        <div class="sd-kv"><small>Class &amp; Section</small><span th:text="${student.classSectionLabel}">—</span></div>
+                        <div class="sd-kv"><small>Class Code</small><span th:text="${schoolClass != null and schoolClass.classCode != null ? schoolClass.classCode : '—'}">—</span></div>
+                        <div class="sd-kv"><small>Class Teacher</small>
+                            <span th:if="${classTeacher != null}" th:text="${classTeacher.firstName + ' ' + classTeacher.lastName + ' (' + classTeacher.teacherId + ')'}">Teacher</span>
+                            <span th:if="${classTeacher == null}" class="text-muted">Unassigned</span>
+                        </div>
+                        <div class="sd-kv"><small>Mentor / Assigned Teacher</small>
+                            <span th:if="${mentorTeacher != null}" th:text="${mentorTeacher.firstName + ' ' + mentorTeacher.lastName + ' (' + mentorTeacher.teacherId + ')'}">Teacher</span>
+                            <span th:if="${mentorTeacher == null}" class="text-muted">Admin Managed</span>
+                        </div>
+                        <div class="sd-kv"><small>Total Fee / Expenses</small><span th:text="${'₹' + (student.totalExpenses != null ? student.totalExpenses : 0)}">₹0</span></div>
+                        <div class="sd-kv"><small>Fees Paid</small><span class="text-success" th:text="${'₹' + (student.payed != null ? student.payed : 0)}">₹0</span></div>
+                        <div class="sd-kv"><small>Pending Balance</small><span th:classappend="${(student.pendingPay != null and student.pendingPay > 0)} ? 'text-danger' : 'text-success'" th:text="${'₹' + (student.pendingPay != null ? student.pendingPay : 0)}">₹0</span></div>
+                        <div class="sd-kv"><small>Account Role &amp; Status</small>
+                            <span th:text="${(student.role != null ? student.role.name() : 'STUDENT') + ' · ' + (student.status != null ? student.status.name() : 'ACTIVE')}">STUDENT · ACTIVE</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sd-card mt-3">
+            <div class="sd-card-title">
+                <span><i class="bi bi-book-half text-indigo me-2"></i>Inherited Class Subjects &amp; Curriculum</span>
+                <span class="badge bg-secondary-subtle text-secondary-emphasis" th:text="${#lists.size(subjectCards) + ' subject(s)'}">0 subjects</span>
+            </div>
+            <div th:if="${#lists.isEmpty(subjectCards)}" class="text-muted small py-2">No subjects mapped to this student's class yet.</div>
+            <div class="row g-2" th:if="${!#lists.isEmpty(subjectCards)}">
+                <div class="col-sm-6 col-md-4 col-lg-3" th:each="sc : ${subjectCards}">
+                    <div class="sd-subj-chip">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                            <b class="small" th:text="${sc.name}">Subject</b>
+                            <span th:if="${!#strings.isEmpty(sc.code)}" class="badge bg-primary-subtle text-primary-emphasis" th:text="${sc.code}">CODE</span>
+                        </div>
+                        <div class="small text-muted" th:text="${!#strings.isEmpty(sc.description) ? sc.description : 'Mapped via Class Curriculum'}">desc</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. ATTENDANCE ANALYTICS, CALENDAR & COMPLETE LOG ==================== -->
+    <div class="sd-section" data-sd-sec="ATTENDANCE">
+        <div class="row g-3">
+            <div class="col-lg-5">
+                <div class="sd-card h-100">
+                    <div class="sd-card-title">
+                        <span><i class="bi bi-calendar3 text-primary me-2"></i>Monthly Attendance Calendar</span>
+                        <div class="btn-group btn-group-sm sd-no-print">
+                            <button type="button" class="btn btn-outline-secondary" onclick="sdShiftMonth(-1)"><i class="bi bi-chevron-left"></i></button>
+                            <button type="button" class="btn btn-outline-secondary fw-semibold" id="sdCalLabel" disabled style="min-width:110px;opacity:1;">Month</button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="sdShiftMonth(1)"><i class="bi bi-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 small mb-2">
+                        <span><span class="badge bg-success">&nbsp;</span> Present</span>
+                        <span><span class="badge bg-warning text-dark">&nbsp;</span> Late / Mixed</span>
+                        <span><span class="badge bg-danger">&nbsp;</span> Absent</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;" class="small fw-semibold mb-1 text-muted">
+                        <div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div><div>S</div>
+                    </div>
+                    <div id="sdCalGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;"></div>
+                    <div id="sdCalDetail" class="small text-muted mt-2">Click any highlighted date to inspect period status.</div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="sd-card h-100">
+                    <div class="sd-card-title">
+                        <span><i class="bi bi-bar-chart-line text-success me-2"></i>Subject-Wise Attendance Summary</span>
+                        <span class="badge" th:classappend="${below75Warning} ? ' bg-danger' : ' bg-success'" th:text="${'Overall: ' + attendancePercent + '%'}">0%</span>
+                    </div>
+                    <div th:if="${#lists.isEmpty(subjectAttendance)}" class="text-muted small py-3 text-center">No attendance periods recorded for this student yet.</div>
+                    <div class="table-responsive" th:if="${!#lists.isEmpty(subjectAttendance)}">
+                        <table class="table table-sm sd-table mb-0">
+                            <thead><tr><th>Subject</th><th class="text-center">Total</th><th class="text-center">Present</th><th class="text-center">Late</th><th class="text-center">Absent</th><th style="min-width:130px;">Rate</th></tr></thead>
+                            <tbody>
+                            <tr th:each="sa : ${subjectAttendance}">
+                                <td class="fw-semibold" th:text="${sa.subjectName}">Subject</td>
+                                <td class="text-center" th:text="${sa.total}">0</td>
+                                <td class="text-center text-success fw-bold" th:text="${sa.present}">0</td>
+                                <td class="text-center text-warning fw-bold" th:text="${sa.late}">0</td>
+                                <td class="text-center text-danger fw-bold" th:text="${sa.absent}">0</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress flex-grow-1" style="height:7px;">
+                                            <div class="progress-bar" th:classappend="${sa.percent < 75} ? ' bg-danger' : ' bg-success'" th:style="${'width:' + sa.percent + '%'}"></div>
+                                        </div>
+                                        <b class="small" th:text="${sa.percent + '%'}">0%</b>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sd-card mt-3">
+            <div class="sd-card-title">
+                <span><i class="bi bi-list-check text-primary me-2"></i>Complete Period-by-Period Attendance Log</span>
+                <div class="d-flex gap-2 align-items-center sd-no-print">
+                    <select id="sdAttFilter" class="form-select form-select-sm" style="width:auto;" onchange="sdFilterAttRows()">
+                        <option value="ALL">All Statuses</option>
+                        <option value="PRESENT">Present Only</option>
+                        <option value="LATE">Late Only</option>
+                        <option value="ABSENT">Absent Only</option>
+                    </select>
+                </div>
+            </div>
+            <div th:if="${#lists.isEmpty(attendanceLogs)}" class="text-muted small py-3 text-center">No detailed attendance entries recorded yet.</div>
+            <div class="table-responsive" th:if="${!#lists.isEmpty(attendanceLogs)}" style="max-height:360px;overflow-y:auto;">
+                <table class="table table-hover table-sm sd-table mb-0" id="sdAttTable">
+                    <thead><tr><th>Date</th><th>Period</th><th>Class</th><th>Subject</th><th>Status</th><th>Marked By</th><th>Lock</th></tr></thead>
+                    <tbody>
+                    <tr th:each="log : ${attendanceLogs}" th:attr="data-att-status=${log.status}">
+                        <td class="fw-semibold" th:text="${log.date}">2026-12-12</td>
+                        <td><span class="badge bg-secondary-subtle text-secondary-emphasis" th:text="${'P' + log.periodNo}">P1</span></td>
+                        <td th:text="${log.classLabel}">Class</td>
+                        <td th:text="${log.subjectName}">Subject</td>
+                        <td>
+                            <span class="badge" th:classappend="${log.status == 'PRESENT'} ? ' bg-success' : (${log.status == 'ABSENT'} ? ' bg-danger' : ' bg-warning text-dark')" th:text="${log.status}">PRESENT</span>
+                        </td>
+                        <td th:text="${log.markedBy}">Staff</td>
+                        <td><i class="bi" th:classappend="${log.locked} ? ' bi-lock-fill text-muted' : ' bi-unlock text-success'"></i></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. ASSIGNMENTS, SUBMISSIONS, MARKS & FEEDBACK ==================== -->
+    <div class="sd-section" data-sd-sec="ASSIGNMENTS">
+        <div class="sd-card">
+            <div class="sd-card-title">
+                <span><i class="bi bi-journal-check text-primary me-2"></i>All Assignments, Submissions &amp; Grades</span>
+                <div class="d-flex gap-2 sd-no-print">
+                    <select id="sdAssignFilter" class="form-select form-select-sm" style="width:auto;" onchange="sdFilterAssignRows()">
+                        <option value="ALL">All Statuses</option>
+                        <option value="GRADED">Graded</option>
+                        <option value="SUBMITTED">Submitted (Awaiting Grade)</option>
+                        <option value="PENDING">Pending</option>
+                    </select>
+                </div>
+            </div>
+            <div th:if="${#lists.isEmpty(assignments)}" class="text-muted small py-3 text-center">No assignments have been assigned to this student yet.</div>
+            <div class="table-responsive" th:if="${!#lists.isEmpty(assignments)}">
+                <table class="table table-hover table-sm sd-table mb-0" id="sdAssignTable">
+                    <thead>
+                    <tr>
+                        <th>Assignment</th>
+                        <th>Subject / Class</th>
+                        <th>Dates</th>
+                        <th>Status</th>
+                        <th>Submission Work / File</th>
+                        <th>Marks &amp; Grade</th>
+                        <th>Teacher Feedback</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="a : ${assignments}" th:attr="data-as-status=${a['status']}">
+                        <td>
+                            <div class="fw-bold" th:text="${a['title']}">Title</div>
+                            <div class="small text-muted" th:if="${a['description'] != null and !#strings.isEmpty(a['description'])}" th:text="${#strings.abbreviate(a['description'], 80)}">desc</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-info-subtle text-info-emphasis" th:text="${a['subject']}">Subject</span>
+                            <div class="small text-muted mt-1" th:text="${a['className']}">Class</div>
+                        </td>
+                        <td class="small">
+                            <div>Issued: <b th:text="${a['issueDate'] != null ? a['issueDate'] : '—'}">—</b></div>
+                            <div>Due: <b th:text="${a['dueDate'] != null ? a['dueDate'] : '—'}">—</b></div>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${a['status'] == 'GRADED'} ? ' bg-success' : (${a['status'] == 'SUBMITTED'} ? ' bg-primary' : ' bg-warning text-dark')"
+                                  th:text="${a['status']}">PENDING</span>
+                            <div class="small text-muted mt-1" th:if="${a['submittedAt'] != null and !#strings.isEmpty(a['submittedAt'])}" th:text="${#strings.substring(a['submittedAt'],0,10)}"></div>
+                        </td>
+                        <td class="small" style="max-width:240px;">
+                            <div th:if="${a['submissionText'] != null and !#strings.isEmpty(a['submissionText'])}" th:text="${#strings.abbreviate(a['submissionText'], 70)}">text</div>
+                            <div th:if="${a['submissionUrl'] != null and !#strings.isEmpty(a['submissionUrl'])}" class="mt-1">
+                                <a th:href="${a['submissionUrl']}" target="_blank" rel="noopener noreferrer" class="text-decoration-none"><i class="bi bi-link-45deg"></i> External Link</a>
+                            </div>
+                            <div th:if="${a['fileDownloadUrl'] != null and !#strings.isEmpty(a['fileDownloadUrl'])}" class="mt-1">
+                                <a th:href="${a['fileDownloadUrl']}" target="_blank" class="badge bg-light text-primary border text-decoration-none">
+                                    <i class="bi bi-file-earmark-arrow-down me-1"></i><span th:text="${a['fileName'] != null ? a['fileName'] : 'Attachment'}">File</span>
+                                </a>
+                            </div>
+                            <span th:if="${(a['submissionText'] == null or #strings.isEmpty(a['submissionText'])) and (a['submissionUrl'] == null or #strings.isEmpty(a['submissionUrl'])) and (a['fileDownloadUrl'] == null or #strings.isEmpty(a['fileDownloadUrl']))}" class="text-muted">Not uploaded</span>
+                        </td>
+                        <td>
+                            <div th:if="${a['marksObtained'] != null}">
+                                <b th:text="${a['marksObtained'] + ' / ' + a['maxMarks']}">0 / 100</b>
+                                <span th:if="${a['grade'] != null and !#strings.isEmpty(a['grade'])}" class="badge bg-success-subtle text-success-emphasis ms-1" th:text="${a['grade']}">A</span>
+                            </div>
+                            <span th:if="${a['marksObtained'] == null}" class="text-muted" th:text="${'Max: ' + a['maxMarks']}">Max: 100</span>
+                        </td>
+                        <td class="small" style="max-width:220px;">
+                            <div th:if="${a['feedback'] != null and !#strings.isEmpty(a['feedback'])}" th:text="${a['feedback']}">Good job</div>
+                            <div class="text-muted" th:if="${a['gradedBy'] != null and !#strings.isEmpty(a['gradedBy'])}" style="font-size:11px;" th:text="${'By ' + a['gradedBy']}"></div>
+                            <span th:if="${a['feedback'] == null or #strings.isEmpty(a['feedback'])}" class="text-muted">—</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. UDAAN TALENT SHOWCASE & E-LIBRARY ==================== -->
+    <div class="sd-section" data-sd-sec="CAMPUS">
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="sd-card h-100">
+                    <div class="sd-card-title">
+                        <span><i class="bi bi-stars text-danger me-2"></i>Udaan Talent Posts</span>
+                        <span class="badge bg-danger-subtle text-danger-emphasis" th:text="${#lists.size(talentPosts)}">0</span>
+                    </div>
+                    <div th:if="${#lists.isEmpty(talentPosts)}" class="text-muted small py-3 text-center">No Talent Showcase posts published by this student yet.</div>
+                    <div class="list-group list-group-flush" th:if="${!#lists.isEmpty(talentPosts)}">
+                        <div class="list-group-item px-0 bg-transparent" th:each="tp : ${talentPosts}" style="border-color:var(--sd-border);">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <b class="small" th:text="${tp.title}">Title</b>
+                                <span class="badge bg-info-subtle text-info-emphasis" th:text="${tp.category}">CAT</span>
+                            </div>
+                            <div class="small text-muted mt-1" th:text="${#strings.abbreviate(tp.description, 100)}">desc</div>
+                            <div class="small text-muted mt-1 d-flex gap-3">
+                                <span><i class="bi bi-heart-fill text-danger me-1"></i><b th:text="${tp.likesCount}">0</b> likes</span>
+                                <span><i class="bi bi-chat-dots me-1"></i><b th:text="${tp.commentCount}">0</b> comments</span>
+                                <span th:text="${tp.createdAt}">date</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="sd-card h-100">
+                    <div class="sd-card-title">
+                        <span><i class="bi bi-journal-bookmark-fill text-success me-2"></i>Class E-Library Resources</span>
+                        <span class="badge bg-success-subtle text-success-emphasis" th:text="${#lists.size(libraryResources)}">0</span>
+                    </div>
+                    <div th:if="${#lists.isEmpty(libraryResources)}" class="text-muted small py-3 text-center">No library PDFs assigned to this class yet.</div>
+                    <div class="list-group list-group-flush" th:if="${!#lists.isEmpty(libraryResources)}">
+                        <div class="list-group-item px-0 bg-transparent" th:each="lr : ${libraryResources}" style="border-color:var(--sd-border);">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <b class="small" th:text="${lr.title}">Book</b>
+                                    <div class="small text-muted" th:text="${lr.subject + ' · ' + lr.className}">Subj</div>
+                                </div>
+                                <div class="d-flex gap-1 flex-shrink-0 sd-no-print">
+                                    <a th:href="${lr.viewUrl}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" title="View PDF"><i class="bi bi-eye"></i></a>
+                                    <a th:href="${lr.downloadUrl}" class="btn btn-sm btn-outline-success py-0 px-2" title="Download PDF"><i class="bi bi-download"></i></a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const root = document.getElementById('studentDetailsRoot');
+            if (!root) return;
+            const sid = root.dataset.studentId;
+            const tid = root.dataset.teacherId;
+            const role = root.dataset.viewerRole;
+            const backUrl = root.dataset.backUrl || '/admin/students/list';
+            const editUrl = root.dataset.editUrl || ('/admin/students/edit/' + sid);
+
+            window.sdGoBack = function () {
+                if (role === 'TEACHER' && typeof window.closeTeacherEmbeddedModule === 'function') {
+                    window.closeTeacherEmbeddedModule();
+                } else if (role === 'ADMIN' && typeof window.loadPage === 'function') {
+                    window.loadPage(backUrl, document.querySelector('[data-tooltip=Students]'));
+                } else {
+                    window.location.href = backUrl;
+                }
+            };
+
+            window.sdOpenEdit = function () {
+                if (role === 'TEACHER' && typeof window.loadEditStudent === 'function') {
+                    window.loadEditStudent(tid, sid);
+                } else if (role === 'ADMIN' && typeof window.loadPage === 'function') {
+                    window.loadPage(editUrl, document.querySelector('[data-tooltip=Students]'));
+                } else {
+                    window.location.href = editUrl;
+                }
+            };
+
+            window.sdOpenCertificates = function () {
+                const certFrag = '/admin/certificates/fragment?studentId=' + encodeURIComponent(sid);
+                if (typeof window.loadPage === 'function') {
+                    window.loadPage(certFrag, document.querySelector('[data-tooltip="Certificates"]'));
+                } else {
+                    window.location.href = '/admin/certificates?studentId=' + encodeURIComponent(sid);
+                }
+            };
+
+            window.sdOpenMarksheet = function () {
+                const msFrag = '/marksheets/fragment?studentId=' + encodeURIComponent(sid);
+                if (role === 'TEACHER' && typeof window.openTeacherModule === 'function') {
+                    window.openTeacherModule(msFrag, 'marksheet');
+                } else if (typeof window.loadPage === 'function') {
+                    window.loadPage(msFrag, document.querySelector('[data-tooltip="Marksheet Studio"]'));
+                } else {
+                    window.location.href = '/marksheets?studentId=' + encodeURIComponent(sid);
+                }
+            };
+
+            window.sdSwitchSection = function (sec, btn) {
+                root.querySelectorAll('#sdTabBar .sd-tab').forEach(b => b.classList.toggle('active', b === btn));
+                root.querySelectorAll('.sd-section').forEach(el => {
+                    const show = (sec === 'ALL' || el.dataset.sdSec === sec);
+                    el.classList.toggle('d-none', !show);
+                });
+            };
+
+            window.sdFilterAttRows = function () {
+                const val = document.getElementById('sdAttFilter')?.value || 'ALL';
+                root.querySelectorAll('#sdAttTable tbody tr').forEach(tr => {
+                    tr.style.display = (val === 'ALL' || tr.dataset.attStatus === val) ? '' : 'none';
+                });
+            };
+
+            window.sdFilterAssignRows = function () {
+                const val = document.getElementById('sdAssignFilter')?.value || 'ALL';
+                root.querySelectorAll('#sdAssignTable tbody tr').forEach(tr => {
+                    tr.style.display = (val === 'ALL' || tr.dataset.asStatus === val) ? '' : 'none';
+                });
+            };
+
+            let calYear = new Date().getFullYear();
+            let calMonth = new Date().getMonth() + 1;
+            let calDays = {};
+
+            window.sdShiftMonth = function (delta) {
+                calMonth += delta;
+                if (calMonth < 1) { calMonth = 12; calYear--; }
+                if (calMonth > 12) { calMonth = 1; calYear++; }
+                loadDossierCalendar();
+            };
+
+            window.sdPickDay = function (dateStr) {
+                const d = calDays[dateStr];
+                const box = document.getElementById('sdCalDetail');
+                if (!box || !d) return;
+                const ps = d.periods || [];
+                if (!ps.length) {
+                    box.textContent = dateStr + ': No attendance marked on this date.';
+                    return;
+                }
+                box.innerHTML = '<b>' + dateStr + '</b>: ' + ps.map(p =>
+                    `<span class="badge me-1 ${p.status === 'PRESENT' ? 'bg-success' : (p.status === 'ABSENT' ? 'bg-danger' : 'bg-warning text-dark')}">${p.subjectName || p.className || ''} P${p.periodNo}: ${p.status}</span>`
+                ).join('');
+            };
+
+            async function loadDossierCalendar() {
+                const grid = document.getElementById('sdCalGrid');
+                const lbl = document.getElementById('sdCalLabel');
+                if (!grid || !sid) return;
+                try {
+                    const res = await fetch(`/api/attendance/student/${encodeURIComponent(sid)}/calendar?year=${calYear}&month=${calMonth}`, { credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (lbl) lbl.textContent = (data.monthName || '') + ' ' + (data.year || calYear);
+                    const firstDow = Number(data.firstDayOfWeek || 1);
+                    let html = '';
+                    for (let i = 1; i < firstDow; i++) html += '<div></div>';
+                    calDays = {};
+                    (data.days || []).forEach(d => {
+                        calDays[d.date] = d;
+                        const st = d.dayStatus || 'NONE';
+                        let stStyle = 'border:1px solid var(--sd-border);background:transparent;';
+                        let badge = '';
+                        if (st === 'PRESENT') { stStyle = 'border:1.5px solid #10b981;background:rgba(16,185,129,.14);color:#059669;font-weight:700;'; badge = 'P'; }
+                        else if (st === 'ABSENT') { stStyle = 'border:1.5px solid #ef4444;background:rgba(239,68,68,.14);color:#dc2626;font-weight:700;'; badge = 'A'; }
+                        else if (st === 'LATE' || st === 'MIXED') { stStyle = 'border:1.5px solid #f59e0b;background:rgba(245,158,11,.16);color:#b45309;font-weight:700;'; badge = st === 'LATE' ? 'L' : 'M'; }
+                        html += `<button type="button" onclick="sdPickDay('${d.date}')" style="${stStyle}border-radius:8px;padding:4px 2px;font-size:11px;min-height:36px;">
+                            <div>${Number(d.day)}</div>${badge ? `<div style="font-size:9px;">${badge}</div>` : ''}</button>`;
+                    });
+                    grid.innerHTML = html;
+                } catch (e) {}
+            }
+            loadDossierCalendar();
+        })();
+    </script>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

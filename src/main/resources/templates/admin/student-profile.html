@@ -23,7 +23,9 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="/css/edumanage-ui.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="/js/edumanage-ui.js"></script>
 
     <style>
         /* ===================== DESIGN TOKENS ===================== */
@@ -259,16 +261,22 @@
         }
         @media (max-width: 575.98px) {
             .page-sub { display: none; }
-            .profile-card { padding: 20px; }
-            .hero-left { flex-direction: column; align-items: flex-start; }
-            .assign-card { flex-wrap: wrap; }
+            .main-content { padding: 0 12px 92px; }
+            .topbar { margin: 0 -12px 14px; padding: 10px 12px; gap: 8px; }
+            .profile-card { padding: 16px; border-radius: 16px; }
+            .hero-left { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .assign-card { flex-wrap: wrap; padding: 14px; }
             .assign-side { width: 100%; justify-content: space-between; }
-            .search-box input { width: 100%; }
+            .search-box input { width: 100%; font-size: 16px; }
             .section-head, .toolbar-actions { width: 100%; }
             .search-box { flex: 1; }
             .opt, .answer-box { margin-left: 0; }
-            .answer-box { width: 100%; }
-            .stat-value { font-size: 26px; }
+            .answer-box { width: 100%; font-size: 16px; }
+            .q-card { padding: 14px; border-radius: 14px; }
+            .task-head { padding: 16px; border-radius: 14px; position: static; }
+            .submit-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+            .submit-bar .btn-em { width: 100%; justify-content: center; }
+            .stat-value { font-size: 24px; }
             .status-pill #sessionStatusText { display: none; }
             .status-pill { padding: 0 10px; }
         }
@@ -292,24 +300,36 @@
         </div>
 
         <nav class="sidebar-nav">
-            <a th:href="@{'/student/dashboard/' + ${student.id}}" class="menu-item active" id="navDashboard" data-nav="dashboard" data-tooltip="Dashboard" aria-current="page">
+            <a th:href="@{'/student/dashboard/' + ${student.id}}" onclick="return closeStudentEmbeddedModule(event)" class="menu-item active" id="navDashboard" data-nav="dashboard" data-tooltip="Dashboard" aria-current="page">
                 <i class="bi bi-grid" aria-hidden="true"></i> <span class="menu-label">Dashboard</span>
             </a>
 
-            <a href="javascript:void(0)" onclick="handleSidebarAssignmentClick()" class="menu-item" id="navAssignments" data-nav="assignments" data-tooltip="Assignments">
+            <a href="javascript:void(0)" onclick="closeStudentEmbeddedModule();handleSidebarAssignmentClick()" class="menu-item" id="navAssignments" data-nav="assignments" data-tooltip="Assignments">
                 <i class="bi bi-journal-text" aria-hidden="true"></i> <span class="menu-label">Assignments</span>
                 <span class="nav-count" id="navPendingCount" hidden>0</span>
             </a>
 
-            <a th:href="@{'/student/attendance/' + ${student.id}}" class="menu-item" data-nav="attendance" data-tooltip="Attendance">
+            <a th:href="@{'/student/attendance/' + ${student.id}}" onclick="return closeStudentEmbeddedModule(event, 'attendanceCalendarSection')" class="menu-item" data-nav="attendance" data-tooltip="Attendance">
                 <i class="bi bi-calendar-check" aria-hidden="true"></i> <span class="menu-label">Attendance</span>
             </a>
 
-            <a th:href="@{'/student/dashboard/' + ${student.id}}" onclick="scrollToProfile(event)" class="menu-item" id="navProfile" data-nav="profile" data-tooltip="Profile">
+            <a href="javascript:void(0)" onclick="openStudentModule('/talent/fragment', 'talent')" class="menu-item" data-nav="talent" data-tooltip="Talent Showcase">
+                <i class="bi bi-stars" aria-hidden="true"></i> <span class="menu-label">Talent Showcase</span>
+            </a>
+
+            <a href="javascript:void(0)" onclick="openStudentModule('/library/fragment', 'library')" class="menu-item" data-nav="library" data-tooltip="Digital Library">
+                <i class="bi bi-journal-richtext" aria-hidden="true"></i> <span class="menu-label">Digital Library</span>
+            </a>
+
+            <a href="javascript:void(0)" onclick="openStudentModule('/leaves/fragment', 'leaves')" class="menu-item" data-nav="leaves" data-tooltip="Leave Requests">
+                <i class="bi bi-envelope-paper" aria-hidden="true"></i> <span class="menu-label">Leave Requests</span>
+            </a>
+
+            <a th:href="@{'/student/dashboard/' + ${student.id}}" onclick="closeStudentEmbeddedModule();scrollToProfile(event)" class="menu-item" id="navProfile" data-nav="profile" data-tooltip="Profile">
                 <i class="bi bi-person" aria-hidden="true"></i> <span class="menu-label">Profile</span>
             </a>
 
-            <a href="javascript:void(0)" onclick="toggleStudentNotifications()" class="menu-item" id="navNotifications" data-nav="notifications" data-tooltip="Notifications">
+            <a href="javascript:void(0)" onclick="closeStudentEmbeddedModule();toggleStudentNotifications()" class="menu-item" id="navNotifications" data-nav="notifications" data-tooltip="Notifications">
                 <i class="bi bi-bell" aria-hidden="true"></i> <span class="menu-label">Notifications</span>
                 <span id="sidebarNotificationBadge" class="badge bg-danger rounded-pill d-none ms-auto">0</span>
             </a>
@@ -350,6 +370,8 @@
                 <span id="sessionStatus" class="status-pill is-online" role="status" aria-live="polite">
                     <span class="dot"></span><span id="sessionStatusText">Live</span>
                 </span>
+                <button type="button" class="icon-btn" id="changePasswordTriggerBtn" onclick="window.EduSecurity && window.EduSecurity.openChangePasswordModal()" title="Account Security &amp; Change Password" aria-label="Change Password"><i class="bi bi-shield-lock" aria-hidden="true"></i></button>
+                <button type="button" class="icon-btn" onclick="toggleStudentSound()" id="soundToggleBtn" title="Sound on / off" aria-label="Toggle sound"><i class="bi bi-volume-up-fill" id="soundIcon"></i></button>
                 <button type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Switch theme"><i class="bi bi-moon-stars theme-icon" aria-hidden="true"></i></button>
                 <div th:replace="~{admin/notification-widgets :: topbarBell}"></div>
             </div>
@@ -366,22 +388,37 @@
                 <div th:replace="~{admin/notification-widgets :: inbox}"></div>
             </div>
 
+            <!-- EMBEDDED RIGHT-PANE MODULE (Talent Showcase, Digital Library) -->
+            <div id="studentEmbeddedModule" class="d-none"></div>
+
+            <div id="studentDashboardHome">
             <!-- PROFILE -->
             <section class="card profile-card" id="profileCard" aria-label="Your profile">
                 <div class="hero-left">
-                    <span class="hero-avatar" data-initials>S</span>
+                    <img class="hero-avatar" th:if="${student.photoUrl != null and !#strings.isEmpty(student.photoUrl)}"
+                         th:src="${student.photoUrl}" alt="Student photo" style="object-fit:cover;padding:0;"
+                         onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';">
+                    <span class="hero-avatar" data-initials
+                          th:style="${student.photoUrl != null and !#strings.isEmpty(student.photoUrl)} ? 'display:none' : ''">S</span>
                     <div>
                         <p class="hero-greeting" id="greeting">Welcome back</p>
                         <h2 class="hero-name" id="studentFullName" th:text="${student.firstName + ' ' + student.lastName}">Student Name</h2>
-                        <p class="hero-meta"><span th:text="${student.course}">Course</span><span class="sep">|</span>ID: <span th:text="${student.studentId}">ID</span></p>
-                        <span class="semester-badge">Semester <span th:text="${student.semester}">0</span></span>
+                        <p class="hero-meta">
+                            Class: <span th:text="${student.className != null ? student.className : 'Unassigned'}">Class</span>
+                            <span class="sep">|</span>
+                            ID: <span th:text="${student.studentId}">ID</span>
+                        </p>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                            <span class="semester-badge">Section <span th:text="${student.section != null ? student.section : 'A'}">A</span></span>
+                            <span th:each="subj : ${student.subjects}" class="badge bg-light text-primary border" style="font-weight:600;" th:text="${subj}"></span>
+                        </div>
                     </div>
                 </div>
                 <div class="hero-right">
                     <p class="hero-summary" id="heroSummary">Checking your assignments…</p>
                     <div class="hero-actions">
                         <button type="button" class="btn-em btn-onhero" onclick="handleSidebarAssignmentClick()"><i class="bi bi-journal-text" aria-hidden="true"></i> My assignments</button>
-                        <a class="btn-em btn-outline-light-em" th:href="@{'/student/attendance/' + ${student.id}}"><i class="bi bi-calendar-check" aria-hidden="true"></i> Attendance</a>
+                        <a class="btn-em btn-outline-light-em" href="#attendanceCalendarSection"><i class="bi bi-calendar-check" aria-hidden="true"></i> Attendance</a>
                     </div>
                 </div>
             </section>
@@ -390,8 +427,13 @@
             <section class="em-grid-4" aria-label="Summary">
                 <article class="stat-card">
                     <div class="stat-top"><span class="stat-label">Attendance</span><span class="stat-icon tone-indigo"><i class="bi bi-calendar-check" aria-hidden="true"></i></span></div>
-                    <div class="stat-value"><span id="attendanceValue">85</span>%</div>
-                    <a class="stat-link" th:href="@{'/student/attendance/' + ${student.id}}">View attendance &rarr;</a>
+                    <div class="stat-value">
+                        <span id="attendanceValue" th:text="${attendancePercent != null ? attendancePercent : 0}">0</span>%
+                        <span id="lowAttendanceBadge" class="badge bg-danger ms-1"
+                              th:classappend="${below75Warning == true} ? '' : 'd-none'"
+                              style="font-size:11px;vertical-align:middle;"><i class="bi bi-exclamation-triangle-fill me-1"></i>Below 75%</span>
+                    </div>
+                    <a class="stat-link" href="#attendanceCalendarSection">View calendar &rarr;</a>
                 </article>
                 <article class="stat-card">
                     <div class="stat-top"><span class="stat-label">Submitted</span><span class="stat-icon tone-green"><i class="bi bi-check2-circle" aria-hidden="true"></i></span></div>
@@ -408,6 +450,37 @@
                     <div class="stat-value"><span id="completionValue">0</span>%</div>
                     <div class="meter" role="progressbar" aria-label="Assignment completion" aria-valuemin="0" aria-valuemax="100" id="completionMeter"><span id="completionBar"></span></div>
                 </article>
+            </section>
+
+            <!-- MONTHLY ATTENDANCE CALENDAR -->
+            <section class="em-grid-2 mb-3" id="attendanceCalendarSection" aria-label="Monthly Attendance Calendar" style="grid-template-columns:1fr;">
+                <div class="chart-card">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <h3 class="mb-0"><i class="bi bi-calendar3 text-primary me-2"></i>Monthly Attendance Calendar</h3>
+                            <p class="section-sub mb-0" id="attMonthSummaryText">Loading attendance calendar…</p>
+                        </div>
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            <span class="badge bg-success-subtle text-success-emphasis" id="attOverallPill">Overall: 0%</span>
+                            <span class="badge bg-danger d-none" id="attLowWarningBadge"><i class="bi bi-exclamation-triangle-fill me-1"></i>Attendance Below 75%</span>
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Change month">
+                                <button type="button" class="btn btn-outline-secondary" onclick="shiftCalendarMonth(-1)" title="Previous month"><i class="bi bi-chevron-left"></i></button>
+                                <button type="button" class="btn btn-outline-secondary fw-semibold" id="attCalMonthLabel" disabled style="min-width:130px;opacity:1;">Month</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="shiftCalendarMonth(1)" title="Next month"><i class="bi bi-chevron-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 small mb-2">
+                        <span><span class="badge bg-success">&nbsp;</span> Present</span>
+                        <span><span class="badge bg-warning text-dark">&nbsp;</span> Late / Mixed</span>
+                        <span><span class="badge bg-danger">&nbsp;</span> Absent</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;" class="small fw-semibold mb-1">
+                        <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+                    </div>
+                    <div id="attCalGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;"></div>
+                    <div id="attDayDetail" class="mt-3 small" style="opacity:.85;">Click any marked date above to view period details.</div>
+                </div>
             </section>
 
             <!-- CHARTS -->
@@ -450,6 +523,7 @@
             </div>
 
             <div id="contentArea" aria-live="polite"></div>
+            </div>
         </div>
     </div>
 </div>
@@ -513,6 +587,7 @@
     }
 
     function toast(message, type = 'info') {
+        if (window.EduUI) window.EduUI.playMessageSound(type === 'error' ? 'error' : (type === 'success' ? 'success' : 'message'));
         const icons = { success: 'bi-check-circle-fill', error: 'bi-x-circle-fill', warn: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill' };
         const host = $('toastHost');
         while (host.children.length >= 4) host.firstChild.remove();
@@ -605,7 +680,12 @@
         const dark = !document.body.classList.contains('dark');
         applyTheme(dark);
         try { localStorage.setItem('theme', dark); } catch (e) { }
+        if (window.EduUI) window.EduUI.playToggleSound(dark);
         initCharts();
+    }
+
+    function toggleStudentSound() {
+        if (window.EduUI) window.EduUI.toggleSound();
     }
 
     function toggleSidebar() {
@@ -640,6 +720,94 @@
         });
     }
 
+    const SAFE_STUDENT_ROUTES = ['/talent/', '/library/', '/leaves/'];
+    let studentModAbort = null;
+    let studentModSeq = 0;
+
+    function isSafeStudentRoute(u) {
+        return typeof u === 'string' && SAFE_STUDENT_ROUTES.some(p => u.startsWith(p));
+    }
+    function setStudentHash(h) {
+        try {
+            const next = h || '';
+            if (window.location.hash !== next) {
+                history.replaceState(null, '', window.location.pathname + window.location.search + next);
+            }
+        } catch (e) {}
+    }
+
+    async function openStudentModule(url, navKey, opts = {}) {
+        const host = $('studentEmbeddedModule');
+        const home = $('studentDashboardHome');
+        const notif = $('studentNotificationWrapper');
+        if (!host || !home) { window.location.href = url.replace('/fragment', ''); return; }
+        closeMobileSidebar();
+        setActiveNav(navKey);
+        if (notif) notif.classList.add('d-none');
+        home.classList.add('d-none');
+        host.classList.remove('d-none');
+        host.innerHTML = '<div class="p-4"><div class="skeleton mb-3" style="height:110px"></div><div class="skeleton"></div></div>';
+
+        if (studentModAbort) { try { studentModAbort.abort(); } catch (e) {} }
+        studentModAbort = new AbortController();
+        const seq = ++studentModSeq;
+        if (!opts.skipHash && isSafeStudentRoute(url)) {
+            setStudentHash('#mod=' + encodeURIComponent(navKey || '') + '&url=' + encodeURIComponent(url));
+        }
+
+        try {
+            const res = await fetch(url, { signal: studentModAbort.signal, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const html = await res.text();
+            if (seq !== studentModSeq) return;
+            host.innerHTML = html;
+            host.querySelectorAll('script').forEach(old => {
+                const s = document.createElement('script');
+                s.textContent = old.textContent;
+                document.body.appendChild(s);
+                s.remove();
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            if (seq !== studentModSeq) return;
+            host.innerHTML = `<div class="profile-card text-center my-3 p-4">
+                <i class="bi bi-wifi-off fs-2 text-danger d-block mb-2"></i>
+                <h5 class="fw-bold">Couldn't load module</h5>
+                <p class="text-muted small mb-3">A network or session issue interrupted loading.</p>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    <button type="button" class="btn-em btn-solid" id="studentModRetry"><i class="bi bi-arrow-repeat me-1"></i>Retry</button>
+                    <button type="button" class="btn-em btn-ghost" onclick="closeStudentEmbeddedModule()">Back to Dashboard</button>
+                </div></div>`;
+            const rb = $('studentModRetry');
+            if (rb) rb.onclick = () => openStudentModule(url, navKey, opts);
+        }
+    }
+
+    function closeStudentEmbeddedModule(e, targetId) {
+        if (studentModAbort) { try { studentModAbort.abort(); } catch (err) {} studentModAbort = null; }
+        const host = $('studentEmbeddedModule');
+        const home = $('studentDashboardHome');
+        const wasEmbedded = host && !host.classList.contains('d-none');
+        if (host) { host.classList.add('d-none'); host.innerHTML = ''; }
+        if (home) home.classList.remove('d-none');
+        if (!targetId) setStudentHash('');
+        closeMobileSidebar();
+        if (targetId) {
+            if (e) e.preventDefault();
+            setActiveNav('attendance');
+            setTimeout(() => document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+            return false;
+        }
+        if (e && wasEmbedded) {
+            e.preventDefault();
+            setActiveNav('dashboard');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return false;
+        }
+        return true;
+    }
+
     function scrollToProfile(e) {
         if (e) e.preventDefault();
         const card = $('profileCard');
@@ -671,9 +839,10 @@
        ASSIGNMENTS: LOAD + LIST (auto refresh)
     ===================================================== */
     // --- Sidebar click: show list + scroll to the middle (same behaviour as before) ---
-    function handleSidebarAssignmentClick() {
+    function handleSidebarAssignmentClick(opts = {}) {
         currentView = 'list';
         currentTask = null;
+        if (!opts.skipHash) setStudentHash('#assignments');
         const charts = $('dashboardCharts');
         if (charts) charts.style.display = '';
         $('assignmentToolbar').hidden = false;
@@ -741,10 +910,12 @@
         knownIds = ids;
     }
 
+    const isDoneStatus = (st) => st === 'SUBMITTED' || st === 'GRADED';
+
     function renderList(data) {
         allAssignments = data;
         let sub = 0, pen = 0;
-        data.forEach((a) => { if (a.status === 'SUBMITTED') sub++; else pen++; });
+        data.forEach((a) => { if (isDoneStatus(a.status)) sub++; else pen++; });
         counts = { sub, pen };
         const total = sub + pen, pct = total ? Math.round((sub / total) * 100) : 0;
 
@@ -778,7 +949,7 @@
         if (!a.dueDate) return '';
         const d = new Date(a.dueDate);
         if (isNaN(d)) return '';
-        const overdue = a.status !== 'SUBMITTED' && d < new Date();
+        const overdue = !isDoneStatus(a.status) && d < new Date();
         return `<span class="due ${overdue ? 'is-overdue' : ''}"><i class="bi bi-clock" aria-hidden="true"></i> ${overdue ? 'Overdue' : 'Due'} ${esc(d.toLocaleDateString([], { day: 'numeric', month: 'short' }))}</span>`;
     }
 
@@ -787,10 +958,10 @@
         if (!area || currentView !== 'list') return;
         const term = searchTerm.trim().toLowerCase();
         const rows = allAssignments.filter((a) => {
-            const done = a.status === 'SUBMITTED';
+            const done = isDoneStatus(a.status);
             if (filterMode === 'pending' && done) return false;
             if (filterMode === 'submitted' && !done) return false;
-            return !term || `${a.title ?? ''} ${a.subject ?? ''}`.toLowerCase().includes(term);
+            return !term || `${a.title ?? ''} ${a.subject ?? ''} ${a.className ?? ''} ${a.courseName ?? ''}`.toLowerCase().includes(term);
         });
 
         if (!allAssignments.length) {
@@ -804,13 +975,23 @@
 
         let html = '';
         rows.forEach((a) => {
-            const isDone = (a.status === 'SUBMITTED');
+            const isDone = isDoneStatus(a.status);
+            const isGraded = a.status === 'GRADED';
+            const clsLabel = a.className || a.courseName || '';
+            const courseBadge = clsLabel && clsLabel !== a.subject ? `${clsLabel} · ${a.subject || ''}` : (a.subject || clsLabel || 'General');
+            const pctStr = isGraded && a.marksObtained != null && (a.maxMarks ?? 100) > 0
+                ? ' (' + (a.percentage != null ? a.percentage : Math.round((Number(a.marksObtained) * 1000) / Number(a.maxMarks ?? 100)) / 10) + '%)'
+                : '';
+            const marksBadge = isGraded && a.marksObtained !== null && a.marksObtained !== undefined
+                ? `<span class="badge bg-success-subtle text-success-emphasis ms-1"><i class="bi bi-award me-1"></i>${esc(a.marksObtained)}/${esc(a.maxMarks ?? 100)}${esc(pctStr)}${a.grade ? ' · Grade ' + esc(a.grade) : ''}</span>`
+                : `<span class="badge bg-light text-dark border ms-1">Max: ${esc(a.maxMarks ?? 100)}</span>`;
             html += `
                 <article class="assign-card ${isDone ? 'is-done' : 'is-pending'} ${a.__new ? 'is-new' : ''}">
-                    <div class="assign-icon"><i class="bi ${isDone ? 'bi-check2-circle' : 'bi-journal-text'}" aria-hidden="true"></i></div>
+                    <div class="assign-icon"><i class="bi ${isGraded ? 'bi-award-fill' : isDone ? 'bi-check2-circle' : 'bi-journal-text'}" aria-hidden="true"></i></div>
                     <div class="assign-main">
                         <h3 class="assign-title">${esc(a.title)}</h3>
-                        <div class="assign-meta"><span class="subject-chip">${esc(a.subject)}</span>${dueInfo(a)}</div>
+                        <div class="assign-meta"><span class="subject-chip">${esc(courseBadge)}</span>${dueInfo(a)}${marksBadge}</div>
+                        ${isGraded && a.feedback ? `<div class="small mt-1" style="opacity:.85;"><i class="bi bi-chat-left-text me-1"></i>${esc(a.feedback)}</div>` : ''}
                     </div>
                     <div class="assign-side">
                         <span class="status-badge ${isDone ? 'ok' : 'warn'}">${esc(a.status)}</span>
@@ -851,8 +1032,9 @@
     }
 
     // --- 2. Open Assignment Detail ---
-    function openTask(id) {
+    function openTask(id, opts = {}) {
         currentView = 'task';
+        if (!opts.skipHash) setStudentHash('#task=' + Number(id));
         $('dashboardCharts').style.display = 'none';
         $('assignmentToolbar').hidden = true;
         setActiveNav('assignments');
@@ -876,46 +1058,139 @@
         try { return JSON.parse(localStorage.getItem(draftKey(id)) || '{}'); } catch (e) { return {}; }
     }
 
-    function renderTask(id, data) {
+    function renderTask(id, rawData) {
         const area = $('contentArea');
-        const questions = Array.isArray(data.questions) ? data.questions : [];
         const known = allAssignments.find((x) => Number(x.id) === Number(id));
-        const submitted = (known && known.status === 'SUBMITTED') || data.status === 'SUBMITTED';
+        const data = { ...(known || {}), ...(rawData || {}) };
+        if (known) {
+            if (!data.status) data.status = known.status;
+            if (!data.submissionText && known.submissionText) data.submissionText = known.submissionText;
+            if (!data.submissionUrl && known.submissionUrl) data.submissionUrl = known.submissionUrl;
+            if (!data.submittedAt && known.submittedAt) data.submittedAt = known.submittedAt;
+            if (data.marksObtained == null && known.marksObtained != null) data.marksObtained = known.marksObtained;
+            if (!data.grade && known.grade) data.grade = known.grade;
+            if (!data.feedback && known.feedback) data.feedback = known.feedback;
+            if (!data.gradedBy && known.gradedBy) data.gradedBy = known.gradedBy;
+            if (!data.gradedAt && known.gradedAt) data.gradedAt = known.gradedAt;
+        }
+        const questions = Array.isArray(data.questions) ? data.questions : [];
+        const status = data.status || 'PENDING';
+        const submitted = isDoneStatus(status);
+        const graded = status === 'GRADED';
         const isStudentPath = window.location.pathname.includes('/student/');
         const readOnly = submitted && !ALLOW_RESUBMIT;
         const canSubmit = isStudentPath && !readOnly;
         currentTask = { id, data, readOnly };
-        const draft = readOnly ? {} : loadDraft(id);
+        let submittedAnswers = {};
+        if (data.answersJson) {
+            try { submittedAnswers = JSON.parse(data.answersJson) || {}; } catch (e) { submittedAnswers = {}; }
+        }
+        let savedQMarks = {};
+        if (data.questionMarksJson) {
+            try { savedQMarks = JSON.parse(data.questionMarksJson) || {}; } catch (e) { savedQMarks = {}; }
+        }
+        let savedQRemarks = {};
+        if (data.questionRemarksJson) {
+            try { savedQRemarks = JSON.parse(data.questionRemarksJson) || {}; } catch (e) { savedQRemarks = {}; }
+        }
+        const reviewsByQId = {};
+        if (Array.isArray(data.questionReviews)) {
+            data.questionReviews.forEach(r => {
+                if (r && r.questionId != null) reviewsByQId[String(r.questionId)] = r;
+            });
+        }
+        const draft = readOnly ? submittedAnswers : loadDraft(id);
+        const maxMarks = data.maxMarks != null ? data.maxMarks : 100;
 
         let html = `
             <div class="task-head">
                 <div class="task-head-row">
-                    <h2 class="task-title">${esc(data.title)}</h2>
+                    <div>
+                        <span class="subject-chip mb-1 d-inline-block">${esc(data.className || data.courseName || data.subject || 'Class')} · Max Marks: ${esc(maxMarks)}</span>
+                        <h2 class="task-title">${esc(data.title)}</h2>
+                    </div>
                     ${backBtn()}
                 </div>
+                ${data.description ? `<p class="small mb-2" style="opacity:.9;">${esc(data.description)}</p>` : ''}
                 <div class="task-meta">
-                    <span><i class="bi bi-list-check" aria-hidden="true"></i> ${questions.length} question${questions.length === 1 ? '' : 's'}</span>
+                    ${questions.length ? `<span><i class="bi bi-list-check" aria-hidden="true"></i> ${questions.length} question${questions.length === 1 ? '' : 's'}</span>
                     <span id="taskProgressText">0 of ${questions.length} answered</span>
-                    <div class="meter" role="progressbar" aria-label="Answered questions" aria-valuemin="0" aria-valuemax="${questions.length}" id="taskMeter"><span id="taskBar"></span></div>
+                    <div class="meter" role="progressbar" aria-label="Answered questions" aria-valuemin="0" aria-valuemax="${questions.length}" id="taskMeter"><span id="taskBar"></span></div>` : `<span><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Submission task</span>`}
                     ${readOnly ? '' : '<span id="draftState"></span>'}
                 </div>
-            </div>
-            ${readOnly ? '<div class="readonly-note"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> You already submitted this assignment. It is open for viewing only.</div>' : ''}
-            <form id="taskForm" onsubmit="return false" autocomplete="off">`;
+            </div>`;
 
-        if (!questions.length) {
-            html += `<div class="empty-state"><i class="bi bi-question-circle" aria-hidden="true"></i><h3>No questions yet</h3><p>This assignment doesn't have any questions.</p></div>`;
+        if (graded) {
+            const pctVal = data.percentage != null ? data.percentage : (data.marksObtained != null && maxMarks > 0 ? Math.round((Number(data.marksObtained) * 1000) / Number(maxMarks)) / 10 : null);
+            html += `<div class="q-card border border-success mb-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <h4 class="fw-bold mb-0 text-success"><i class="bi bi-award-fill me-2"></i>Graded Evaluation</h4>
+                    <div class="d-flex flex-wrap gap-1 align-items-center">
+                        <span class="badge bg-success fs-6">${esc(data.marksObtained ?? '-')} / ${esc(maxMarks)}</span>
+                        ${pctVal != null ? `<span class="badge bg-info text-dark fs-6">${esc(pctVal)}%</span>` : ''}
+                        ${data.grade ? `<span class="badge bg-primary fs-6">Grade: ${esc(data.grade)}</span>` : ''}
+                    </div>
+                </div>
+                <div class="small mb-1"><b>Teacher Feedback:</b> ${esc(data.feedback || 'No feedback comments provided.')}</div>
+                <div class="small" style="opacity:.75;">${data.gradedBy ? `Evaluated by ${esc(data.gradedBy)}` : ''}${data.gradedAt ? ` · ${esc(String(data.gradedAt).replace('T', ' ').slice(0, 16))}` : ''}</div>
+            </div>`;
+        } else if (readOnly) {
+            html += `<div class="readonly-note"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Submitted${data.submittedAt ? ' on ' + esc(String(data.submittedAt).replace('T', ' ').slice(0, 16)) : ''}. Waiting for teacher evaluation.</div>`;
+        }
+
+        if (readOnly) {
+            html += `<div class="q-card is-readonly mb-3">
+                <div class="q-head"><span class="q-num"><i class="bi bi-send-check"></i></span><h3 class="q-text">Submitted Work</h3></div>
+                ${data.submissionText ? `<div class="small mb-2"><b>Text Response:</b><div class="mt-1 p-2 rounded border">${esc(data.submissionText)}</div></div>` : ''}
+                ${data.fileDownloadUrl ? `<div class="small mb-2"><b>Uploaded File:</b> <a href="${esc(data.fileDownloadUrl)}" class="btn btn-sm btn-outline-primary py-0 ms-1" target="_blank" rel="noopener noreferrer"><i class="bi bi-download me-1"></i>${esc(data.fileName || 'Download File')}</a></div>` : ''}
+                ${data.submissionUrl ? `<div class="small mb-1"><b>Attachment / Drive Link:</b> <a href="${esc(data.submissionUrl)}" target="_blank" rel="noopener noreferrer">${esc(data.submissionUrl)}</a></div>` : ''}
+                ${!data.submissionText && !data.submissionUrl && !data.fileDownloadUrl ? `<div class="small" style="opacity:.75;">Completed on ${esc(String(data.submittedAt || '').replace('T', ' ').slice(0, 16) || 'record')}.</div>` : ''}
+            </div>`;
+        }
+
+        html += `<form id="taskForm" enctype="multipart/form-data" onsubmit="return false" autocomplete="off">`;
+
+        if (!readOnly) {
+            html += `<div class="q-card mb-3">
+                <div class="q-head"><span class="q-num"><i class="bi bi-pencil-square"></i></span><h3 class="q-text">Your Submission</h3></div>
+                <div class="mb-3">
+                    <label for="submissionFileInput" class="form-label small fw-semibold"><i class="bi bi-cloud-upload me-1"></i>Upload File (PDF / Image / Doc, up to 50 MB) <span style="opacity:.7;">(optional)</span></label>
+                    <input id="submissionFileInput" type="file" class="form-control" name="file" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.zip">
+                </div>
+                <div class="mb-3">
+                    <label for="submissionTextInput" class="form-label small fw-semibold">Written Response / Answer Notes</label>
+                    <textarea id="submissionTextInput" class="answer-box" name="submissionText" rows="4" maxlength="5000" placeholder="Write your response, summary, or solution notes...">${esc(draft.__text || '')}</textarea>
+                </div>
+                <div>
+                    <label for="submissionUrlInput" class="form-label small fw-semibold">Google Drive / GitHub / File URL <span style="opacity:.7;">(optional)</span></label>
+                    <input id="submissionUrlInput" type="url" class="form-control" name="submissionUrl" maxlength="1000" placeholder="https://drive.google.com/..." value="${esc(draft.__url || '')}">
+                </div>
+            </div>`;
         }
 
         questions.forEach((q, i) => {
+            const qKey = 'q' + q.id;
+            const rev = reviewsByQId[String(q.id)] || {};
+            const qMax = q.maxMarks != null ? q.maxMarks : (rev.maxMarks != null ? rev.maxMarks : null);
+            const qAwarded = rev.awardedMarks != null ? rev.awardedMarks : (savedQMarks[qKey] != null ? savedQMarks[qKey] : null);
+            const qRemark = rev.comment || savedQRemarks[qKey] || '';
+            const correctLabel = rev.correctAnswerLabel || (graded ? q.correctAnswer : '');
+            const chosenVal = draft[qKey] != null ? draft[qKey] : (rev.studentAnswer || '');
+
             html += `<div class="q-card ${readOnly ? 'is-readonly' : ''}" data-qid="${esc(q.id)}">
-                <div class="q-head"><span class="q-num">${i + 1}</span><h3 class="q-text">${esc(q.question)}</h3></div>`;
+                <div class="q-head justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-start gap-2 flex-grow-1"><span class="q-num">${i + 1}</span><h3 class="q-text">${esc(q.question)}</h3></div>
+                    <div class="d-flex align-items-center gap-1 flex-wrap">
+                        ${qMax != null ? `<span class="badge bg-secondary-subtle text-secondary-emphasis">Max ${esc(qMax)}</span>` : ''}
+                        ${qAwarded != null ? `<span class="badge ${Number(qAwarded) > 0 ? 'bg-success' : 'bg-danger'}">Scored: ${esc(qAwarded)}${qMax != null ? ' / ' + esc(qMax) : ''}</span>` : ''}
+                    </div>
+                </div>`;
 
             if (q.type === 'MCQ') {
                 ['A', 'B', 'C', 'D'].forEach((opt) => {
                     const text = q['option' + opt];
                     if (text === undefined || text === null || text === '') return;
-                    const checked = draft['q' + q.id] === opt;
+                    const checked = String(chosenVal).toUpperCase() === opt;
                     html += `
                         <label class="opt ${checked ? 'selected' : ''}">
                             <input class="form-check-input" type="radio" name="q${esc(q.id)}" value="${opt}" ${checked ? 'checked' : ''} ${readOnly ? 'disabled' : ''}>
@@ -923,15 +1198,20 @@
                         </label>`;
                 });
             } else {
-                html += `<textarea class="answer-box" name="q${esc(q.id)}" rows="3" maxlength="5000" placeholder="Enter your answer..." ${readOnly ? 'disabled' : ''}>${esc(draft['q' + q.id] || '')}</textarea>`;
+                html += `<textarea class="answer-box" name="q${esc(q.id)}" rows="3" maxlength="5000" placeholder="Enter your answer..." ${readOnly ? 'disabled' : ''}>${esc(chosenVal || '')}</textarea>`;
+            }
+            if (graded && (correctLabel || qRemark)) {
+                html += `<div class="mt-2 pt-2 border-top small">
+                    ${correctLabel ? `<div class="text-success"><b>Correct Answer:</b> ${esc(correctLabel)}</div>` : ''}
+                    ${qRemark ? `<div class="mt-1"><b>Teacher Remark:</b> ${esc(qRemark)}</div>` : ''}
+                </div>`;
             }
             html += `</div>`;
         });
         html += `</form>`;
 
-        // Submit button (only on the student path, and not for already submitted work)
-        if (canSubmit && questions.length) {
-            html += `<div class="submit-bar"><span class="section-sub">Your answers are saved on this device as you type.</span>
+        if (canSubmit) {
+            html += `<div class="submit-bar"><span class="section-sub">Your progress is saved as a local draft as you type.</span>
                 <button type="button" class="btn-em btn-solid" id="submitBtn" onclick="finalSubmit(${Number(id)})"><i class="bi bi-send-check" aria-hidden="true"></i> Submit assignment</button></div>`;
         }
 
@@ -963,6 +1243,12 @@
         return out;
     }
 
+    function readWorkSubmission() {
+        const text = ($('submissionTextInput')?.value || '').trim();
+        const url = ($('submissionUrlInput')?.value || '').trim();
+        return { text, url };
+    }
+
     function updateProgress() {
         if (!currentTask) return;
         const total = (currentTask.data.questions || []).length;
@@ -976,7 +1262,8 @@
     function saveDraft() {
         if (!currentTask || currentTask.readOnly) return;
         try {
-            localStorage.setItem(draftKey(currentTask.id), JSON.stringify(readAnswers()));
+            const work = readWorkSubmission();
+            localStorage.setItem(draftKey(currentTask.id), JSON.stringify({ ...readAnswers(), __text: work.text, __url: work.url }));
             const s = $('draftState');
             if (s) s.textContent = 'Draft saved';
         } catch (e) { /* storage full or blocked: ignore */ }
@@ -985,20 +1272,29 @@
     /* =====================================================
        SUBMIT (same API URL + query param)
     ===================================================== */
-    // --- 3. Final Submission: custom confirm instead of window.confirm ---
     function finalSubmit(aid) {
         if (!currentTask) return;
         const total = (currentTask.data.questions || []).length;
-        const answered = Object.keys(readAnswers()).length;
+        const answers = readAnswers();
+        const answered = Object.keys(answers).length;
+        const work = readWorkSubmission();
+        const fileEl = $('submissionFileInput');
+        const hasFile = !!(fileEl && fileEl.files && fileEl.files.length > 0);
+        if (total === 0 && !work.text && !work.url && !hasFile) {
+            toast('Please upload a file, enter a written response, or add a submission link URL before submitting.', 'warn');
+            $('submissionFileInput')?.focus();
+            return;
+        }
         const missing = total - answered;
         document.querySelectorAll('#taskForm .q-card').forEach((c) => c.classList.remove('unanswered'));
-        $('confirmText').textContent = `You answered ${answered} of ${total} question${total === 1 ? '' : 's'}. You can't change your answers after submitting.`;
+        $('confirmText').textContent = total > 0
+            ? `You answered ${answered} of ${total} question${total === 1 ? '' : 's'}. You can't edit your submission afterward.`
+            : `Ready to submit your assignment response? You can't edit your submission afterward.`;
         const warn = $('confirmWarn');
         warn.hidden = missing <= 0;
         warn.textContent = missing > 0 ? `${missing} question${missing === 1 ? ' is' : 's are'} still unanswered.` : '';
         $('confirmOkBtn').textContent = missing > 0 ? 'Submit anyway' : 'Submit';
         if (missing > 0) {
-            const answers = readAnswers();
             document.querySelectorAll('#taskForm .q-card[data-qid]').forEach((c) => { if (!answers['q' + c.dataset.qid]) c.classList.add('unanswered'); });
         }
         openConfirm(() => doSubmit(aid));
@@ -1025,19 +1321,27 @@
         ok.disabled = true;
         ok.innerHTML = '<i class="bi bi-arrow-repeat spin" aria-hidden="true"></i> Submitting…';
 
-        // API Controller expects the assignmentId as a query param (unchanged). Answers are sent as extra form fields.
-        let body;
+        const body = new FormData();
+        body.append('assignmentId', String(aid));
+        const work = readWorkSubmission();
+        if (work.text) body.append('submissionText', work.text);
+        if (work.url) body.append('submissionUrl', work.url);
+        const fileEl = $('submissionFileInput');
+        const pickedFile = fileEl && fileEl.files && fileEl.files.length ? fileEl.files[0] : null;
+        if (pickedFile) body.append('file', pickedFile);
         if (SEND_ANSWERS) {
-            body = new URLSearchParams();
             Object.entries(readAnswers()).forEach(([k, v]) => body.append(k, v));
         }
         try {
-            await apiFetch(API.submit(aid), { method: 'POST', headers: csrfHeaders(), body });
+            const res = await apiFetch(API.submit(aid), { method: 'POST', headers: csrfHeaders(), body });
+            const resData = await res.json().catch(() => ({}));
             try { localStorage.removeItem(draftKey(aid)); } catch (e) { }
             closeConfirm();
             ok.textContent = 'Submit';
             toast('Assignment submitted', 'success');
-            allAssignments = allAssignments.map((a) => (Number(a.id) === Number(aid) ? { ...a, status: 'SUBMITTED' } : a));
+            allAssignments = allAssignments.map((a) => (Number(a.id) === Number(aid)
+                ? { ...a, status: 'SUBMITTED', submissionText: work.text, submissionUrl: work.url, fileName: resData.fileName || (pickedFile ? pickedFile.name : '') }
+                : a));
             renderList(allAssignments);
             handleSidebarAssignmentClick();
         } catch (err) {
@@ -1067,12 +1371,106 @@
     }
 
     /* =====================================================
-       CHARTS
+       CHARTS + MONTHLY ATTENDANCE CALENDAR
     ===================================================== */
+    let liveAttendancePct = null;
     function attendanceValue() {
-        const raw = SERVER_ATTENDANCE;
-        const n = raw !== null && raw !== undefined && !isNaN(Number(raw)) ? Number(raw) : 85;
+        const raw = liveAttendancePct !== null ? liveAttendancePct : SERVER_ATTENDANCE;
+        const n = raw !== null && raw !== undefined && !isNaN(Number(raw)) ? Number(raw) : 0;
         return Math.min(100, Math.max(0, Math.round(n)));
+    }
+
+    let attCalYear = new Date().getFullYear();
+    let attCalMonth = new Date().getMonth() + 1;
+    let attCalDaysByDate = {};
+
+    function shiftCalendarMonth(delta) {
+        attCalMonth += delta;
+        if (attCalMonth < 1) { attCalMonth = 12; attCalYear--; }
+        if (attCalMonth > 12) { attCalMonth = 1; attCalYear++; }
+        loadAttendanceCalendar();
+    }
+
+    function showCalendarDayDetail(dateStr) {
+        const box = $('attDayDetail');
+        if (!box) return;
+        const day = attCalDaysByDate[dateStr];
+        if (!day || !Array.isArray(day.periods) || !day.periods.length) {
+            box.innerHTML = `<span style="opacity:.75;">No attendance periods recorded on <b>${esc(dateStr)}</b>.</span>`;
+            return;
+        }
+        const items = day.periods.map((p) => {
+            const cls = p.status === 'ABSENT' ? 'bg-danger' : p.status === 'LATE' ? 'bg-warning text-dark' : 'bg-success';
+            return `<span class="badge ${cls} me-1 mb-1">${esc(p.className || p.displayLabel || p.courseCode || p.courseName || 'Class')} · P${esc(p.periodNo)} · ${esc(p.status)}</span>`;
+        }).join('');
+        box.innerHTML = `<div class="fw-semibold mb-1">${esc(dateStr)}:</div><div>${items}</div>`;
+    }
+
+    async function loadAttendanceCalendar() {
+        const grid = $('attCalGrid');
+        if (!grid || !studentId) return;
+        try {
+            const data = await getJson(`/api/attendance/student/${studentId}/monthly?year=${attCalYear}&month=${attCalMonth}`);
+            if ($('attCalMonthLabel')) $('attCalMonthLabel').textContent = `${data.monthName || ''} ${data.year || attCalYear}`;
+            const overallPct = Math.round(Number(data.overallPercentage || 0));
+            const below75 = !!data.below75;
+
+            if ($('attOverallPill')) {
+                $('attOverallPill').textContent = `Overall: ${overallPct}%`;
+                $('attOverallPill').className = 'badge ' + (below75 ? 'bg-danger-subtle text-danger-emphasis' : 'bg-success-subtle text-success-emphasis');
+            }
+            $('attLowWarningBadge')?.classList.toggle('d-none', !below75);
+            $('lowAttendanceBadge')?.classList.toggle('d-none', !below75);
+
+            if (data.hasRecords) {
+                liveAttendancePct = overallPct;
+                if ($('attendanceValue')) $('attendanceValue').textContent = overallPct;
+                if ($('attendanceCenter')) $('attendanceCenter').textContent = overallPct + '%';
+                if (attendanceChart) {
+                    const dark = document.body.classList.contains('dark');
+                    const track = dark ? '#1e293b' : '#e2e8f0';
+                    attendanceChart.data.datasets[0].data = [overallPct, 100 - overallPct];
+                    attendanceChart.data.datasets[0].backgroundColor = [below75 ? '#ef4444' : (dark ? '#34d399' : '#10b981'), track];
+                    attendanceChart.update();
+                }
+            }
+
+            const mo = data.monthly || {};
+            if ($('attMonthSummaryText')) {
+                $('attMonthSummaryText').textContent = (mo.total || 0) > 0
+                    ? `Month: ${mo.percentage}% (${mo.present || 0} present, ${mo.late || 0} late, ${mo.absent || 0} absent)`
+                    : 'No attendance marked for this month yet.';
+            }
+
+            attCalDaysByDate = {};
+            const firstDow = Number(data.firstDayOfWeek || 1);
+            let cells = '';
+            for (let i = 1; i < firstDow; i++) {
+                cells += `<div style="min-height:46px;"></div>`;
+            }
+            (data.days || []).forEach((d) => {
+                attCalDaysByDate[d.date] = d;
+                const st = d.dayStatus || 'NONE';
+                let style = 'border:1px solid rgba(148,163,184,0.28);background:transparent;';
+                let dot = '';
+                if (st === 'PRESENT') {
+                    style = 'border:1.5px solid #10b981;background:rgba(16,185,129,0.14);color:#059669;font-weight:700;';
+                    dot = '<div style="font-size:10px;">P</div>';
+                } else if (st === 'ABSENT') {
+                    style = 'border:1.5px solid #ef4444;background:rgba(239,68,68,0.14);color:#dc2626;font-weight:700;';
+                    dot = '<div style="font-size:10px;">A</div>';
+                } else if (st === 'LATE' || st === 'MIXED') {
+                    style = 'border:1.5px solid #f59e0b;background:rgba(245,158,11,0.16);color:#b45309;font-weight:700;';
+                    dot = `<div style="font-size:10px;">${st === 'LATE' ? 'L' : 'P/A'}</div>`;
+                }
+                cells += `<button type="button" onclick="showCalendarDayDetail('${esc(d.date)}')" style="${style}border-radius:10px;padding:6px 4px;min-height:46px;text-align:center;cursor:pointer;">
+                    <div class="small">${Number(d.day)}</div>${dot}</button>`;
+            });
+            grid.innerHTML = cells;
+            if ($('attDayDetail')) $('attDayDetail').textContent = 'Click any marked date above to view period details.';
+        } catch (err) {
+            console.warn('Attendance calendar load error:', err);
+        }
     }
 
     function initCharts() {
@@ -1161,8 +1559,22 @@
         initCharts();
         bindUi();
         loadAssignments();
+        loadAttendanceCalendar();
         startRealtime();
+
+        const h = window.location.hash || '';
+        if (h.startsWith('#mod=')) {
+            const p = new URLSearchParams(h.slice(1));
+            const u = p.get('url');
+            if (u && isSafeStudentRoute(u)) openStudentModule(u, p.get('mod') || '', { skipHash: true });
+        } else if (h.startsWith('#task=')) {
+            const tid = Number(h.slice('#task='.length));
+            if (tid > 0) openTask(tid, { skipHash: true });
+        } else if (h === '#assignments') {
+            handleSidebarAssignmentClick({ skipHash: true });
+        }
     });
 </script>
+<div th:replace="~{admin/security-modal :: changePasswordModal}"></div>
 </body>
 </html>

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
+    <title>Backup &amp; Recycle Bin Archive | EduManage</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/edumanage-ui.css">
+</head>
+<body class="bg-body-tertiary">
+<div th:fragment="archivesRoot" id="archivesRoot" class="arc-wrap py-3 px-2 px-md-3"
+     th:attr="data-csrf-token=${_csrf?.token},data-csrf-header=${_csrf?.headerName}">
+    <style>
+        .arc-wrap {
+            --a-bg: var(--surface, #ffffff);
+            --a-bg2: var(--surface-2, var(--bg, #f8fafc));
+            --a-border: var(--border, var(--line, #e2e8f0));
+            --a-text: var(--text, #0f172a);
+            --a-muted: var(--muted, #64748b);
+            width: 100%;
+            color: var(--a-text);
+        }
+        [data-bs-theme="dark"] .arc-wrap, body.dark-mode .arc-wrap {
+            --a-bg: var(--surface, #121a2b);
+            --a-bg2: var(--surface-2, #18223c);
+            --a-border: var(--border, var(--line, #223050));
+            --a-text: var(--text, #e7ebf7);
+            --a-muted: var(--muted, #93a0bd);
+        }
+        .arc-hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #312e81 100%);
+            color: #fff;
+            border-radius: 20px;
+            padding: 22px 24px;
+            box-shadow: 0 16px 36px rgba(15, 23, 42, .18);
+            margin-bottom: 18px;
+        }
+        .arc-panel {
+            background: var(--a-bg);
+            border: 1px solid var(--a-border);
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+            overflow: hidden;
+        }
+        .arc-filter-btn {
+            border: 1px solid var(--a-border);
+            background: var(--a-bg);
+            color: var(--a-muted);
+            border-radius: 99px;
+            padding: 6px 14px;
+            font-size: .82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .18s ease;
+        }
+        .arc-filter-btn.active {
+            background: #4f46e5;
+            color: #fff;
+            border-color: #4f46e5;
+        }
+        .arc-json-box {
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: .8rem;
+            border-radius: 12px;
+            padding: 14px;
+            max-height: 400px;
+            overflow: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+
+    <!-- Backup Banner -->
+    <div class="arc-hero">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div>
+                <div class="small text-uppercase fw-semibold text-white-50 mb-1">Data Safety &amp; Disaster Recovery</div>
+                <h4 class="mb-1 fw-bold d-flex align-items-center gap-2">
+                    <i class="bi bi-shield-lock-fill text-info"></i>
+                    Recycle Bin Archive &amp; Full School Backup
+                </h4>
+                <div class="small text-white-50">
+                    Every deleted Student or Teacher is automatically backed up here before removal and can be restored anytime.
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-white bg-opacity-10 border border-white border-opacity-25 rounded-pill px-3 py-2">
+                    <i class="bi bi-archive me-1"></i>
+                    <span id="arcPendingCount" th:text="${pendingRestoreCount ?: 0}">0</span> Recoverable Records
+                </span>
+                <a href="/admin/archives/export-full" class="btn btn-info text-dark fw-bold rounded-pill px-3">
+                    <i class="bi bi-cloud-download-fill me-1"></i>Download Full School JSON Backup
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter & Search -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="arc-filter-btn active" data-type="ALL">All Archives</button>
+            <button type="button" class="arc-filter-btn" data-type="STUDENT"><i class="bi bi-mortarboard me-1"></i>Students</button>
+            <button type="button" class="arc-filter-btn" data-type="TEACHER"><i class="bi bi-person-workspace me-1"></i>Teachers</button>
+        </div>
+        <input type="search" id="arcSearchInput" class="form-control form-control-sm rounded-pill"
+               style="max-width: 280px;" placeholder="Search name, ID, class, deleted by...">
+    </div>
+
+    <!-- Archive Table -->
+    <div class="arc-panel">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Type</th>
+                    <th>Original Code</th>
+                    <th>Name &amp; Details</th>
+                    <th>Deleted By / When</th>
+                    <th>Status</th>
+                    <th class="text-end">Recovery Actions</th>
+                </tr>
+                </thead>
+                <tbody id="arcTableBody">
+                <tr th:if="${#lists.isEmpty(archives)}" id="arcEmptyRow">
+                    <td colspan="6" class="text-center text-muted py-5">
+                        <i class="bi bi-check2-circle fs-2 d-block mb-2 text-success"></i>
+                        Recycle Bin is empty. Any deleted Student or Teacher will automatically appear here.
+                    </td>
+                </tr>
+                <tr th:each="a : ${archives}" class="arc-row" th:attr="data-entity-type=${a.entityType},data-archive-id=${a.id}">
+                    <td>
+                        <span class="badge rounded-pill"
+                              th:classappend="${a.entityType == 'TEACHER' ? 'bg-indigo-subtle text-primary border border-primary-subtle' : 'bg-info-subtle text-info-emphasis'}"
+                              th:text="${a.entityType}">STUDENT</span>
+                    </td>
+                    <td class="font-monospace fw-bold" th:text="${a.codeId ?: ('#' + a.originalId)}">STU001</td>
+                    <td>
+                        <div class="fw-semibold" th:text="${a.displayName}">Name</div>
+                        <div class="small text-muted" th:text="${a.subtitle ?: ''}">Details</div>
+                    </td>
+                    <td class="small">
+                        <div th:text="${a.deletedBy ?: 'Administrator'}">Admin</div>
+                        <div class="text-muted" th:text="${a.deletedAt}">2026-12-13</div>
+                    </td>
+                    <td class="arc-status-cell">
+                        <span th:if="${a.restored}" class="badge bg-success-subtle text-success rounded-pill">
+                            <i class="bi bi-check-circle me-1"></i>Restored
+                        </span>
+                        <span th:unless="${a.restored}" class="badge bg-warning-subtle text-warning-emphasis rounded-pill">
+                            <i class="bi bi-clock-history me-1"></i>Archived
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill me-1 arc-view-btn"
+                                th:attr="data-archive-id=${a.id}">
+                            <i class="bi bi-filetype-json me-1"></i>Backup JSON
+                        </button>
+                        <button type="button" class="btn btn-sm btn-success rounded-pill me-1 arc-restore-btn"
+                                th:if="${!a.restored}"
+                                th:attr="data-archive-id=${a.id}">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>Restore
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill arc-purge-btn"
+                                th:attr="data-archive-id=${a.id}">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Snapshot Modal -->
+    <div class="modal fade" id="arcSnapshotModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="arcModalTitle">Backup JSON Snapshot</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <pre class="arc-json-box mb-0" id="arcModalJson">{}</pre>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" id="arcCopyJsonBtn">
+                        <i class="bi bi-clipboard me-1"></i>Copy JSON
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm rounded-pill" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="arcToastBox" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1090;"></div>
+
+    <script>
+        (function () {
+            const root = document.getElementById('archivesRoot');
+            if (!root) return;
+
+            let currentTypeFilter = 'ALL';
+
+            function csrfHeaders(extra) {
+                const headers = Object.assign({}, extra || {});
+                if (window.EduUI && typeof window.EduUI.getCsrfHeaders === 'function') {
+                    return window.EduUI.getCsrfHeaders(headers);
+                }
+                const token = document.querySelector('meta[name="_csrf"]')?.content || root.dataset.csrfToken;
+                const header = document.querySelector('meta[name="_csrf_header"]')?.content || root.dataset.csrfHeader || 'X-CSRF-TOKEN';
+                if (token && header) headers[header] = token;
+                return headers;
+            }
+
+            const modalEl = document.getElementById('arcSnapshotModal');
+            if (modalEl && modalEl.parentElement !== document.body) {
+                document.body.appendChild(modalEl);
+            }
+
+            function toast(msg, kind) {
+                if (window.EduUI && typeof window.EduUI.playToastSound === 'function') {
+                    window.EduUI.playToastSound(kind === 'danger' ? 'error' : 'success');
+                }
+                const box = document.getElementById('arcToastBox');
+                if (!box) return;
+                const el = document.createElement('div');
+                el.className = 'alert shadow-sm mb-2 py-2 px-3 rounded-pill ' +
+                    (kind === 'danger' ? 'alert-danger' : 'alert-success');
+                el.textContent = msg;
+                box.appendChild(el);
+                setTimeout(() => el.remove(), 3500);
+            }
+
+            function applyFilters() {
+                const q = (document.getElementById('arcSearchInput')?.value || '').trim().toLowerCase();
+                root.querySelectorAll('.arc-row').forEach(row => {
+                    const typeOk = currentTypeFilter === 'ALL' || row.dataset.entityType === currentTypeFilter;
+                    const textOk = !q || row.innerText.toLowerCase().includes(q);
+                    row.style.display = (typeOk && textOk) ? '' : 'none';
+                });
+            }
+
+            root.querySelectorAll('.arc-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    root.querySelectorAll('.arc-filter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentTypeFilter = btn.dataset.type || 'ALL';
+                    applyFilters();
+                });
+            });
+
+            document.getElementById('arcSearchInput')?.addEventListener('input', applyFilters);
+
+            document.getElementById('arcTableBody')?.addEventListener('click', async (e) => {
+                const viewBtn = e.target.closest('.arc-view-btn');
+                if (viewBtn) {
+                    const id = viewBtn.dataset.archiveId;
+                    try {
+                        const res = await fetch('/admin/archives/' + id + '/snapshot');
+                        if (!res.ok) throw new Error('Could not load backup JSON');
+                        const data = await res.json();
+                        document.getElementById('arcModalTitle').textContent =
+                            (data.entityType || 'Record') + ' Backup — ' + (data.displayName || '');
+                        document.getElementById('arcModalJson').textContent = data.snapshotJson || '{}';
+                        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                    } catch (err) {
+                        toast(err.message || 'Load failed', 'danger');
+                    }
+                    return;
+                }
+
+                const restoreBtn = e.target.closest('.arc-restore-btn');
+                if (restoreBtn) {
+                    const id = restoreBtn.dataset.archiveId;
+                    if (!confirm('Restore this deleted record back into the active database?')) return;
+                    try {
+                        const res = await fetch('/admin/archives/' + id + '/restore', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: csrfHeaders()
+                        });
+                        const data = await res.json();
+                        if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Restore failed');
+                        const row = restoreBtn.closest('tr');
+                        if (row) {
+                            const statusCell = row.querySelector('.arc-status-cell');
+                            if (statusCell) {
+                                statusCell.innerHTML = '<span class="badge bg-success-subtle text-success rounded-pill"><i class="bi bi-check-circle me-1"></i>Restored</span>';
+                            }
+                            restoreBtn.remove();
+                        }
+                        const countEl = document.getElementById('arcPendingCount');
+                        if (countEl) {
+                            const nextVal = Math.max(0, Number(countEl.textContent || 0) - 1);
+                            countEl.textContent = String(nextVal);
+                        }
+                        toast(data.message || 'Record restored!', 'success');
+                    } catch (err) {
+                        toast(err.message || 'Restore failed', 'danger');
+                    }
+                    return;
+                }
+
+                const purgeBtn = e.target.closest('.arc-purge-btn');
+                if (purgeBtn) {
+                    const id = purgeBtn.dataset.archiveId;
+                    if (!confirm('Permanently erase this archived snapshot? This cannot be undone.')) return;
+                    try {
+                        const res = await fetch('/admin/archives/' + id, {
+                            method: 'DELETE',
+                            credentials: 'same-origin',
+                            headers: csrfHeaders()
+                        });
+                        const data = await res.json();
+                        if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Purge failed');
+                        purgeBtn.closest('tr')?.remove();
+                        toast(data.message || 'Archived snapshot removed', 'success');
+                    } catch (err) {
+                        toast(err.message || 'Purge failed', 'danger');
+                    }
+                }
+            });
+
+            document.getElementById('arcCopyJsonBtn')?.addEventListener('click', async () => {
+                const txt = document.getElementById('arcModalJson')?.textContent || '';
+                try {
+                    await navigator.clipboard.writeText(txt);
+                    toast('Snapshot JSON copied to clipboard!', 'success');
+                } catch (err) {
+                    toast('Clipboard access blocked', 'danger');
+                }
+            });
+        })();
+    </script>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

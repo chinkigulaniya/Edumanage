@@ -8,7 +8,8 @@ import java.time.LocalDateTime;
 @Table(name = "notifications", indexes = {
         @Index(name = "idx_notification_student", columnList = "recipient_student_id, created_at"),
         @Index(name = "idx_notification_teacher", columnList = "recipient_teacher_id, created_at"),
-        @Index(name = "idx_notification_role", columnList = "recipient_role, created_at")
+        @Index(name = "idx_notification_role", columnList = "recipient_role, created_at"),
+        @Index(name = "idx_notification_target", columnList = "target_role, target_class_name, target_section, is_active")
 })
 public class Notification {
 
@@ -47,6 +48,27 @@ public class Notification {
 
     @Column(nullable = false, name = "is_read")
     private boolean read;
+
+    @Column(name = "target_audience", length = 32)
+    private String targetAudience;
+
+    @Column(name = "target_role", length = 32)
+    private String targetRole;
+
+    @Column(name = "target_class_name", length = 60)
+    private String targetClassName;
+
+    @Column(name = "target_section", length = 20)
+    private String targetSection;
+
+    @Column(name = "target_school_class_id")
+    private Long targetSchoolClassId;
+
+    @Column(name = "target_course_id")
+    private Long targetCourseId;
+
+    @Column(name = "is_active", nullable = false, columnDefinition = "boolean default true")
+    private boolean active = true;
 
     @PrePersist
     void initialize() {
@@ -97,4 +119,18 @@ public class Notification {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public boolean isRead() { return read; }
     public void setRead(boolean read) { this.read = read; }
+    public String getTargetAudience() { return targetAudience; }
+    public void setTargetAudience(String targetAudience) { this.targetAudience = targetAudience; }
+    public String getTargetRole() { return targetRole; }
+    public void setTargetRole(String targetRole) { this.targetRole = targetRole; }
+    public String getTargetClassName() { return targetClassName; }
+    public void setTargetClassName(String targetClassName) { this.targetClassName = targetClassName; }
+    public String getTargetSection() { return targetSection; }
+    public void setTargetSection(String targetSection) { this.targetSection = targetSection; }
+    public Long getTargetSchoolClassId() { return targetSchoolClassId; }
+    public void setTargetSchoolClassId(Long targetSchoolClassId) { this.targetSchoolClassId = targetSchoolClassId; }
+    public Long getTargetCourseId() { return targetCourseId; }
+    public void setTargetCourseId(Long targetCourseId) { this.targetCourseId = targetCourseId; }
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
 }

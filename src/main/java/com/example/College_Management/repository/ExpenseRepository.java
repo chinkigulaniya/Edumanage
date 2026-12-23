@@ -11,6 +11,8 @@ import java.util.List;
 public interface ExpenseRepository extends JpaRepository<Expense, Long>{
    List<Expense>findByTeacherId(Long teacherId);
 
+   void deleteByStudent_Id(Long studentId);
+
     @Query("""
         SELECT e.category, SUM(e.amount)
         FROM Expense e

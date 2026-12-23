@@ -1,32 +1,246 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="en" data-bs-theme="light">
 <head>
-    <title>Attendance</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Visual Photo-Grid Attendance | EduManage</title>
+    <meta th:if="${_csrf != null}" name="_csrf" th:content="${_csrf.token}"/>
+    <meta th:if="${_csrf != null}" name="_csrf_header" th:content="${_csrf.headerName}"/>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background: #f4f6fb; font-family: 'Segoe UI', system-ui, sans-serif; }
+        .pg-shell { max-width: 1200px; margin: 0 auto; padding: 24px 16px 60px; }
+        .pg-panel { background: #fff; border: 1px solid #e6eaf3; border-radius: 18px; padding: 20px; box-shadow: 0 8px 24px rgba(15,23,42,.05); margin-bottom: 18px; }
+        .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 16px; }
+        .pg-card {
+            border: 2.5px solid #10b981; border-radius: 18px; padding: 16px 12px; text-align: center;
+            background: #ecfdf5; cursor: pointer; transition: transform .15s, border-color .15s, background .15s, box-shadow .15s;
+            user-select: none; position: relative;
+        }
+        .pg-card:hover:not(.locked) { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(15,23,42,.1); }
+        .pg-card[data-status="PRESENT"] { border-color: #10b981; background: #ecfdf5; }
+        .pg-card[data-status="ABSENT"] { border-color: #ef4444; background: #fef2f2; }
+        .pg-card[data-status="LATE"] { border-color: #f59e0b; background: #fffbeb; }
+        .pg-card.locked { cursor: not-allowed; opacity: .88; }
+        .pg-photo { width: 82px; height: 82px; border-radius: 50%; object-fit: cover; margin: 0 auto 10px; border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.12); display: block; }
+        .pg-initials { width: 82px; height: 82px; border-radius: 50%; margin: 0 auto 10px; display: grid; place-items: center; font-weight: 800; font-size: 1.45rem; color: #fff; background: linear-gradient(135deg, #4f46e5, #7c3aed); border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+        .pg-name { font-weight: 700; font-size: .96rem; color: #0f172a; margin-bottom: 2px; }
+        .pg-roll { font-size: .78rem; color: #64748b; margin-bottom: 10px; }
+        .pg-badge { display: inline-block; padding: 4px 14px; border-radius: 99px; font-weight: 700; font-size: .76rem; letter-spacing: .04em; }
+        .pg-badge.PRESENT { background: #10b981; color: #fff; }
+        .pg-badge.ABSENT { background: #ef4444; color: #fff; }
+        .pg-badge.LATE { background: #f59e0b; color: #1c1917; }
+    </style>
 </head>
-
 <body>
-<div class="container p-4">
+<div class="pg-shell" th:fragment="photoGridApp">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Visual Photo-Grid Attendance</h3>
+            <p class="text-muted small mb-0">Tap any student's photo card to toggle: <span class="text-success fw-bold">PRESENT</span> &rarr; <span class="text-danger fw-bold">ABSENT</span> &rarr; <span class="text-warning fw-bold">LATE</span></p>
+        </div>
+        <a th:if="${teacherId != null}" th:href="@{/teacher/dashboard/{id}(id=${teacherId})}" class="btn btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+        </a>
+    </div>
 
-    <h4>Mark Attendance</h4>
+    <div class="pg-panel">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">Class &amp; Section *</label>
+                <select id="pgCourse" class="form-select">
+                    <option value="">-- Select Assigned Class --</option>
+                    <option th:each="c : ${schoolClasses}" th:value="${c.id}"
+                            th:text="${c.displayLabel + ' (' + c.enrolledCount + ' students)'}"></option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Attendance Date *</label>
+                <input type="date" id="pgDate" class="form-control" th:value="${today}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Period *</label>
+                <select id="pgPeriod" class="form-select">
+                    <option value="1">Period 1</option><option value="2">Period 2</option>
+                    <option value="3">Period 3</option><option value="4">Period 4</option>
+                    <option value="5">Period 5</option><option value="6">Period 6</option>
+                    <option value="7">Period 7</option><option value="8">Period 8</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-primary w-100 fw-semibold" onclick="loadPhotoGrid()">
+                    <i class="bi bi-search me-1"></i> Load Class
+                </button>
+            </div>
+        </div>
+    </div>
 
-    <form method="post" action="/teacher/attendance/save">
-        <table class="table table-striped">
-            <tr th:each="s : ${students}">
-                <td th:text="${s.name}"></td>
-                <td>
-                    <select name="status" class="form-select">
-                        <option value="PRESENT">Present</option>
-                        <option value="ABSENT">Absent</option>
-                    </select>
-                    <input type="hidden" name="studentId" th:value="${s.id}">
-                </td>
-            </tr>
-        </table>
+    <div id="pgLockAlert" class="alert alert-warning d-none rounded-4 align-items-center justify-content-between flex-wrap gap-2">
+        <div>
+            <i class="bi bi-lock-fill me-2"></i>
+            <strong>Attendance Submitted &amp; Locked</strong>
+            <span id="pgLockInfo" class="ms-1"></span>
+        </div>
+        <button th:if="${isAdmin}" type="button" class="btn btn-sm btn-warning fw-semibold" onclick="unlockCurrentSession()">
+            <i class="bi bi-unlock-fill me-1"></i> Unlock Session (Admin)
+        </button>
+    </div>
 
-        <button class="btn btn-success">Save Attendance</button>
-    </form>
+    <div id="pgMsgAlert" class="alert d-none rounded-4"></div>
 
+    <div id="pgGridSection" class="pg-panel d-none">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div class="d-flex flex-wrap gap-2">
+                <span class="badge bg-secondary-subtle text-secondary-emphasis fs-6" id="pgSumTotal">Total: 0</span>
+                <span class="badge bg-success fs-6" id="pgSumPresent">Present: 0</span>
+                <span class="badge bg-danger fs-6" id="pgSumAbsent">Absent: 0</span>
+                <span class="badge bg-warning text-dark fs-6" id="pgSumLate">Late: 0</span>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-success btn-sm" id="pgResetAllBtn" onclick="markAllGridPresent()">
+                    <i class="bi bi-check-all me-1"></i> Reset All Present
+                </button>
+                <button type="button" class="btn btn-success fw-semibold px-4" id="pgSubmitBtn" onclick="submitPhotoGrid()">
+                    <i class="bi bi-check2-circle me-1"></i> Submit Attendance
+                </button>
+            </div>
+        </div>
+        <div class="pg-grid" id="pgStudentGrid"></div>
+    </div>
 </div>
+
+<script th:inline="javascript">
+    (function () {
+        let gridState = { courseId: null, date: null, periodNo: 1, canEdit: true, locked: false, students: [] };
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const headers = () => {
+            const t = document.querySelector('meta[name="_csrf"]')?.content;
+            const h = document.querySelector('meta[name="_csrf_header"]')?.content;
+            const out = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+            if (t && h) out[h] = t;
+            return out;
+        };
+        function showMsg(type, text) {
+            const box = document.getElementById('pgMsgAlert');
+            box.className = `alert alert-${type} rounded-4`;
+            box.textContent = text;
+            box.classList.remove('d-none');
+        }
+        function initials(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || '?'; }
+
+        window.loadPhotoGrid = async function () {
+            const courseId = document.getElementById('pgCourse').value;
+            const date = document.getElementById('pgDate').value;
+            const periodNo = document.getElementById('pgPeriod').value;
+            document.getElementById('pgMsgAlert').classList.add('d-none');
+            if (!courseId) { showMsg('warning', 'Please select a class & section first.'); return; }
+
+            const res = await fetch(`/api/attendance/grid?schoolClassId=${courseId}&date=${encodeURIComponent(date)}&periodNo=${periodNo}`, { credentials: 'same-origin' });
+            const data = await res.json();
+            if (!res.ok) { showMsg('danger', data.message || 'Could not load class roster.'); return; }
+
+            gridState = {
+                courseId: Number(courseId),
+                date: data.date,
+                periodNo: data.periodNo,
+                canEdit: !!data.canEdit,
+                locked: !!data.locked,
+                students: data.students || []
+            };
+            document.getElementById('pgGridSection').classList.remove('d-none');
+
+            const lockBox = document.getElementById('pgLockAlert');
+            if (gridState.locked) {
+                lockBox.classList.remove('d-none');
+                lockBox.classList.add('d-flex');
+                document.getElementById('pgLockInfo').textContent =
+                    (data.markedByName ? 'by ' + data.markedByName : '') + (gridState.canEdit ? ' (Admin edit enabled)' : ' — Only Admin can unlock or edit.');
+            } else {
+                lockBox.classList.add('d-none');
+                lockBox.classList.remove('d-flex');
+            }
+
+            document.getElementById('pgSubmitBtn').disabled = !gridState.canEdit || gridState.students.length === 0;
+            document.getElementById('pgResetAllBtn').disabled = !gridState.canEdit || gridState.students.length === 0;
+            renderGrid();
+        };
+
+        function renderGrid() {
+            const box = document.getElementById('pgStudentGrid');
+            const students = gridState.students;
+            if (!students.length) {
+                box.innerHTML = '<div class="text-center text-muted py-5" style="grid-column:1/-1"><i class="bi bi-people fs-1 d-block mb-2"></i>No students enrolled in this class yet.</div>';
+            } else {
+                box.innerHTML = students.map((s, i) => `
+                    <div class="pg-card ${gridState.canEdit ? '' : 'locked'}" data-status="${esc(s.status)}"
+                         role="button" tabindex="0" onclick="toggleGridCard(${i})"
+                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleGridCard(${i});}">
+                        ${s.photoUrl
+                            ? `<img class="pg-photo" src="${esc(s.photoUrl)}" alt="${esc(s.fullName)}" onerror="this.outerHTML='<div class=pg-initials>${esc(initials(s.fullName))}</div>'">`
+                            : `<div class="pg-initials">${esc(initials(s.fullName))}</div>`}
+                        <div class="pg-name text-truncate">${esc(s.fullName)}</div>
+                        <div class="pg-roll">${esc(s.studentUniqueId)}</div>
+                        <span class="pg-badge ${esc(s.status)}">${esc(s.status)}</span>
+                    </div>
+                `).join('');
+            }
+            const p = students.filter(s => s.status === 'PRESENT').length;
+            const a = students.filter(s => s.status === 'ABSENT').length;
+            const l = students.filter(s => s.status === 'LATE').length;
+            document.getElementById('pgSumTotal').textContent = 'Total: ' + students.length;
+            document.getElementById('pgSumPresent').textContent = 'Present: ' + p;
+            document.getElementById('pgSumAbsent').textContent = 'Absent: ' + a;
+            document.getElementById('pgSumLate').textContent = 'Late: ' + l;
+        }
+
+        window.toggleGridCard = function (idx) {
+            if (!gridState.canEdit) return;
+            const order = ['PRESENT', 'ABSENT', 'LATE'];
+            const s = gridState.students[idx];
+            s.status = order[(order.indexOf(s.status) + 1) % order.length];
+            renderGrid();
+        };
+
+        window.markAllGridPresent = function () {
+            if (!gridState.canEdit) return;
+            gridState.students.forEach(s => { s.status = 'PRESENT'; });
+            renderGrid();
+        };
+
+        window.submitPhotoGrid = async function () {
+            if (!gridState.canEdit || !gridState.students.length) return;
+            const btn = document.getElementById('pgSubmitBtn');
+            btn.disabled = true;
+            try {
+                const payload = {
+                    schoolClassId: gridState.courseId,
+                    courseId: gridState.courseId,
+                    date: gridState.date,
+                    periodNo: gridState.periodNo,
+                    records: gridState.students.map(s => ({ studentId: s.studentId, status: s.status }))
+                };
+                const res = await fetch('/api/attendance/submit', { method: 'POST', headers: headers(), body: JSON.stringify(payload) });
+                const data = await res.json();
+                if (!res.ok) { showMsg('danger', data.message || 'Attendance submission failed'); return; }
+                showMsg('success', data.message || 'Attendance submitted & locked!');
+                await loadPhotoGrid();
+            } finally {
+                btn.disabled = !gridState.canEdit;
+            }
+        };
+
+        window.unlockCurrentSession = async function () {
+            const res = await fetch('/api/attendance/unlock', {
+                method: 'POST', headers: headers(),
+                body: JSON.stringify({ schoolClassId: gridState.courseId, courseId: gridState.courseId, date: gridState.date, periodNo: gridState.periodNo })
+            });
+            const data = await res.json();
+            if (!res.ok) { showMsg('danger', data.message || 'Unlock failed'); return; }
+            showMsg('info', data.message || 'Unlocked');
+            await loadPhotoGrid();
+        };
+    })();
+</script>
 </body>
 </html>

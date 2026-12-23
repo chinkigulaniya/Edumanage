@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
+    <title th:text="${(teacher.firstName ?: '') + ' ' + (teacher.lastName ?: '') + ' · Faculty Dossier | EduManage'}">Faculty Dossier</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/edumanage-ui.css">
+</head>
+<body class="bg-body-tertiary">
+<div th:fragment="teacherDetailsRoot" id="teacherDetailsRoot" class="td-wrap py-3 px-2 px-md-3"
+     th:attr="data-teacher-id=${teacher.id},data-viewer-role=${viewerRole ?: 'ADMIN'},data-back-url=${backUrl ?: '/admin/teachers/list-fragment'},data-edit-url=${editUrl ?: '/admin/teachers/edit/' + teacher.id},data-csrf-token=${_csrf?.token},data-csrf-header=${_csrf?.headerName}">
+    <style>
+        .td-wrap {
+            --td-bg: var(--surface, #ffffff);
+            --td-bg2: var(--surface-2, var(--bg, #f8fafc));
+            --td-border: var(--border, var(--line, #e2e8f0));
+            --td-text: var(--text, #0f172a);
+            --td-muted: var(--muted, #64748b);
+            --td-primary: var(--primary, #4f46e5);
+            width: 100%;
+            color: var(--td-text);
+        }
+        [data-bs-theme="dark"] .td-wrap, body.dark-mode .td-wrap {
+            --td-bg: var(--surface, #121a2b);
+            --td-bg2: var(--surface-2, #18223c);
+            --td-border: var(--border, var(--line, #223050));
+            --td-text: var(--text, #e7ebf7);
+            --td-muted: var(--muted, #93a0bd);
+        }
+        .td-hero {
+            background: linear-gradient(135deg, #0f172a 0%, #312e81 52%, #4338ca 100%);
+            color: #fff;
+            border-radius: 22px;
+            padding: 24px 26px;
+            box-shadow: 0 18px 40px rgba(49, 46, 129, .24);
+            margin-bottom: 18px;
+        }
+        .td-avatar {
+            width: 88px;
+            height: 88px;
+            border-radius: 22px;
+            object-fit: cover;
+            border: 3px solid rgba(255, 255, 255, .36);
+            background: rgba(255, 255, 255, .16);
+            display: grid;
+            place-items: center;
+            font-size: 2rem;
+            font-weight: 800;
+            color: #fff;
+            flex: none;
+        }
+        .td-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 99px;
+            font-size: .78rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, .15);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .24);
+        }
+        .td-card {
+            background: var(--td-bg);
+            border: 1px solid var(--td-border);
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+            overflow: hidden;
+        }
+        .td-card-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--td-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--td-bg2);
+        }
+        .td-card-title {
+            margin: 0;
+            font-size: .95rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--td-text);
+        }
+        .td-kpi {
+            background: var(--td-bg);
+            border: 1px solid var(--td-border);
+            border-radius: 16px;
+            padding: 14px 16px;
+            height: 100%;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, .04);
+        }
+        .td-kpi-label {
+            font-size: .74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            color: var(--td-muted);
+        }
+        .td-kpi-val {
+            font-size: 1.5rem;
+            font-weight: 800;
+            line-height: 1.15;
+            margin-top: 4px;
+            color: var(--td-text);
+        }
+        .td-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .td-tab-btn {
+            border: 1px solid var(--td-border);
+            background: var(--td-bg);
+            color: var(--td-muted);
+            padding: 8px 15px;
+            border-radius: 99px;
+            font-size: .84rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .18s ease;
+        }
+        .td-tab-btn:hover {
+            color: var(--td-primary);
+            border-color: var(--td-primary);
+        }
+        .td-tab-btn.active {
+            background: var(--td-primary);
+            color: #fff;
+            border-color: var(--td-primary);
+            box-shadow: 0 6px 14px rgba(79, 70, 229, .26);
+        }
+        .td-kv {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 12px;
+            padding: 16px 18px;
+        }
+        .td-kv-item {
+            background: var(--td-bg2);
+            border: 1px solid var(--td-border);
+            border-radius: 12px;
+            padding: 10px 12px;
+        }
+        .td-kv-k {
+            font-size: .72rem;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            color: var(--td-muted);
+            font-weight: 700;
+        }
+        .td-kv-v {
+            font-size: .92rem;
+            font-weight: 600;
+            margin-top: 3px;
+            word-break: break-word;
+            color: var(--td-text);
+        }
+        .td-perm-item {
+            background: var(--td-bg2);
+            border: 1px solid var(--td-border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            transition: border-color .2s ease, transform .2s ease;
+        }
+        .td-perm-item:hover {
+            border-color: rgba(79, 70, 229, .45);
+            transform: translateY(-1px);
+        }
+        .td-print-only { display: none; }
+        @media print {
+            body * { visibility: hidden; }
+            #teacherDetailsRoot, #teacherDetailsRoot * { visibility: visible; }
+            #teacherDetailsRoot {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: #fff !important;
+                color: #000 !important;
+            }
+            .td-no-print, .td-tabs { display: none !important; }
+            .td-print-only { display: block !important; }
+            .td-section { display: block !important; break-inside: avoid; margin-bottom: 14px; }
+            .td-hero {
+                background: #1e1b4b !important;
+                color: #fff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                box-shadow: none !important;
+            }
+            .td-card, .td-kpi, .td-kv-item, .td-perm-item {
+                box-shadow: none !important;
+                border-color: #cbd5e1 !important;
+            }
+        }
+    </style>
+
+    <!-- Print Header -->
+    <div class="td-print-only mb-3 pb-2 border-bottom border-dark">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0 fw-bold">EduManage Academic ERP — Official Faculty Dossier</h5>
+                <small class="text-muted">Confidential Institutional Record</small>
+            </div>
+            <div class="text-end small">
+                Generated: <span th:text="${generatedAt != null ? #temporals.format(generatedAt, 'dd MMM yyyy, hh:mm a') : ''}"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Action Toolbar -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 td-no-print">
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" id="tdBackBtn">
+                <i class="bi bi-arrow-left me-1"></i><span th:text="${viewerRole == 'TEACHER' ? 'Back to Dashboard' : 'Back to Teachers'}">Back</span>
+            </button>
+            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">
+                <i class="bi bi-person-badge-fill me-1"></i>Full Faculty Dossier
+            </span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button th:if="${viewerRole != 'TEACHER'}" type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" id="tdOpenPortalBtn"
+                    th:attr="data-url=${'/admin/teachers/dashboard/' + teacher.id}">
+                <i class="bi bi-window-sidebar me-1"></i>Open Teacher Portal
+            </button>
+            <button th:if="${viewerRole != 'TEACHER'}" type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3" id="tdEditBtn">
+                <i class="bi bi-pencil-square me-1"></i>Edit Profile
+            </button>
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" onclick="window.print()">
+                <i class="bi bi-printer-fill me-1"></i>Print Profile
+            </button>
+        </div>
+    </div>
+
+    <!-- Hero Card -->
+    <div class="td-hero">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <img th:if="${teacher.photoUrl != null and !#strings.isEmpty(teacher.photoUrl)}"
+                     th:src="${teacher.photoUrl}" alt="Faculty photo" class="td-avatar">
+                <div th:if="${teacher.photoUrl == null or #strings.isEmpty(teacher.photoUrl)}"
+                     class="td-avatar" th:text="${teacherInitials ?: 'FC'}">FC</div>
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h3 class="mb-0 fw-bold" th:text="${teacher.fullName}">Faculty Name</h3>
+                        <span class="td-pill">
+                            <i class="bi bi-upc-scan"></i>
+                            <span th:text="${teacher.teacherId ?: 'N/A'}">TEAC0001</span>
+                        </span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <span class="td-pill">
+                            <i class="bi bi-building"></i>
+                            <span th:text="${teacher.department ?: 'General Department'}">Department</span>
+                        </span>
+                        <span class="td-pill">
+                            <i class="bi bi-award"></i>
+                            <span th:text="${teacher.designation ?: 'Faculty Member'}">Designation</span>
+                        </span>
+                        <span class="td-pill" th:if="${teacher.qualification != null and !#strings.isEmpty(teacher.qualification)}">
+                            <i class="bi bi-mortarboard-fill"></i>
+                            <span th:text="${teacher.qualification}">M.Ed</span>
+                        </span>
+                        <span class="td-pill">
+                            <i class="bi bi-clock-history"></i>
+                            <span th:text="${(teacher.experience) + ' yrs experience'}">0 yrs experience</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Status Switch in Hero -->
+            <div class="d-flex align-items-center gap-3 bg-white bg-opacity-10 rounded-4 px-3 py-2 border border-white border-opacity-25 td-no-print">
+                <div>
+                    <div class="small text-white-50 fw-semibold">Account Access</div>
+                    <div class="fw-bold small" id="tdHeroStatusLabel"
+                         th:text="${teacher.status != null and teacher.status.name() == 'INACTIVE' ? 'INACTIVE (Login Blocked)' : 'ACTIVE (Portal Enabled)'}">
+                        ACTIVE
+                    </div>
+                </div>
+                <label class="edu-switch tone-success mb-0" th:if="${viewerRole != 'TEACHER'}" title="Toggle Active / Inactive access">
+                    <input type="checkbox" id="tdHeroStatusSwitch"
+                           th:checked="${teacher.status == null or teacher.status.name() == 'ACTIVE'}">
+                    <span class="edu-switch-track"><span class="edu-switch-thumb"></span></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="td-kpi">
+                <div class="td-kpi-label">Classes Led</div>
+                <div class="td-kpi-val text-primary" th:text="${classCount ?: 0}">0</div>
+                <div class="small text-muted mt-1" th:text="${(uniqueSubjectCount ?: 0) + ' unique subjects'}">0 unique subjects</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="td-kpi">
+                <div class="td-kpi-label">Total Students</div>
+                <div class="td-kpi-val text-success" th:text="${studentCount ?: 0}">0</div>
+                <div class="small text-muted mt-1" th:text="${(activeStudentCount ?: 0) + ' active'}">0 active</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="td-kpi">
+                <div class="td-kpi-label">Low Attendance</div>
+                <div class="td-kpi-val text-warning" th:text="${lowAttendanceStudentCount ?: 0}">0</div>
+                <div class="small text-muted mt-1">&lt; 75% threshold</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="td-kpi">
+                <div class="td-kpi-label">Assignments</div>
+                <div class="td-kpi-val" th:text="${assignmentCount ?: 0}">0</div>
+                <div class="small text-muted mt-1" th:text="${(totalSubmittedCount ?: 0) + ' submissions'}">0 submissions</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="td-kpi">
+                <div class="td-kpi-label">Needs Grading</div>
+                <div class="td-kpi-val text-danger" th:text="${pendingGradingCount ?: 0}">0</div>
+                <div class="small text-muted mt-1">Submitted / Late</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="td-kpi">
+                <div class="td-kpi-label">Leave Queue</div>
+                <div class="td-kpi-val text-info" th:text="${pendingLeaveCount ?: 0}">0</div>
+                <div class="small text-muted mt-1" th:text="${(approvedLeaveCount ?: 0) + ' approved'}">0 approved</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Switch Tabs -->
+    <div class="td-tabs td-no-print">
+        <button type="button" class="td-tab-btn active" data-section="all"><i class="bi bi-grid-fill me-1"></i>Everything</button>
+        <button type="button" class="td-tab-btn" data-section="personal"><i class="bi bi-person-vcard me-1"></i>Personal &amp; Credentials</button>
+        <button type="button" class="td-tab-btn" data-section="classes"><i class="bi bi-diagram-3 me-1"></i>Classes &amp; Students</button>
+        <button type="button" class="td-tab-btn" data-section="academics"><i class="bi bi-journal-check me-1"></i>Assignments &amp; Leaves</button>
+        <button type="button" class="td-tab-btn" data-section="permissions"><i class="bi bi-shield-lock me-1"></i>Delegated Permissions</button>
+    </div>
+
+    <!-- Section 1: Personal & Credentials -->
+    <div class="td-section mb-3" data-section-name="personal">
+        <div class="td-card">
+            <div class="td-card-header">
+                <h5 class="td-card-title"><i class="bi bi-person-lines-fill text-primary"></i>Personal Details &amp; Faculty Credentials</h5>
+                <span class="badge rounded-pill"
+                      th:classappend="${teacher.status != null and teacher.status.name() == 'INACTIVE' ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'}"
+                      th:text="${teacher.status != null ? teacher.status.name() : 'ACTIVE'}">ACTIVE</span>
+            </div>
+            <div class="td-kv">
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Full Name</div>
+                    <div class="td-kv-v" th:text="${teacher.fullName}">—</div>
+                </div>
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Faculty ID</div>
+                    <div class="td-kv-v font-monospace" th:text="${teacher.teacherId ?: '—'}">—</div>
+                </div>
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Email Address</div>
+                    <div class="td-kv-v" th:text="${teacher.email ?: '—'}">—</div>
+                </div>
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Phone Number</div>
+                    <div class="td-kv-v" th:text="${teacher.phone ?: '—'}">—</div>
+                </div>
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Gender</div>
+                    <div class="td-kv-v" th:text="${teacher.gender ?: '—'}">—</div>
+                </div>
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Date of Birth / Age</div>
+                    <div class="td-kv-v">
+                        <span th:text="${teacher.dateOfBirth != null ? #temporals.format(teacher.dateOfBirth, 'dd MMM yyyy') : '—'}">—</span>
+                        <span class="text-muted small" th:if="${teacherAge != null}" th:text="${' (' + teacherAge + ' yrs)'}"></span>
+                    </div>
+                </div>
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Department</div>
+                    <div class="td-kv-v" th:text="${teacher.department ?: '—'}">—</div>
+                </div>
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Designation</div>
+                    <div class="td-kv-v" th:text="${teacher.designation ?: '—'}">—</div>
+                </div>
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Qualification</div>
+                    <div class="td-kv-v" th:text="${teacher.qualification ?: '—'}">—</div>
+                </div>
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Experience</div>
+                    <div class="td-kv-v" th:text="${teacher.experience + ' years'}">0 years</div>
+                </div>
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Joining Date</div>
+                    <div class="td-kv-v" th:text="${teacher.joiningDate != null ? #temporals.format(teacher.joiningDate, 'dd MMM yyyy') : '—'}">—</div>
+                </div>
+                <div class="td-kv-item">
+                    <div class="td-kv-k">Residential Address</div>
+                    <div class="td-kv-v" th:text="${teacher.address != null and !#strings.isEmpty(teacher.address) ? teacher.address : '—'}">—</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 2: Assigned Classes, Subjects & Student Roster -->
+    <div class="td-section mb-3" data-section-name="classes">
+        <div class="td-card mb-3">
+            <div class="td-card-header">
+                <h5 class="td-card-title"><i class="bi bi-diagram-3-fill text-primary"></i>Assigned Classes &amp; Subjects</h5>
+                <span class="badge bg-primary-subtle text-primary rounded-pill" th:text="${(classCount ?: 0) + ' classes'}">0 classes</span>
+            </div>
+            <div class="p-3">
+                <div th:if="${#lists.isEmpty(assignedClasses)}" class="text-center text-muted py-4">
+                    <i class="bi bi-building-slash fs-2 d-block mb-2"></i>
+                    No School Classes assigned as Class Teacher yet.
+                </div>
+                <div th:if="${!#lists.isEmpty(assignedClasses)}" class="row g-3">
+                    <div class="col-md-6 col-xl-4" th:each="cls : ${assignedClasses}">
+                        <div class="p-3 rounded-4 border h-100" style="background: var(--td-bg2);">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <div>
+                                    <div class="fw-bold" th:text="${cls.displayLabel}">Class</div>
+                                    <div class="small text-muted font-monospace" th:text="${cls.classCode ?: ''}">CODE</div>
+                                </div>
+                                <span class="badge bg-info-subtle text-info rounded-pill"
+                                      th:text="${cls.studentCount + ' students'}">0 students</span>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1 mt-2">
+                                <span th:if="${#lists.isEmpty(cls.subjects)}" class="small text-muted fst-italic">No mapped subjects</span>
+                                <span th:each="subj : ${cls.subjects}"
+                                      class="badge bg-primary-subtle text-primary rounded-pill"
+                                      th:text="${subj}">Subject</span>
+                            </div>
+                            <div th:if="${cls.description != null and !#strings.isEmpty(cls.description)}"
+                                 class="small text-muted mt-2 pt-2 border-top" th:text="${cls.description}">Notes</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="td-card">
+            <div class="td-card-header flex-wrap">
+                <h5 class="td-card-title"><i class="bi bi-people-fill text-success"></i>Assigned Student Roster</h5>
+                <input type="search" id="tdRosterSearch" class="form-control form-control-sm rounded-pill td-no-print"
+                       style="max-width: 260px;" placeholder="Filter student name, ID, class...">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Student</th>
+                        <th>Class &amp; Section</th>
+                        <th>Attendance</th>
+                        <th>Assignments</th>
+                        <th>Status</th>
+                        <th class="text-end td-no-print">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tdRosterBody">
+                    <tr th:if="${#lists.isEmpty(rosterStudents)}">
+                        <td colspan="7" class="text-center text-muted py-4">No students linked to this teacher's classes or mentorship.</td>
+                    </tr>
+                    <tr th:each="st : ${rosterStudents}" class="td-roster-row">
+                        <td class="font-monospace small fw-semibold" th:text="${st.studentId}">STU</td>
+                        <td>
+                            <div class="fw-semibold" th:text="${st.fullName}">Name</div>
+                            <div class="small text-muted" th:text="${st.email ?: ''}">email</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary-subtle text-body rounded-pill" th:text="${st.classSectionLabel}">Class</span>
+                        </td>
+                        <td>
+                            <span class="fw-bold"
+                                  th:classappend="${(st.attendancePercentage ?: 0) < 75 ? 'text-danger' : 'text-success'}"
+                                  th:text="${#numbers.formatDecimal(st.attendancePercentage ?: 0, 1, 1) + '%'}">0%</span>
+                        </td>
+                        <td class="small">
+                            <span class="text-success fw-semibold" th:text="${(st.submitAssignment ?: 0) + ' done'}">0 done</span>
+                            <span class="text-muted"> / </span>
+                            <span class="text-warning fw-semibold" th:text="${(st.pendingAssignments ?: 0) + ' pending'}">0 pending</span>
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill"
+                                  th:classappend="${st.status != null and st.status.name() == 'INACTIVE' ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'}"
+                                  th:text="${st.status != null ? st.status.name() : 'ACTIVE'}">ACTIVE</span>
+                        </td>
+                        <td class="text-end td-no-print">
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill td-view-student-btn"
+                                    th:attr="data-student-id=${st.id}">
+                                <i class="bi bi-eye me-1"></i>Dossier
+                            </button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 3: Assignments Created & Leave Review Activity -->
+    <div class="td-section mb-3" data-section-name="academics">
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="td-card h-100">
+                    <div class="td-card-header">
+                        <h5 class="td-card-title"><i class="bi bi-journal-text text-indigo"></i>Assignments Created</h5>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill" th:text="${assignmentCount ?: 0}">0</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Title / Subject</th>
+                                <th>Class</th>
+                                <th>Due</th>
+                                <th class="text-end">Progress</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(assignmentCards)}">
+                                <td colspan="4" class="text-center text-muted py-4">No assignments published yet.</td>
+                            </tr>
+                            <tr th:each="a : ${assignmentCards}">
+                                <td>
+                                    <div class="fw-semibold" th:text="${a.title}">Title</div>
+                                    <div class="small text-muted" th:text="${a.subject ?: 'Subject'}">Subject</div>
+                                </td>
+                                <td class="small" th:text="${a.classLabel}">Class</td>
+                                <td class="small text-nowrap" th:text="${a.dueDate != null ? #temporals.format(a.dueDate, 'dd MMM') : '—'}">—</td>
+                                <td class="text-end small">
+                                    <span class="badge bg-success-subtle text-success" th:text="${a.gradedCount + ' graded'}">0</span>
+                                    <span class="badge bg-warning-subtle text-warning" th:if="${a.needsGradingCount > 0}"
+                                          th:text="${a.needsGradingCount + ' review'}">0</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="td-card h-100">
+                    <div class="td-card-header">
+                        <h5 class="td-card-title"><i class="bi bi-calendar2-check text-info"></i>Student Leave Requests Queue</h5>
+                        <span class="small text-muted">
+                            <span class="text-warning fw-bold" th:text="${pendingLeaveCount ?: 0}">0</span> pending ·
+                            <span class="text-success fw-bold" th:text="${approvedLeaveCount ?: 0}">0</span> approved ·
+                            <span class="text-danger fw-bold" th:text="${disapprovedLeaveCount ?: 0}">0</span> rejected
+                        </span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Student</th>
+                                <th>Dates</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(leaveRequests)}">
+                                <td colspan="4" class="text-center text-muted py-4">No leave applications routed to this faculty member.</td>
+                            </tr>
+                            <tr th:each="lr : ${leaveRequests}">
+                                <td>
+                                    <div class="fw-semibold" th:text="${lr.student != null ? lr.student.fullName : 'Student'}">Student</div>
+                                    <div class="small text-muted" th:text="${lr.subjectLine}">Subject</div>
+                                </td>
+                                <td class="small text-nowrap">
+                                    <span th:text="${lr.fromDate != null ? #temporals.format(lr.fromDate, 'dd MMM') : ''}"></span>
+                                    -
+                                    <span th:text="${lr.toDate != null ? #temporals.format(lr.toDate, 'dd MMM') : ''}"></span>
+                                    <div class="text-muted" th:text="${(lr.totalDays ?: 1) + ' day(s)'}">1 day</div>
+                                </td>
+                                <td class="small" th:text="${lr.leaveType}">Medical</td>
+                                <td>
+                                    <span class="badge rounded-pill"
+                                          th:classappend="${lr.status.name() == 'APPROVED' ? 'bg-success-subtle text-success' : (lr.status.name() == 'DISAPPROVED' ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-warning')}"
+                                          th:text="${lr.status}">PENDING</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 4: Interactive Delegated Permissions -->
+    <div class="td-section mb-3" data-section-name="permissions">
+        <div class="td-card">
+            <div class="td-card-header">
+                <h5 class="td-card-title"><i class="bi bi-shield-fill-check text-primary"></i>Delegated Permissions</h5>
+                <span class="small text-muted td-no-print" th:if="${viewerRole != 'TEACHER'}">Changes take effect immediately</span>
+                <span class="small text-muted td-no-print" th:if="${viewerRole == 'TEACHER'}">Managed by Administration</span>
+            </div>
+            <div class="p-3">
+                <div class="row g-3">
+                    <div class="col-md-6 col-xl-4">
+                        <div class="td-perm-item">
+                            <div>
+                                <div class="fw-bold small">Mark Attendance</div>
+                                <div class="text-muted" style="font-size: .78rem;">Take daily photo-grid attendance</div>
+                            </div>
+                            <label class="edu-switch tone-primary mb-0 td-no-print">
+                                <input type="checkbox" class="td-perm-switch" data-perm="canMarkAttendance"
+                                       th:checked="${teacher.canMarkAttendance}"
+                                       th:disabled="${viewerRole == 'TEACHER'}">
+                                <span class="edu-switch-track"><span class="edu-switch-thumb"></span></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-4">
+                        <div class="td-perm-item">
+                            <div>
+                                <div class="fw-bold small">Grade &amp; Publish Assignments</div>
+                                <div class="text-muted" style="font-size: .78rem;">Create tasks &amp; grade student submissions</div>
+                            </div>
+                            <label class="edu-switch tone-primary mb-0 td-no-print">
+                                <input type="checkbox" class="td-perm-switch" data-perm="canGradeAssignments"
+                                       th:checked="${teacher.canGradeAssignments}"
+                                       th:disabled="${viewerRole == 'TEACHER'}">
+                                <span class="edu-switch-track"><span class="edu-switch-thumb"></span></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-4">
+                        <div class="td-perm-item">
+                            <div>
+                                <div class="fw-bold small">Post Class Notices</div>
+                                <div class="text-muted" style="font-size: .78rem;">Send notices to assigned classes/students</div>
+                            </div>
+                            <label class="edu-switch tone-primary mb-0 td-no-print">
+                                <input type="checkbox" class="td-perm-switch" data-perm="canPostNotices"
+                                       th:checked="${teacher.canPostNotices}"
+                                       th:disabled="${viewerRole == 'TEACHER'}">
+                                <span class="edu-switch-track"><span class="edu-switch-thumb"></span></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-4">
+                        <div class="td-perm-item">
+                            <div>
+                                <div class="fw-bold small">Manage Class &amp; Subjects</div>
+                                <div class="text-muted" style="font-size: .78rem;">Configure classes &amp; roster enrollments</div>
+                            </div>
+                            <label class="edu-switch tone-primary mb-0 td-no-print">
+                                <input type="checkbox" class="td-perm-switch" data-perm="canManageCourseStudents"
+                                       th:checked="${teacher.canManageCourseStudents}"
+                                       th:disabled="${viewerRole == 'TEACHER'}">
+                                <span class="edu-switch-track"><span class="edu-switch-thumb"></span></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-4">
+                        <div class="td-perm-item">
+                            <div>
+                                <div class="fw-bold small">Broadcast to All Students</div>
+                                <div class="text-muted" style="font-size: .78rem;">Send school-wide student announcements</div>
+                            </div>
+                            <label class="edu-switch tone-success mb-0 td-no-print">
+                                <input type="checkbox" class="td-perm-switch" data-perm="canBroadcastToAllStudents"
+                                       th:checked="${teacher.canBroadcastToAllStudents}"
+                                       th:disabled="${viewerRole == 'TEACHER'}">
+                                <span class="edu-switch-track"><span class="edu-switch-thumb"></span></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-4">
+                        <div class="td-perm-item">
+                            <div>
+                                <div class="fw-bold small">Broadcast to All Teachers</div>
+                                <div class="text-muted" style="font-size: .78rem;">Send notices across faculty members</div>
+                            </div>
+                            <label class="edu-switch tone-success mb-0 td-no-print">
+                                <input type="checkbox" class="td-perm-switch" data-perm="canBroadcastToAllTeachers"
+                                       th:checked="${teacher.canBroadcastToAllTeachers}"
+                                       th:disabled="${viewerRole == 'TEACHER'}">
+                                <span class="edu-switch-track"><span class="edu-switch-thumb"></span></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tdToastBox" class="position-fixed bottom-0 end-0 p-3 td-no-print" style="z-index: 1090;"></div>
+
+    <script>
+        (function () {
+            const root = document.getElementById('teacherDetailsRoot');
+            if (!root) return;
+            const teacherId = root.dataset.teacherId;
+            const backUrl = root.dataset.backUrl || '/admin/teachers/list-fragment';
+            const editUrl = root.dataset.editUrl || ('/admin/teachers/edit/' + teacherId);
+
+            function csrfHeaders(extra) {
+                const headers = Object.assign({}, extra || {});
+                if (window.EduUI && typeof window.EduUI.getCsrfHeaders === 'function') {
+                    return window.EduUI.getCsrfHeaders(headers);
+                }
+                const token = document.querySelector('meta[name="_csrf"]')?.content || root.dataset.csrfToken;
+                const header = document.querySelector('meta[name="_csrf_header"]')?.content || root.dataset.csrfHeader || 'X-CSRF-TOKEN';
+                if (token && header) headers[header] = token;
+                return headers;
+            }
+
+            function navTo(url) {
+                if ((root.dataset.viewerRole || 'ADMIN') === 'TEACHER' && typeof window.openTeacherModule === 'function' && url.includes('/students/view/')) {
+                    window.openTeacherModule(url, 'students');
+                } else if (typeof window.loadPage === 'function') {
+                    window.loadPage(url);
+                } else {
+                    window.location.href = url.replace('-fragment', '').replace('?fragment=true', '');
+                }
+            }
+
+            function showToast(msg, type) {
+                if (window.EduUI && typeof window.EduUI.playToastSound === 'function') {
+                    window.EduUI.playToastSound(type === 'danger' ? 'error' : 'success');
+                }
+                const box = document.getElementById('tdToastBox');
+                if (!box) return;
+                const el = document.createElement('div');
+                el.className = 'alert shadow-sm mb-2 py-2 px-3 rounded-pill ' +
+                    (type === 'danger' ? 'alert-danger' : 'alert-success');
+                el.textContent = msg;
+                box.appendChild(el);
+                setTimeout(() => el.remove(), 3200);
+            }
+
+            document.getElementById('tdBackBtn')?.addEventListener('click', () => {
+                if ((root.dataset.viewerRole || 'ADMIN') === 'TEACHER' && typeof window.closeTeacherEmbeddedModule === 'function') {
+                    window.closeTeacherEmbeddedModule();
+                } else {
+                    navTo(backUrl);
+                }
+            });
+            document.getElementById('tdEditBtn')?.addEventListener('click', () => {
+                if (typeof window.loadPage === 'function') {
+                    window.loadPage(editUrl);
+                } else {
+                    window.location.href = editUrl;
+                }
+            });
+            document.getElementById('tdOpenPortalBtn')?.addEventListener('click', (e) => {
+                const portalUrl = e.currentTarget.dataset.url;
+                if (portalUrl) window.location.href = portalUrl;
+            });
+
+            root.querySelectorAll('.td-view-student-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const sid = btn.dataset.studentId;
+                    const role = root.dataset.viewerRole || 'ADMIN';
+                    const targetUrl = role === 'TEACHER'
+                        ? ('/teacher/' + teacherId + '/students/view/' + sid + '?fragment=true')
+                        : ('/admin/students/view/' + sid + '?fragment=true');
+                    navTo(targetUrl);
+                });
+            });
+
+            // Tabs
+            root.querySelectorAll('.td-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    root.querySelectorAll('.td-tab-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const target = btn.dataset.section;
+                    root.querySelectorAll('.td-section').forEach(sec => {
+                        sec.style.display = (target === 'all' || sec.dataset.sectionName === target) ? '' : 'none';
+                    });
+                });
+            });
+
+            // Roster Search
+            document.getElementById('tdRosterSearch')?.addEventListener('input', (e) => {
+                const q = (e.target.value || '').trim().toLowerCase();
+                root.querySelectorAll('.td-roster-row').forEach(row => {
+                    row.style.display = row.innerText.toLowerCase().includes(q) ? '' : 'none';
+                });
+            });
+
+            // Active / Inactive Switch
+            const statusSwitch = document.getElementById('tdHeroStatusSwitch');
+            const statusLabel = document.getElementById('tdHeroStatusLabel');
+            statusSwitch?.addEventListener('change', async () => {
+                const nextStatus = statusSwitch.checked ? 'ACTIVE' : 'INACTIVE';
+                try {
+                    const res = await fetch('/admin/teachers/' + teacherId + '/toggle-status', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                        body: JSON.stringify({ status: nextStatus })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Status update failed');
+                    if (statusLabel) {
+                        statusLabel.textContent = nextStatus === 'INACTIVE'
+                            ? 'INACTIVE (Login Blocked)'
+                            : 'ACTIVE (Portal Enabled)';
+                    }
+                    showToast(data.message || ('Teacher marked ' + nextStatus), 'success');
+                } catch (err) {
+                    statusSwitch.checked = !statusSwitch.checked;
+                    showToast(err.message || 'Could not update teacher status', 'danger');
+                }
+            });
+
+            // Permission Switches
+            root.querySelectorAll('.td-perm-switch').forEach(sw => {
+                sw.addEventListener('change', async () => {
+                    const key = sw.dataset.perm;
+                    const payload = {};
+                    payload[key] = sw.checked;
+                    try {
+                        const res = await fetch('/admin/teachers/' + teacherId + '/permissions', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                            body: JSON.stringify(payload)
+                        });
+                        const data = await res.json();
+                        if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Permission update failed');
+                        showToast(data.message || 'Permissions updated', 'success');
+                    } catch (err) {
+                        sw.checked = !sw.checked;
+                        showToast(err.message || 'Could not save permission', 'danger');
+                    }
+                });
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

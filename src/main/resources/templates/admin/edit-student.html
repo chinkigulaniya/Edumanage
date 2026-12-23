@@ -1,130 +1,367 @@
 <div xmlns:th="http://www.thymeleaf.org"
-     th:fragment="editStudentForm">
+     th:fragment="editStudentForm"
+     id="editStudentRoot"
+     class="sx-edit"
+     th:attr="data-is-admin=${isAdmin}">
+
+    <style>
+        .sx-edit {
+            --surface:#fff; --soft:#f8fafc; --line:#e5e7eb; --text:#0f172a; --muted:#64748b;
+            --hover:#f1f5f9; --sel:#eff6ff; --brand:#2563eb; --green:#16a34a; --red:#dc2626;
+            --ok-bg:#dcfce7; --ok-fg:#166534; --bad-bg:#fee2e2; --bad-fg:#991b1b;
+            color:var(--text); max-width:1180px; margin:0 auto;
+        }
+        body.dark-mode .sx-edit, [data-bs-theme="dark"] .sx-edit {
+            --surface:#0f172a; --soft:#111827; --line:#1e293b; --text:#e5e7eb; --muted:#94a3b8;
+            --hover:#1e293b; --sel:#172554; --ok-bg:#064e3b; --ok-fg:#86efac; --bad-bg:#4c1d1d; --bad-fg:#fca5a5;
+        }
+        .sx-edit-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px; }
+        .sx-edit-title { font-size:22px; font-weight:700; margin:0; }
+        .sx-edit-sub { color:var(--muted); font-size:13.5px; margin:2px 0 0; }
+        .sx-edit-layout { display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:18px; align-items:start; }
+        #rightPanelBody .sx-edit-layout { grid-template-columns:1fr; }
+        #rightPanelBody .sx-edit-aside { order:-1; position:static; }
+        @media (max-width:991px) { .sx-edit-layout { grid-template-columns:1fr; } .sx-edit-aside { order:-1; position:static !important; } }
+
+        .sx-edit-card { background:var(--surface); border:1px solid var(--line); border-radius:16px; margin-bottom:16px; overflow:hidden; }
+        .sx-edit-card-h { display:flex; gap:12px; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line); }
+        .sx-edit-card-h .ico { width:36px; height:36px; border-radius:10px; display:grid; place-items:center; background:var(--sel); color:var(--brand); font-size:17px; flex:none; }
+        .sx-edit-card-h h6 { margin:0; font-size:15px; font-weight:700; color:var(--text); }
+        .sx-edit-card-h p { margin:0; font-size:12.5px; color:var(--muted); }
+        .sx-edit-card-b { padding:18px; }
+
+        .sx-edit .form-control, .sx-edit .form-select { border-radius:10px; background:var(--surface); color:var(--text); border-color:var(--line); }
+        .sx-edit .form-control:focus, .sx-edit .form-select:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(37,99,235,.16); }
+        .sx-edit label.form-label { font-size:13px; font-weight:600; margin-bottom:5px; }
+
+        .sx-edit-aside { position:sticky; top:16px; display:flex; flex-direction:column; gap:14px; }
+        .sx-edit-prev { text-align:center; padding:20px 16px; }
+        .sx-edit-ava { width:76px; height:76px; border-radius:50%; margin:0 auto 10px; display:grid; place-items:center; font-size:24px; font-weight:700; color:#fff; background:linear-gradient(135deg,#2563eb,#7c3aed); overflow:hidden; }
+        .sx-edit-prev dl { text-align:left; margin:14px 0 0; display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13px; }
+        .sx-edit-prev dt { color:var(--muted); font-weight:500; }
+        .sx-edit-prev dd { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+        .sx-pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+        .sx-pill.is-active { background:var(--ok-bg); color:var(--ok-fg); }
+        .sx-pill.is-inactive { background:var(--bad-bg); color:var(--bad-fg); }
+
+        .sx-edit-actions { position:sticky; bottom:0; z-index:4; display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; align-items:center; padding:14px 18px; background:var(--surface); border-top:1px solid var(--line); border-radius:14px; box-shadow:0 -6px 18px rgba(15,23,42,.06); }
+    </style>
+
+    <div class="sx-edit-head" th:if="${isAdmin}">
+        <div>
+            <h4 class="sx-edit-title"><i class="bi bi-pencil-square text-primary me-2"></i>Edit Student Profile</h4>
+            <p class="sx-edit-sub" th:text="${'Student ID: ' + (student.studentId != null ? student.studentId : 'N/A')}">Student details</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3"
+                    th:attr="onclick=|loadPage('/admin/students/view/${student.id}?fragment=true', this)|">
+                <i class="bi bi-eye me-1"></i> Full Dossier
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                    onclick="typeof loadPage==='function' ? loadPage('/admin/students/list') : history.back()">
+                <i class="bi bi-arrow-left me-1"></i> Back to Students
+            </button>
+        </div>
+    </div>
+
     <form id="editStudentForm"
           th:action="${isAdmin} ? @{'/admin/students/update/' + ${student.id}} : @{'/teacher/' + ${teacherId} + '/students/update/' + ${student.id}}"
           th:object="${student}"
           method="post">
-        <!-- ✅ studentId hidden -->
+        <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
         <input type="hidden" th:field="*{id}"/>
+        <input type="hidden" id="editSchoolClassId" name="schoolClassId"
+               th:value="${student.schoolClass != null ? student.schoolClass.id : ''}"/>
+        <input type="hidden" id="editStudentStatusInput" name="status"
+               th:value="${student.status != null ? student.status.name() : 'ACTIVE'}"/>
 
-        <!-- ================= PERSONAL ================= -->
-        <h5 class="text-primary">Personal Information</h5>
-        <hr>
+        <div class="sx-edit-layout">
+            <div>
+                <!-- PERSONAL -->
+                <div class="sx-edit-card">
+                    <div class="sx-edit-card-h">
+                        <span class="ico"><i class="bi bi-person-vcard"></i></span>
+                        <div><h6>Personal &amp; Family Information</h6><p>Student identity, parent names, and photo</p></div>
+                    </div>
+                    <div class="sx-edit-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">First Name *</label>
+                                <input id="esFirstName" th:field="*{firstName}" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Last Name</label>
+                                <input id="esLastName" th:field="*{lastName}" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Father's Name</label>
+                                <input th:field="*{fatherName}" class="form-control" placeholder="e.g. Rajesh Sharma">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Mother's Name</label>
+                                <input th:field="*{motherName}" class="form-control" placeholder="e.g. Sunita Sharma">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Gender *</label>
+                                <select th:field="*{gender}" class="form-select" required>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Date of Birth</label>
+                                <input type="date" th:field="*{dateOfBirth}" class="form-control">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Profile Photo URL (or upload new image)</label>
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-8">
+                                        <input type="text" id="editPhotoUrl" th:field="*{photoUrl}" class="form-control" placeholder="https://... or Base64 image data">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="file" id="editPhotoFile" accept="image/*" class="form-control form-control-sm">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">First Name *</label>
-                <input th:field="*{firstName}" class="form-control" required>
+                <!-- CONTACT -->
+                <div class="sx-edit-card">
+                    <div class="sx-edit-card-h">
+                        <span class="ico"><i class="bi bi-telephone"></i></span>
+                        <div><h6>Contact Details</h6><p>Phone number, email and address</p></div>
+                    </div>
+                    <div class="sx-edit-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="email" id="esEmail" th:field="*{email}" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Mobile Number *</label>
+                                <input id="esPhone" th:field="*{phone}" class="form-control" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Address</label>
+                                <textarea th:field="*{address}" class="form-control" rows="2"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ACADEMIC -->
+                <div class="sx-edit-card">
+                    <div class="sx-edit-card-h">
+                        <span class="ico"><i class="bi bi-diagram-3"></i></span>
+                        <div><h6>Class, Section &amp; Status</h6><p>Subjects &amp; class teacher inherit automatically from Class</p></div>
+                    </div>
+                    <div class="sx-edit-card-b">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label" for="editClassName">Class *</label>
+                                <select id="editClassName" th:field="*{className}" class="form-select" required
+                                        onchange="window.__refreshEditClassSubjects && window.__refreshEditClassSubjects()">
+                                    <option value="">-- Select Class --</option>
+                                    <option th:each="cls : ${classOptions}" th:value="${cls}" th:text="${cls}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="editSection">Section *</label>
+                                <select id="editSection" th:field="*{section}" class="form-select" required
+                                        onchange="window.__refreshEditClassSubjects && window.__refreshEditClassSubjects()">
+                                    <option value="">-- Select Section --</option>
+                                    <option th:each="sec : ${sectionOptions}" th:value="${sec}" th:text="${sec}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="editClassTeacher">Class Teacher</label>
+                                <input type="text" id="editClassTeacher" class="form-control bg-body-secondary"
+                                       th:value="${student.teacher != null ? student.teacher.firstName + ' ' + student.teacher.lastName : 'Auto-assigned from Class'}"
+                                       readonly>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Admission Date</label>
+                                <input type="date" th:field="*{admissionDate}" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label d-block">Portal Account Status</label>
+                                <div class="d-flex align-items-center justify-content-between p-2 px-3 rounded-3 border" style="border-color:var(--line)!important;">
+                                    <div>
+                                        <strong class="small" id="esStatusTitle"
+                                                th:text="${student.status == null || student.status.name() == 'ACTIVE'} ? 'Active (Login Allowed)' : 'Inactive (Login Disabled)'">Active</strong>
+                                    </div>
+                                    <label class="edu-switch m-0">
+                                        <input type="checkbox" id="esStatusSwitch"
+                                               th:checked="${student.status == null || student.status.name() == 'ACTIVE'}">
+                                        <span class="edu-switch-track"><span class="edu-switch-knob"></span></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="p-3 rounded-3 border bg-body-tertiary">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <strong class="small text-primary"><i class="bi bi-journal-check me-1"></i>Auto-Assigned Class Subjects</strong>
+                                        <span class="badge bg-info-subtle text-info-emphasis" id="editSubjectMeta">Inherited from Class &amp; Section</span>
+                                    </div>
+                                    <div id="editSubjectPreview" class="d-flex flex-wrap gap-2">
+                                        <span th:each="sub : ${student.subjects}" class="badge bg-primary-subtle text-primary border" th:text="${sub}"></span>
+                                        <span th:if="${#lists.isEmpty(student.subjects)}" class="text-muted small">Select Class &amp; Section configured in Classes &amp; Subjects to inherit subjects automatically.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div class="col-md-6">
-                <label class="form-label">Last Name</label>
-                <input th:field="*{lastName}" class="form-control">
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">Gender *</label>
-                <select th:field="*{gender}" class="form-select" required>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                </select>
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">Date of Birth</label>
-                <input type="date"
-                       th:field="*{dateOfBirth}"
-                       class="form-control">
-            </div>
+            <!-- STICKY PREVIEW CARD -->
+            <aside class="sx-edit-aside">
+                <div class="sx-edit-card sx-edit-prev mb-0">
+                    <div class="sx-edit-ava" id="esPvAva">
+                        <img th:if="${student.photoUrl != null and !#strings.isEmpty(student.photoUrl)}"
+                             th:src="${student.photoUrl}" style="width:100%;height:100%;object-fit:cover"
+                             onerror="this.remove()">
+                        <span th:if="${student.photoUrl == null or #strings.isEmpty(student.photoUrl)}"
+                              th:text="${(#strings.isEmpty(student.firstName) ? 'S' : #strings.substring(student.firstName,0,1).toUpperCase()) + (#strings.isEmpty(student.lastName) ? '' : #strings.substring(student.lastName,0,1).toUpperCase())}">ST</span>
+                    </div>
+                    <h6 class="fw-bold mb-0 fs-6" id="esPvName" th:text="${student.fullName}">Student</h6>
+                    <div class="text-muted small" id="esPvCode" th:text="${student.studentId}">STU</div>
+                    <dl>
+                        <dt>Class</dt><dd id="esPvClass" th:text="${student.classSectionLabel}">Class</dd>
+                        <dt>Email</dt><dd id="esPvEmail" th:text="${student.email != null ? student.email : '-'}">-</dd>
+                        <dt>Mobile</dt><dd id="esPvPhone" th:text="${student.phone != null ? student.phone : '-'}">-</dd>
+                        <dt>Status</dt><dd><span class="sx-pill" id="esPvPill"
+                                                th:classappend="${student.status == null || student.status.name() == 'ACTIVE'} ? 'is-active' : 'is-inactive'"
+                                                th:text="${student.status != null ? student.status.name() : 'ACTIVE'}">ACTIVE</span></dd>
+                    </dl>
+                </div>
+            </aside>
         </div>
 
-        <!-- ================= CONTACT ================= -->
-        <h5 class="text-primary mt-4">Contact Details</h5>
-        <hr>
-
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">Email</label>
-                <input type="email"
-                       th:field="*{email}"
-                       class="form-control">
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">Mobile Number *</label>
-                <input th:field="*{phone}"
-                       class="form-control"
-                       required>
-            </div>
-        </div>
-
-        <!-- ================= ACADEMIC ================= -->
-        <h5 class="text-primary mt-4">Academic Information</h5>
-        <hr>
-
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">Course *</label>
-                <select th:field="*{course}" class="form-select" required>
-                    <option value="BCA">BCA</option>
-                    <option value="BTECH">BTECH</option>
-                    <option value="BBA">BBA</option>
-                    <option value="MCA">MCA</option>
-                    <option value="MBA">MBA</option>
-                    <option value="BSC">BSC</option>
-                    <option value="MSC">MSC</option>
-                </select>
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">Semester *</label>
-                <select th:field="*{semester}" class="form-select" required>
-                    <option value="1st">1st</option>
-                    <option value="2nd">2nd</option>
-                    <option value="3rd">3rd</option>
-                    <option value="4th">4th</option>
-                    <option value="5th">5th</option>
-                    <option value="6th">6th</option>
-                </select>
-            </div>
-        </div>
-
-        <!-- ================= OTHER ================= -->
-        <h5 class="text-primary mt-4">Other Details</h5>
-        <hr>
-
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">Admission Date</label>
-                <input type="date"
-                       th:field="*{admissionDate}"
-                       class="form-control">
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">Status</label>
-                <select th:field="*{status}" class="form-select">
-                    <option value="ACTIVE">Active</option>
-                    <option value="INACTIVE">Inactive</option>
-                </select>
-            </div>
-
-            <div class="col-12">
-                <label class="form-label">Address</label>
-                <textarea th:field="*{address}"
-                          class="form-control"
-                          rows="3"></textarea>
-            </div>
-        </div>
-
-        <!-- ================= ACTION ================= -->
-        <div class="text-end mt-4">
-            <button type="submit"
-                    class="btn btn-warning px-4">
-                ✏️ Update Student
+        <div class="sx-edit-actions mt-2">
+            <button type="button" class="btn btn-light rounded-pill px-4"
+                    th:if="${isAdmin}"
+                    onclick="typeof loadPage==='function' ? loadPage('/admin/students/list') : history.back()">Cancel</button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                <i class="bi bi-check2-circle me-1"></i> Save Student Changes
             </button>
         </div>
-
     </form>
+
+    <script>
+        (function () {
+            const clsEl = document.getElementById('editClassName');
+            const secEl = document.getElementById('editSection');
+            const hiddenId = document.getElementById('editSchoolClassId');
+            const teacherEl = document.getElementById('editClassTeacher');
+            const previewEl = document.getElementById('editSubjectPreview');
+            const metaEl = document.getElementById('editSubjectMeta');
+            const statusSw = document.getElementById('esStatusSwitch');
+            const statusInp = document.getElementById('editStudentStatusInput');
+            const statusTitle = document.getElementById('esStatusTitle');
+            const pvPill = document.getElementById('esPvPill');
+
+            function syncStatusUI(playChime) {
+                if (!statusSw || !statusInp) return;
+                const on = statusSw.checked;
+                statusInp.value = on ? 'ACTIVE' : 'INACTIVE';
+                if (statusTitle) statusTitle.textContent = on ? 'Active (Login Allowed)' : 'Inactive (Login Disabled)';
+                if (pvPill) {
+                    pvPill.textContent = on ? 'ACTIVE' : 'INACTIVE';
+                    pvPill.className = 'sx-pill ' + (on ? 'is-active' : 'is-inactive');
+                }
+                if (playChime && window.EduUI) window.EduUI.playToggleSound(on);
+            }
+            statusSw?.addEventListener('change', () => syncStatusUI(true));
+
+            function syncLivePreview() {
+                const fn = (document.getElementById('esFirstName')?.value || '').trim();
+                const ln = (document.getElementById('esLastName')?.value || '').trim();
+                const pvName = document.getElementById('esPvName');
+                if (pvName) pvName.textContent = (fn + ' ' + ln).trim() || 'Student';
+                const pvClass = document.getElementById('esPvClass');
+                if (pvClass) {
+                    const c = (clsEl?.value || '').trim();
+                    const s = (secEl?.value || '').trim();
+                    pvClass.textContent = c ? (s ? `${c} (${s})` : c) : 'Unassigned';
+                }
+                const pvEmail = document.getElementById('esPvEmail');
+                if (pvEmail) pvEmail.textContent = (document.getElementById('esEmail')?.value || '').trim() || '-';
+                const pvPhone = document.getElementById('esPvPhone');
+                if (pvPhone) pvPhone.textContent = (document.getElementById('esPhone')?.value || '').trim() || '-';
+            }
+            ['esFirstName', 'esLastName', 'esEmail', 'esPhone'].forEach(id => {
+                document.getElementById(id)?.addEventListener('input', syncLivePreview);
+            });
+
+            const photoUrlEl = document.getElementById('editPhotoUrl');
+            const photoFileEl = document.getElementById('editPhotoFile');
+            const avaEl = document.getElementById('esPvAva');
+            photoUrlEl?.addEventListener('input', () => {
+                const u = photoUrlEl.value.trim();
+                if (u && avaEl) avaEl.innerHTML = `<img src="${u.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`;
+            });
+            photoFileEl?.addEventListener('change', e => {
+                const f = e.target.files && e.target.files[0];
+                if (!f || !photoUrlEl) return;
+                const r = new FileReader();
+                r.onload = ev => {
+                    const i = new Image();
+                    i.onload = () => {
+                        const m = 220, s = Math.min(1, m / Math.max(i.width, i.height)), c = document.createElement('canvas');
+                        c.width = Math.round(i.width * s); c.height = Math.round(i.height * s);
+                        c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+                        photoUrlEl.value = c.toDataURL('image/jpeg', 0.8);
+                        photoUrlEl.dispatchEvent(new Event('input'));
+                    };
+                    i.src = ev.target.result;
+                };
+                r.readAsDataURL(f);
+            });
+
+            window.__refreshEditClassSubjects = async function () {
+                syncLivePreview();
+                const c = (clsEl?.value || '').trim();
+                const s = (secEl?.value || '').trim();
+                if (!c || !s) {
+                    if (hiddenId) hiddenId.value = '';
+                    if (previewEl) previewEl.innerHTML = '<span class="text-muted small">Select both Class and Section to load subjects.</span>';
+                    return;
+                }
+                try {
+                    const res = await fetch(`/api/school-classes/lookup?className=${encodeURIComponent(c)}&section=${encodeURIComponent(s)}`);
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (data.found) {
+                        if (hiddenId) hiddenId.value = data.schoolClassId || '';
+                        if (teacherEl) teacherEl.value = data.teacherName || 'Admin / Unassigned';
+                        const subs = Array.isArray(data.subjects) ? data.subjects : [];
+                        if (metaEl) metaEl.textContent = subs.length + ' subject' + (subs.length === 1 ? '' : 's') + ' mapped';
+                        if (previewEl) {
+                            previewEl.innerHTML = subs.length
+                                ? subs.map(sub => `<span class="badge bg-primary-subtle text-primary border">${sub.subjectName}</span>`).join('')
+                                : '<span class="text-muted small">No subjects mapped to this Class & Section yet.</span>';
+                        }
+                    } else {
+                        if (hiddenId) hiddenId.value = '';
+                        if (teacherEl) teacherEl.value = 'Not configured in Classes yet';
+                        if (metaEl) metaEl.textContent = 'Not yet configured';
+                        if (previewEl) {
+                            previewEl.innerHTML = '<span class="text-warning-emphasis small"><i class="bi bi-info-circle me-1"></i>No Class & Section record configured yet in Classes & Subjects. Subjects will auto-inherit once created.</span>';
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Class subject lookup failed', e);
+                }
+            };
+
+            clsEl?.addEventListener('change', window.__refreshEditClassSubjects);
+            secEl?.addEventListener('change', window.__refreshEditClassSubjects);
+        })();
+    </script>
 </div>
